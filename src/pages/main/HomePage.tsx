@@ -675,12 +675,14 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: wp(10),
   },
+  // The timer needs ~130pt for "До рекламы / 1:05:30"; the rest goes to
+  // the 3D "Купить TWA" button, which carries a coin stack and an arrow.
   adButtonSlot: {
-    flex: 1,
+    flex: 0.8,
     justifyContent: 'center',
   },
   buyButtonSlot: {
-    flex: 1,
+    flex: 1.2,
     justifyContent: 'center',
   },
   shopSection: {

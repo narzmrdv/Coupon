@@ -1,8 +1,7 @@
 import React, { useEffect, useRef } from 'react';
-import { Animated, Easing, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
-import { ChevronRight, Plane } from 'lucide-react-native';
-import { wp, hp, fontSize } from '@/shared/lib/responsive';
+import { Animated, Easing, Pressable, StyleSheet, Text, View } from 'react-native';
+import { wp, fontSize } from '@/shared/lib/responsive';
+import { ArrowBall, CoinStack, DiscountTag, GoldPill } from '@/shared/ui/three-d';
 
 type Props = {
   /** Localised verb — "Купить" / "Купити" / "Buy". "TWA" stays as is. */
@@ -11,28 +10,31 @@ type Props = {
 };
 
 /**
- * "Buy TWA" on the balance card. Users read the old blue graphic as a
- * picture, not a button (it blended into the blue card), so this one is
- * built in code: warm yellow pill, coin stack, red "-%" badge and a slow
- * glow pulse — the only yellow object on the card, it reads as the action.
- * Drawn, not a PNG, so the text follows the app language and stays sharp.
+ * "Buy TWA" on the balance card, after David's mockup: glossy yellow 3D
+ * pill, blue coin stack with a red "-%" tag hanging over the left edge,
+ * big navy "Купить / TWA" and a blue arrow ball. Users read the old blue
+ * graphic as a picture; this is the only warm object on the blue card.
+ * Drawn in SVG — text follows the app language and stays sharp.
  */
 export function BuyTwaButton({ label, onPress }: Props) {
+  const press = useRef(new Animated.Value(1)).current;
   const pulse = useRef(new Animated.Value(0)).current;
 
+  // Slow, soft breathing halo — the button sits on the home screen, so it
+  // must invite without nagging.
   useEffect(() => {
     const loop = Animated.loop(
       Animated.sequence([
         Animated.timing(pulse, {
           toValue: 1,
-          duration: 1200,
-          easing: Easing.inOut(Easing.quad),
+          duration: 1600,
+          easing: Easing.inOut(Easing.sin),
           useNativeDriver: true,
         }),
         Animated.timing(pulse, {
           toValue: 0,
-          duration: 1200,
-          easing: Easing.inOut(Easing.quad),
+          duration: 1600,
+          easing: Easing.inOut(Easing.sin),
           useNativeDriver: true,
         }),
       ])
@@ -41,146 +43,116 @@ export function BuyTwaButton({ label, onPress }: Props) {
     return () => loop.stop();
   }, [pulse]);
 
-  const glowOpacity = pulse.interpolate({ inputRange: [0, 1], outputRange: [0.25, 0.6] });
-  const glowScale = pulse.interpolate({ inputRange: [0, 1], outputRange: [0.97, 1.04] });
+  const pressTo = (v: number) =>
+    Animated.timing(press, {
+      toValue: v,
+      duration: 140,
+      easing: Easing.out(Easing.quad),
+      useNativeDriver: true,
+    }).start();
 
   return (
-    <TouchableOpacity
-      activeOpacity={0.85}
+    <Pressable
       onPress={onPress}
+      onPressIn={() => pressTo(0.96)}
+      onPressOut={() => pressTo(1)}
       accessibilityRole="button"
       accessibilityLabel={`${label} TWA`}
-      style={styles.wrapper}>
-      <Animated.View
-        pointerEvents="none"
-        style={[styles.glow, { opacity: glowOpacity, transform: [{ scale: glowScale }] }]}
-      />
-      <LinearGradient
-        colors={['#FFE45C', '#FFC21A', '#FFA800']}
-        start={{ x: 0, y: 0 }}
-        end={{ x: 0, y: 1 }}
-        style={styles.pill}>
-        <View style={styles.coins} pointerEvents="none">
-          <View style={[styles.coin, styles.coinBack]} />
-          <View style={[styles.coin, styles.coinFront]}>
-            <Plane size={wp(13)} color="#FFFFFF" strokeWidth={2.6} />
+      hitSlop={6}>
+      <Animated.View style={{ transform: [{ scale: press }] }}>
+        <Animated.View
+          pointerEvents="none"
+          style={[
+            styles.halo,
+            {
+              opacity: pulse.interpolate({ inputRange: [0, 1], outputRange: [0.35, 0.75] }),
+              transform: [
+                { scale: pulse.interpolate({ inputRange: [0, 1], outputRange: [0.98, 1.05] }) },
+              ],
+            },
+          ]}
+        />
+        <GoldPill depth={wp(5)} style={styles.pill}>
+          <View style={styles.row}>
+            <View style={styles.coins}>
+              <CoinStack size={wp(54)} tone="blue" />
+              <View style={styles.tag}>
+                <DiscountTag size={wp(30)} />
+              </View>
+            </View>
+            <View style={styles.textBox}>
+              <Text
+                style={styles.label}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.7}>
+                {label}
+              </Text>
+              <Text
+                style={styles.twa}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.8}>
+                TWA
+              </Text>
+            </View>
+            <ArrowBall size={wp(30)} />
           </View>
-          <View style={styles.badge}>
-            <Text style={styles.badgeText}>-%</Text>
-          </View>
-        </View>
-
-        <View style={styles.textBox}>
-          <Text style={styles.label} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
-            {label}
-          </Text>
-          <Text style={styles.twa} numberOfLines={1}>
-            TWA
-          </Text>
-        </View>
-
-        <View style={styles.arrow}>
-          <ChevronRight size={wp(16)} color="#FFFFFF" strokeWidth={3} />
-        </View>
-      </LinearGradient>
-    </TouchableOpacity>
+        </GoldPill>
+      </Animated.View>
+    </Pressable>
   );
 }
 
-const COIN = wp(30);
-
 const styles = StyleSheet.create({
-  wrapper: {
-    width: '100%',
-    minHeight: hp(56),
-    justifyContent: 'center',
-  },
-  glow: {
-    ...StyleSheet.absoluteFillObject,
-    borderRadius: wp(22),
-    backgroundColor: '#FFD233',
-    // iOS draws a coloured halo from the shadow; on Android the scaled,
-    // semi-transparent layer itself is the halo.
+  halo: {
+    position: 'absolute',
+    left: wp(2),
+    right: wp(2),
+    top: wp(2),
+    bottom: wp(4),
+    borderRadius: wp(40),
+    backgroundColor: 'rgba(255, 214, 46, 0.45)',
     shadowColor: '#FFC21A',
-    shadowOpacity: 0.9,
-    shadowRadius: 12,
+    shadowOpacity: 1,
+    shadowRadius: 14,
     shadowOffset: { width: 0, height: 0 },
   },
   pill: {
+    minHeight: wp(62),
+    justifyContent: 'center',
+  },
+  row: {
     flexDirection: 'row',
     alignItems: 'center',
-    minHeight: hp(56),
-    borderRadius: wp(18),
-    paddingLeft: wp(8),
     paddingRight: wp(8),
-    borderWidth: 1.5,
-    borderColor: '#FFF3B0',
-    elevation: 4,
   },
   coins: {
-    width: COIN + wp(8),
-    height: COIN + wp(6),
-    justifyContent: 'center',
+    // Sits on the left of the pill, just touching its edge, as in the mockup.
+    marginLeft: wp(1),
+    marginTop: wp(2),
   },
-  coin: {
+  tag: {
     position: 'absolute',
-    width: COIN,
-    height: COIN,
-    borderRadius: COIN / 2,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 2,
-    borderColor: '#BFE6FF',
-  },
-  coinBack: {
-    left: 0,
-    top: wp(6),
-    backgroundColor: '#1A7FD6',
-  },
-  coinFront: {
-    left: wp(6),
-    top: 0,
-    backgroundColor: '#2E9BF0',
-  },
-  badge: {
-    position: 'absolute',
-    right: -wp(4),
-    top: -wp(6),
-    backgroundColor: '#EF233C',
-    borderRadius: wp(6),
-    paddingHorizontal: wp(4),
-    paddingVertical: 1,
-    transform: [{ rotate: '-10deg' }],
-  },
-  badgeText: {
-    fontSize: fontSize(10),
-    fontWeight: '900',
-    color: '#FFFFFF',
+    left: wp(2),
+    top: -wp(15),
   },
   textBox: {
     flex: 1,
-    paddingLeft: wp(6),
-    justifyContent: 'center',
+    paddingLeft: wp(2),
+    paddingRight: wp(4),
   },
   label: {
-    fontSize: fontSize(13),
-    fontWeight: '800',
-    color: '#152A4D',
-    lineHeight: fontSize(15),
+    fontSize: fontSize(17),
+    fontWeight: '900',
+    color: '#0E2350',
+    lineHeight: fontSize(19),
   },
   twa: {
-    fontSize: fontSize(18),
+    fontSize: fontSize(24),
     fontWeight: '900',
-    color: '#152A4D',
-    lineHeight: fontSize(20),
+    color: '#0E2350',
+    lineHeight: fontSize(26),
     letterSpacing: 0.3,
-  },
-  arrow: {
-    width: wp(28),
-    height: wp(28),
-    borderRadius: wp(14),
-    backgroundColor: '#1E6FE0',
-    alignItems: 'center',
-    justifyContent: 'center',
   },
 });
