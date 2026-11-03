@@ -76,7 +76,7 @@ export function BuyTwaButton({ label, onPress }: Props) {
         <GoldPill depth={wp(5)} style={styles.pill}>
           <View style={styles.row}>
             <View style={styles.coins}>
-              <CoinStack size={wp(62)} tone="blue" />
+              <CoinStack size={wp(58)} tone="blue" />
               <View style={styles.tag}>
                 <DiscountTag size={wp(36)} />
               </View>
@@ -127,17 +127,18 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     // Inner padding keeps the coins and the arrow off the rim, as in the mockup.
-    paddingLeft: wp(6),
-    paddingRight: wp(9),
+    paddingLeft: wp(12),
+    paddingRight: wp(13),
   },
   coins: {
-    marginTop: wp(2),
-    marginBottom: -wp(6),
+    // The coin drawing sits ~3.5/52 below its box centre; lift it so the
+    // stack is optically centred on the pill face.
+    marginTop: -wp(5),
   },
   tag: {
     position: 'absolute',
-    left: wp(0),
-    top: -wp(20),
+    left: -wp(4),
+    top: -wp(14),
   },
   textBox: {
     flex: 1,
