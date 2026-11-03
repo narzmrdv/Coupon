@@ -220,6 +220,9 @@ _ang = (np.degrees(np.arctan2(_xx - RC, -(_yy - RC))) + 360) % 360
 for i, sid in enumerate(ORDER):
     tx, ty, hh = TILES[sid]
     cx, cy = tx - CX + RC, (ty - CY) * RX / RY + RC
+    if sid == 'empty':
+        # centre the tile exactly on the cross we drew (recolor_empty)
+        cx, cy = 447 - CX + RC, (398 - CY) * RX / RY + RC
     x0, y0 = int(cx - hh), int(cy - hh)
     tile = DISC_FINAL[y0:y0 + 2 * hh, x0:x0 + 2 * hh].copy()
     a0, a1 = SEPS[i], SEPS[(i + 1) % len(SEPS)]
