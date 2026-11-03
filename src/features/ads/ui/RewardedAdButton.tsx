@@ -289,14 +289,28 @@ export const RewardedAdButton: React.FC<RewardedAdButtonProps> = ({ onSuccess, o
   const timeLabel = formatSecondsCountdown(secondsLeft);
 
   if (blocked) {
-    // Cooldown pill — just the countdown, no "next ad in" phrase: on
-    // RU/UK that text left no room for the timer digits to actually show.
+    // Cooldown pill — label on top, time below (David's sample): the
+    // one-line "next ad in 00:00" phrase didn't fit on RU/UK and the
+    // digits got cut off, so the label and the digits get a line each.
     return (
       <View
         style={styles.cooldownPill}
         accessibilityLabel={t.main.home.nextAdIn.replace('{time}', timeLabel)}>
-        <Clock size={wp(18)} color="#FFFFFF" strokeWidth={2.2} />
-        <Text style={styles.cooldownPillText} numberOfLines={1}>
+        <View style={styles.cooldownLabelRow}>
+          <Clock size={wp(13)} color="#FFFFFF" strokeWidth={2.4} />
+          <Text
+            style={styles.cooldownLabelText}
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.75}>
+            {t.main.home.untilAd}
+          </Text>
+        </View>
+        <Text
+          style={styles.cooldownPillText}
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          minimumFontScale={0.7}>
           {timeLabel}
         </Text>
       </View>
@@ -400,20 +414,31 @@ const styles = StyleSheet.create({
     textAlign: 'left',
   },
   cooldownPill: {
-    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: wp(8),
+    gap: hp(2),
     width: '100%',
     minHeight: hp(56),
     backgroundColor: '#152A4D',
     borderRadius: wp(18),
-    paddingHorizontal: wp(14),
-    paddingVertical: hp(12),
+    paddingHorizontal: wp(12),
+    paddingVertical: hp(8),
+  },
+  cooldownLabelRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: wp(5),
+    maxWidth: '100%',
+  },
+  cooldownLabelText: {
+    flexShrink: 1,
+    fontSize: fontSize(13),
+    fontWeight: '600',
+    color: '#FFFFFF',
   },
   cooldownPillText: {
-    flexShrink: 1,
-    fontSize: fontSize(18),
+    fontSize: fontSize(20),
     fontWeight: '800',
     fontVariant: ['tabular-nums'],
     letterSpacing: 0.5,

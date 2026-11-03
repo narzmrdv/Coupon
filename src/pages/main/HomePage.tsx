@@ -38,6 +38,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { AirplaneBackground } from '../../shared/ui/AirplaneBackground';
 import { AdBanner } from '@/features/ads/ui/AdBanner';
 import { RewardedAdButton } from '@/features/ads/ui/RewardedAdButton';
+import { BuyTwaButton } from '@/features/twa-rewards/ui/BuyTwaButton';
 import {
   wp,
   hp,
@@ -55,10 +56,6 @@ const WHEEL_TITLE: Record<string, string> = {
 };
 
 const FACEBOOK_PAGE_URL = 'https://www.facebook.com/share/g/1JPvHcmJTq';
-
-// buy_twa.png's own aspect ratio (coin icon + "TWA" baked in; "Buy" was
-// erased from the graphic so it can be overlaid as translatable text).
-const BUY_BUTTON_IMAGE_RATIO = 1822 / 544;
 
 type MainTabParamList = {
   Home: undefined;
@@ -382,25 +379,10 @@ export const HomePage = () => {
                   <RewardedAdButton onSuccess={() => void fetchBalance()} />
                 </View>
                 <View style={styles.buyButtonSlot}>
-                  <TouchableOpacity
-                    activeOpacity={0.85}
+                  <BuyTwaButton
+                    label={t.main.home.buyTwaBtn}
                     onPress={() => navigation.navigate('TopUp')}
-                    accessibilityRole="button"
-                    accessibilityLabel={`${t.main.home.buyTwaBtn} TWA`}
-                    style={styles.buyImageButtonWrapper}>
-                    <Image
-                      source={require('../../../assets/buy_twa.png')}
-                      style={styles.buyButtonImage}
-                      resizeMode="contain"
-                    />
-                    {/* "TWA" stays baked into the graphic — only "Купить"
-                        is overlaid so it changes with the app language. */}
-                    <View style={styles.buyButtonTitleSlot} pointerEvents="none">
-                      <Text style={styles.buyButtonTitleText} numberOfLines={1}>
-                        {t.main.home.buyTwaBtn}
-                      </Text>
-                    </View>
-                  </TouchableOpacity>
+                  />
                 </View>
               </View>
             </View>
@@ -700,30 +682,6 @@ const styles = StyleSheet.create({
   buyButtonSlot: {
     flex: 1,
     justifyContent: 'center',
-  },
-  buyImageButtonWrapper: {
-    width: '100%',
-    aspectRatio: BUY_BUTTON_IMAGE_RATIO,
-  },
-  buyButtonImage: {
-    width: '100%',
-    height: '100%',
-  },
-  // Fills the gap above "TWA" where "Buy" used to be baked into the
-  // graphic — left-aligned to the same edge as the "TWA" text below it.
-  buyButtonTitleSlot: {
-    position: 'absolute',
-    left: '39%',
-    top: '6%',
-    width: '40%',
-    height: '42%',
-    justifyContent: 'center',
-  },
-  buyButtonTitleText: {
-    fontSize: fontSize(14),
-    fontWeight: '800',
-    color: '#152A4D',
-    textAlign: 'left',
   },
   shopSection: {
     paddingHorizontal: wp(16),
