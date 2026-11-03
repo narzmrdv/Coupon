@@ -3,6 +3,7 @@ import { Animated, Easing, Image, Modal, Pressable, StyleSheet, Text, View } fro
 import * as Clipboard from 'expo-clipboard';
 import { Copy, Check, MessageCircle } from 'lucide-react-native';
 import { GoldPill } from '@/shared/ui/three-d';
+import { PulsePressable } from '@/shared/ui/PressPulse';
 import { GAME_FONT, GAME_FONT_BOLD } from '@/shared/ui/fonts';
 import { SECTORS, type Lang, type SectorId } from '../model/sectors';
 import { WHEEL_COPY } from '../model/copy';
@@ -220,32 +221,21 @@ export function GameButton({
   onPress: () => void;
   icon?: boolean;
 }) {
-  const press = useRef(new Animated.Value(1)).current;
-  const to = (v: number) =>
-    Animated.timing(press, {
-      toValue: v,
-      duration: 140,
-      easing: EASE_OUT,
-      useNativeDriver: true,
-    }).start();
   return (
-    <Pressable
+    <PulsePressable
       onPress={onPress}
-      onPressIn={() => to(0.97)}
-      onPressOut={() => to(1)}
+      ringRadius={29}
       accessibilityRole="button"
-      style={styles.btnWrap}>
-      <Animated.View style={{ transform: [{ scale: press }] }}>
-        <GoldPill depth={6} style={styles.btnPill}>
-          <View style={styles.btnRow}>
-            {icon && <MessageCircle size={22} color="#2B1300" strokeWidth={2.8} />}
-            <Text style={styles.btnText} numberOfLines={1}>
-              {label}
-            </Text>
-          </View>
-        </GoldPill>
-      </Animated.View>
-    </Pressable>
+      style={styles.btnWrapInner}>
+      <GoldPill depth={6} style={styles.btnPill}>
+        <View style={styles.btnRow}>
+          {icon && <MessageCircle size={22} color="#2B1300" strokeWidth={2.8} />}
+          <Text style={styles.btnText} numberOfLines={1}>
+            {label}
+          </Text>
+        </View>
+      </GoldPill>
+    </PulsePressable>
   );
 }
 
@@ -370,7 +360,7 @@ const styles = StyleSheet.create({
     color: 'rgba(255,255,255,0.85)',
     textAlign: 'center',
   },
-  btnWrap: { alignSelf: 'stretch', marginTop: 18 },
+  btnWrapInner: { alignSelf: 'stretch', marginTop: 18 },
   btnPill: { minHeight: 58, justifyContent: 'center', paddingHorizontal: 16 },
   btnRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
   btnText: { fontFamily: GAME_FONT, fontSize: 20, color: '#2B1300' },

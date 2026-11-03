@@ -11,6 +11,8 @@ import {
   RefreshControl,
   Alert,
   Linking,
+  Animated,
+  Pressable,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import {
@@ -31,7 +33,7 @@ import { apiClient } from '@/shared/lib/api/apiClient';
 import { API_CONFIG } from '@/shared/config/api';
 import { useLanguage, useDeleteAccount, useBonus } from '../../shared/lib/hooks';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
-import { useCallback, useState, useEffect } from 'react';
+import React, { useCallback, useState, useEffect } from 'react';
 import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import type { CompositeNavigationProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -41,6 +43,7 @@ import { RewardedAdButton } from '@/features/ads/ui/RewardedAdButton';
 import { BuyTwaButton } from '@/features/twa-rewards/ui/BuyTwaButton';
 import { WinnersTicker } from '@/features/prize-wheel/ui/WinnersTicker';
 import { wheelApi } from '@/features/prize-wheel/api/wheelApi';
+import { usePressPulse, useBreathe } from '@/shared/ui/PressPulse';
 import {
   wp,
   hp,
@@ -73,9 +76,7 @@ type RootStackParamList = {
   WheelOfFortune: undefined;
   MysteryBox: undefined;
   TopUp: undefined;
-  InstallmentCalculator:
-    | { tourId?: number; amount?: number }
-    | undefined;
+  InstallmentCalculator: { tourId?: number; amount?: number } | undefined;
   InstallmentsList: undefined;
 };
 
@@ -94,7 +95,8 @@ export const HomePage = () => {
   const userBalance = balance?.available || 0;
 
   const [refreshing, setRefreshing] = useState(false);
-  const DEFAULT_NICKNAME = language === 'en' ? 'User' : language === 'uk' ? 'Користувач' : 'Пользователь';
+  const DEFAULT_NICKNAME =
+    language === 'en' ? 'User' : language === 'uk' ? 'Користувач' : 'Пользователь';
   const [nickname, setNickname] = useState(DEFAULT_NICKNAME);
   const [avatarUri, setAvatarUri] = useState<string | null>(null);
   const [editingNickname, setEditingNickname] = useState(false);
@@ -121,11 +123,11 @@ export const HomePage = () => {
       const type = match ? `image/${match[1]}` : 'image/jpeg';
       const formData = new FormData();
       formData.append('file', { uri, name: filename, type } as any);
-      const response = await apiClient.getInstance().post<{ url?: string; filename?: string }>(
-        API_CONFIG.ENDPOINTS.BONUS.UPLOAD,
-        formData,
-        { headers: { 'Content-Type': 'multipart/form-data' } },
-      );
+      const response = await apiClient
+        .getInstance()
+        .post<{ url?: string; filename?: string }>(API_CONFIG.ENDPOINTS.BONUS.UPLOAD, formData, {
+          headers: { 'Content-Type': 'multipart/form-data' },
+        });
       const uploadedUrl = response.data?.url;
       if (uploadedUrl) {
         await AsyncStorage.setItem('@profile_avatar_url', uploadedUrl);
@@ -279,22 +281,28 @@ export const HomePage = () => {
 
   const handleOpenTops = () => {
     // No leaderboard screen/backend yet — placeholder until that feature exists.
-    Alert.alert(t.main.home.topsTitle, language === 'en' ? 'Coming soon' : language === 'uk' ? 'Скоро' : 'Скоро');
+    Alert.alert(
+      t.main.home.topsTitle,
+      language === 'en' ? 'Coming soon' : language === 'uk' ? 'Скоро' : 'Скоро'
+    );
   };
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
       <AirplaneBackground />
       <ScrollView
-          showsVerticalScrollIndicator={false}
-          refreshControl={
-            <RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={['#0EA5E9']} />
-          }>
+        showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={['#0EA5E9']} />
+        }>
         {/* Header */}
         <View style={styles.header}>
           <View style={styles.profileRow}>
             {/* Avatar */}
-            <TouchableOpacity onPress={handleAvatarPress} activeOpacity={0.8} style={styles.avatarWrapper}>
+            <TouchableOpacity
+              onPress={handleAvatarPress}
+              activeOpacity={0.8}
+              style={styles.avatarWrapper}>
               {avatarUri ? (
                 <Image source={{ uri: avatarUri }} style={styles.avatarImage} />
               ) : (
@@ -326,7 +334,10 @@ export const HomePage = () => {
                 )}
                 {!editingNickname && (
                   <TouchableOpacity
-                    onPress={() => { setNicknameInput(nickname); setEditingNickname(true); }}
+                    onPress={() => {
+                      setNicknameInput(nickname);
+                      setEditingNickname(true);
+                    }}
                     hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
                     <Pencil size={13} color="#64748B" strokeWidth={2} />
                   </TouchableOpacity>
@@ -411,28 +422,31 @@ export const HomePage = () => {
 
         {/* Wheel of Fortune */}
         <View style={styles.wheelSection}>
-          <TouchableOpacity
-            activeOpacity={0.9}
-            onPress={() => navigation.navigate('WheelOfFortune')}>
-            <ImageBackground
-              source={require('../../../assets/koleso.png')}
-              style={styles.wheelBanner}
-              imageStyle={styles.wheelBannerImage}
-              resizeMode="cover">
-              <View style={styles.wheelBannerContent}>
-                <Text style={styles.wheelTitle}>
-                  {WHEEL_TITLE[language] ?? WHEEL_TITLE.ru}
-                </Text>
-                <Text style={styles.wheelSubtitle}>{t.main.home.wheelSubtitle}</Text>
-                <View style={styles.playNowButton}>
-                  <Text style={styles.playNowButtonText}>{t.main.home.playNow}</Text>
-                  <ChevronRight size={wp(16)} color="#1E293B" strokeWidth={2.5} />
+          <PulseCard onPress={() => navigation.navigate('WheelOfFortune')}>
+            {(pulse) => (
+              <ImageBackground
+                source={require('../../../assets/koleso.png')}
+                style={styles.wheelBanner}
+                imageStyle={styles.wheelBannerImage}
+                resizeMode="cover">
+                <View style={styles.wheelBannerContent}>
+                  <Text style={styles.wheelTitle}>{WHEEL_TITLE[language] ?? WHEEL_TITLE.ru}</Text>
+                  <Text style={styles.wheelSubtitle}>{t.main.home.wheelSubtitle}</Text>
+                  <Animated.View
+                    style={[
+                      styles.playNowButton,
+                      { transform: [{ scale: pulse.scale }, { scale: pulse.breathe }] },
+                    ]}>
+                    <Text style={styles.playNowButtonText}>{t.main.home.playNow}</Text>
+                    <ChevronRight size={wp(16)} color="#1E293B" strokeWidth={2.5} />
+                    <Animated.View pointerEvents="none" style={pulse.ringStyle} />
+                  </Animated.View>
+                  {/* Real recent wins — "others win, so can I" (David's idea). */}
+                  <WinnersTicker api={wheelApi} lang={wheelLang} compact />
                 </View>
-                {/* Real recent wins — "others win, so can I" (David's idea). */}
-                <WinnersTicker api={wheelApi} lang={wheelLang} compact />
-              </View>
-            </ImageBackground>
-          </TouchableOpacity>
+              </ImageBackground>
+            )}
+          </PulseCard>
         </View>
 
         {/* Quick actions */}
@@ -478,6 +492,38 @@ export const HomePage = () => {
     </SafeAreaView>
   );
 };
+
+type CardPulse = {
+  scale: Animated.Value;
+  breathe: Animated.AnimatedInterpolation<number>;
+  ringStyle: ReturnType<typeof usePressPulse>['ringStyle'];
+};
+
+/**
+ * The wheel card: the whole card is the tap target, the "Играть сейчас"
+ * button answers it — sinks on touch, springs back with a ring pulse, and
+ * breathes softly every few seconds to invite a tap.
+ */
+function PulseCard({
+  onPress,
+  children,
+}: {
+  onPress: () => void;
+  children: (p: CardPulse) => React.ReactNode;
+}) {
+  const p = usePressPulse({ ringRadius: wp(18) });
+  const breathe = useBreathe();
+  return (
+    <Pressable
+      // let the pulse play before the screen changes
+      onPress={() => setTimeout(onPress, 160)}
+      onPressIn={p.onPressIn}
+      onPressOut={p.onPressOut}
+      accessibilityRole="button">
+      {children({ scale: p.scale, breathe, ringStyle: p.ringStyle })}
+    </Pressable>
+  );
+}
 
 const styles = StyleSheet.create({
   container: {

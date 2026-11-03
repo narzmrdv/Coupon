@@ -20,6 +20,7 @@ import Svg, {
   Text as SvgText,
 } from 'react-native-svg';
 import { CoinStack } from '@/shared/ui/three-d';
+import { usePressPulse } from '@/shared/ui/PressPulse';
 import { GAME_FONT, GAME_FONT_BOLD } from '@/shared/ui/fonts';
 import { ART } from '../model/art.generated';
 import { SECTORS, type Lang, type SectorId } from '../model/sectors';
@@ -97,8 +98,10 @@ export const PrizeWheel = forwardRef<PrizeWheelHandle, Props>(function PrizeWhee
   const rotation = useRef(new Animated.Value(0)).current;
   const current = useRef(0);
   const tick = useRef(new Animated.Value(0)).current;
-  const press = useRef(new Animated.Value(1)).current;
   const lamps = useLamps(ART.bulbs.length);
+  const btn = usePressPulse({
+    ringRadius: ((ART.buttonBox[3] - ART.buttonBox[1]) * (width / VIEW_W)) / 2,
+  });
 
   useImperativeHandle(ref, () => ({
     async spinTo(id) {
@@ -164,13 +167,6 @@ export const PrizeWheel = forwardRef<PrizeWheelHandle, Props>(function PrizeWhee
   });
   const bb = ART.buttonBox;
   const pb = ART.pointerBox;
-  const pressTo = (v: number) =>
-    Animated.timing(press, {
-      toValue: v,
-      duration: 120,
-      easing: Easing.out(Easing.quad),
-      useNativeDriver: true,
-    }).start();
 
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
@@ -260,14 +256,18 @@ export const PrizeWheel = forwardRef<PrizeWheelHandle, Props>(function PrizeWhee
       <Pressable
         onPress={onPressButton}
         disabled={buttonDisabled}
-        onPressIn={() => pressTo(0.96)}
-        onPressOut={() => pressTo(1)}
+        onPressIn={btn.onPressIn}
+        onPressOut={btn.onPressOut}
         accessibilityRole="button"
         accessibilityState={{ disabled: buttonDisabled }}
         accessibilityLabel={[buttonTitle, buttonSub].filter(Boolean).join(', ')}
         style={[styles.abs, box(bb)]}>
         <Animated.View
-          style={{ flex: 1, transform: [{ scale: press }], opacity: buttonDisabled ? 0.85 : 1 }}>
+          style={{
+            flex: 1,
+            transform: [{ scale: btn.scale }],
+            opacity: buttonDisabled ? 0.85 : 1,
+          }}>
           <Image source={BUTTON} style={StyleSheet.absoluteFill} resizeMode="stretch" />
           <Svg
             style={StyleSheet.absoluteFill}
@@ -291,6 +291,7 @@ export const PrizeWheel = forwardRef<PrizeWheelHandle, Props>(function PrizeWhee
               <CoinStack size={56 * s} tone="gold" showFront={false} />
             </View>
           )}
+          <Animated.View pointerEvents="none" style={btn.ringStyle} />
         </Animated.View>
         {freeSpins > 0 && (
           <View style={[styles.abs, { right: 22 * s, top: -8 * s }]}>

@@ -41,7 +41,9 @@ const SafePaymentWebViewScreen = withScreenErrorBoundary(PaymentWebViewScreen);
 const SafeInstallmentCalculatorScreen = withScreenErrorBoundary(InstallmentCalculatorScreen);
 const SafeTourPaymentScreen = withScreenErrorBoundary(TourPaymentScreen);
 const SafeInstallmentScheduleScreen = withScreenErrorBoundary(InstallmentScheduleScreen);
-const SafeInstallmentPaymentDetailsScreen = withScreenErrorBoundary(InstallmentPaymentDetailsScreen);
+const SafeInstallmentPaymentDetailsScreen = withScreenErrorBoundary(
+  InstallmentPaymentDetailsScreen
+);
 const SafeInstallmentsListScreen = withScreenErrorBoundary(InstallmentsListScreen);
 
 export type MainTabParamList = {
@@ -65,12 +67,8 @@ export type RootStackParamList = {
   MysteryBox: undefined;
   TopUp: undefined;
   PaymentWebView: { paymentUrl: string; orderReference: string };
-  InstallmentCalculator:
-    | { tourId?: number; amount?: number }
-    | undefined;
-  TourPayment:
-    | { tourId?: number; amount?: number }
-    | undefined;
+  InstallmentCalculator: { tourId?: number; amount?: number } | undefined;
+  TourPayment: { tourId?: number; amount?: number } | undefined;
   InstallmentSchedule: { installmentId: string };
   InstallmentPaymentDetails: { installmentId: string; paymentId: string };
   InstallmentsList: undefined;
@@ -138,11 +136,7 @@ function TabNavigator() {
           tabBarButton: () => (
             <View style={styles.centerDecorationWrapper} pointerEvents="none">
               <View style={styles.centerDecoration}>
-                <Plane
-                  size={wp(30)}
-                  color="#FFFFFF"
-                  strokeWidth={2}
-                />
+                <Plane size={wp(30)} color="#FFFFFF" strokeWidth={2} />
               </View>
             </View>
           ),
@@ -153,7 +147,9 @@ function TabNavigator() {
         component={SafeChatScreen}
         options={{
           tabBarLabel: t.common.navChat,
-          tabBarIcon: ({ color }) => <MessageCircle size={iconSize} color={color} strokeWidth={2} />,
+          tabBarIcon: ({ color }) => (
+            <MessageCircle size={iconSize} color={color} strokeWidth={2} />
+          ),
         }}
       />
       <Tab.Screen
@@ -161,7 +157,9 @@ function TabNavigator() {
         component={SafeInstallmentsListScreen}
         options={{
           tabBarLabel: t.common.navInstallments,
-          tabBarIcon: ({ color }) => <CalendarClock size={iconSize} color={color} strokeWidth={2} />,
+          tabBarIcon: ({ color }) => (
+            <CalendarClock size={iconSize} color={color} strokeWidth={2} />
+          ),
         }}
       />
     </Tab.Navigator>
@@ -180,8 +178,16 @@ export default function MainStack() {
       <Stack.Screen name="MyPurchases" component={SafeMyPurchasesScreen} />
       <Stack.Screen name="Settings" component={SafeSettingsScreen} />
       <Stack.Screen name="LuckyTicket" component={SafeLuckyTicketScreen} />
-      <Stack.Screen name="WheelOfFortune" component={SafeWheelOfFortuneScreen} options={{ animation: 'none' }} />
-      <Stack.Screen name="MysteryBox" component={SafeMysteryBoxScreen} options={{ animation: 'none' }} />
+      <Stack.Screen
+        name="WheelOfFortune"
+        component={SafeWheelOfFortuneScreen}
+        options={{ animation: 'fade', animationDuration: 260 }}
+      />
+      <Stack.Screen
+        name="MysteryBox"
+        component={SafeMysteryBoxScreen}
+        options={{ animation: 'none' }}
+      />
       <Stack.Screen name="TopUp" component={SafeTopUpScreen} />
       <Stack.Screen name="PaymentWebView" component={SafePaymentWebViewScreen} />
       <Stack.Screen name="InstallmentCalculator" component={SafeInstallmentCalculatorScreen} />

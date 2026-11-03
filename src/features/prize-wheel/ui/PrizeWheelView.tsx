@@ -1,8 +1,9 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ChevronLeft } from 'lucide-react-native';
 import { CoinStack } from '@/shared/ui/three-d';
+import { PulsePressable } from '@/shared/ui/PressPulse';
 import { GAME_FONT, GAME_FONT_BOLD } from '@/shared/ui/fonts';
 import { SPIN_PRICE, type Lang } from '../model/sectors';
 import { WHEEL_COPY } from '../model/copy';
@@ -124,9 +125,14 @@ export function PrizeWheelView({
 
       {/* header */}
       <View style={[styles.header, { paddingTop: insets.top + 8 }]}>
-        <Pressable onPress={onBack} style={styles.glassBtn} hitSlop={10} accessibilityRole="button">
+        <PulsePressable
+          onPress={() => setTimeout(onBack, 140)}
+          style={styles.glassBtn}
+          ringRadius={22}
+          hitSlop={10}
+          accessibilityRole="button">
           <ChevronLeft size={24} color="#FFFFFF" strokeWidth={2.8} />
-        </Pressable>
+        </PulsePressable>
         <View style={styles.balance}>
           <CoinStack size={30} tone="blue" />
           <View>
