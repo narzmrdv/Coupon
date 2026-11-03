@@ -6,10 +6,11 @@ Builds the prize-wheel art from David's reference (source/wheel-ref.webp).
 
 The screen is the reference itself, split into layers so the disc can spin:
 
-  wheel_bg_ru.jpg / wheel_bg_intl.jpg  background scene, extended to phone height
-                                       (intl: title + subtitle erased, drawn in code)
-  wheel_disc_ru.jpg / wheel_disc_intl.jpg  the spinning disc, un-squashed to a circle
-                                       (intl: labels erased, drawn in code)
+  wheel_bg.jpg       background scene, extended to phone height (title covered
+                     by a sign drawn in the app, in every language)
+  wheel_disc.jpg     the spinning disc, un-squashed to a circle, labels erased
+                     (drawn in the app); 'empty' wedge recoloured white + red cross
+  prize_<id>.jpg     prize tiles for the result card
   wheel_hub.png      static centre cap          wheel_pointer.png  static pointer tip
   wheel_button.png   spin button, text erased (label drawn in code, all languages)
 
@@ -115,11 +116,35 @@ ref_btn = inpaint(ref, mask_b, 11)
 
 
 # ── remove the pointer tip that is painted over the disc (it must not spin) ──
-mask_ptr = np.zeros((H0, W0), np.uint8)
-cv2.fillPoly(mask_ptr, [np.array([[586, 262], [664, 262], [630, 326], [622, 326]], np.int32)], 255)
-mask_ptr = dil(mask_ptr, 5, 1)
-ref_disc_src = inpaint(ref, mask_ptr, 7)
-ref_intl_disc = inpaint(ref_intl_disc, mask_ptr, 7)
+# The tip sits over the hotel photo's sky. Each row under it is redrawn as a
+# straight blend between the sky colours just left and right of the tip —
+# a clean gradient, no smeared triangle.
+PTR_POLY = np.array([[580, 258], [670, 258], [632, 330], [618, 330]], np.int32)
+
+
+def clear_pointer(img):
+    out = img.copy().astype(np.float32)
+    m = np.zeros((H0, W0), np.uint8)
+    cv2.fillPoly(m, [PTR_POLY], 255)
+    m = dil(m, 3, 2)
+    for y in range(250, 340):
+        xs = np.where(m[y] > 0)[0]
+        if not len(xs):
+            continue
+        x0, x1 = xs[0] - 3, xs[-1] + 3
+        L = out[y, x0 - 3:x0].mean(axis=0)
+        R = out[y, x1:x1 + 3].mean(axis=0)
+        for x in range(x0, x1):
+            t = (x - x0) / max(1, x1 - x0)
+            out[y, x] = L * (1 - t) + R * t
+    # a whisper of grain so the patch doesn't read as flat paint
+    noise = np.random.default_rng(7).normal(0, 1.6, out.shape).astype(np.float32)
+    mm = (dil(m, 3, 1) > 0)[..., None]
+    out = np.where(mm, out + noise, out)
+    return np.clip(out, 0, 255).astype(np.uint8)
+
+
+ref_intl_disc = clear_pointer(ref_intl_disc)
 
 # ── disc: un-squash to a true circle ──────────────────────────────────────
 def disc_from(img):
@@ -130,21 +155,76 @@ def disc_from(img):
     return cv2.remap(img, mx, my, cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE)
 
 
-cv2.imwrite(os.path.join(OUT, 'wheel_disc_ru.jpg'), disc_from(ref_disc_src), [cv2.IMWRITE_JPEG_QUALITY, 90])
-cv2.imwrite(os.path.join(OUT, 'wheel_disc_intl.jpg'), disc_from(ref_intl_disc), [cv2.IMWRITE_JPEG_QUALITY, 90])
+def recolor_empty(disc):
+    """Grey 'empty' wedge → warm white with a new red cross (friendlier than grey)."""
+    D = disc.shape[0]
+    yy, xx = np.mgrid[0:D, 0:D].astype(np.float32)
+    ang = (np.degrees(np.arctan2(xx - RC, -(yy - RC))) + 360) % 360
+    rad = np.hypot(xx - RC, yy - RC)
+    a0, a1 = SEPS[8], SEPS[0]                       # empty: 300.9 → 338.6
+    wedge = (ang > a0 + 0.8) & (ang < a1 - 0.8) & (rad > HUB_R - 6) & (rad < RC)
+    grey = wedge & (cv2.cvtColor(disc, cv2.COLOR_BGR2HSV)[..., 1] < 70)
+    L = cv2.cvtColor(disc, cv2.COLOR_BGR2GRAY).astype(np.float32)
+    xc, yc = 447 - CX + RC, (398 - CY) * RX / RY + RC   # old cross centre (ref 447,398)
+    # whole grey area (old cross included) → warm white with soft shading
+    bgL = np.clip(236 + (L - 170) * 0.22, 226, 252)
+    near = (np.abs(xx - xc) < 42) & (np.abs(yy - yc) < 42)
+    bgL[near] = np.median(bgL[grey & ~near])
+    bgL = cv2.GaussianBlur(bgL, (0, 0), 6)
+    white = np.stack([bgL * 0.965, bgL * 0.985, bgL], -1)   # BGR, slightly warm
+    out = disc.astype(np.float32)
+    out[grey] = white[grey]
+    out = np.clip(out, 0, 255).astype(np.uint8)
+    # new cross, drawn at 4× then scaled down: soft shadow, dark rim, body, highlight
+    S, half, w = 4, 26, 16
+    big = cv2.resize(out, None, fx=S, fy=S, interpolation=cv2.INTER_CUBIC)
+    c = (int(xc * S), int(yc * S))
+
+    def stroke(img, col, width, off=(0, 0)):
+        for sgn in (1, -1):
+            p1 = (c[0] - half * S + off[0], c[1] - sgn * half * S + off[1])
+            p2 = (c[0] + half * S + off[0], c[1] + sgn * half * S + off[1])
+            cv2.line(img, p1, p2, col, width * S, cv2.LINE_AA)
+
+    sh = big.copy()
+    stroke(sh, (70, 60, 110), w + 3, off=(0, 4 * S))
+    sh = cv2.GaussianBlur(sh, (0, 0), 3 * S)
+    big = cv2.addWeighted(sh, 0.4, big, 0.6, 0)
+    stroke(big, (24, 16, 150), w + 2)            # dark rim
+    stroke(big, (50, 38, 222), w)                # red body
+    hl = big.copy()
+    stroke(hl, (150, 140, 255), max(2, w // 3), off=(-S, -3 * S))
+    big = cv2.addWeighted(hl, 0.5, big, 0.5, 0)
+    return cv2.resize(big, (out.shape[1], out.shape[0]), interpolation=cv2.INTER_AREA)
 
 
-# ── prize tiles for the result card (from the label-free disc) ─────────────
+DISC_FINAL = recolor_empty(disc_from(ref_intl_disc))
+cv2.imwrite(os.path.join(OUT, 'wheel_disc.jpg'), DISC_FINAL, [cv2.IMWRITE_JPEG_QUALITY, 92])
+
+
+# ── prize tiles for the result card (from the final disc) ──────────────────
 TILES = {
-    'hotel7': (627, 350, 66), 'twa1': (818, 413, 62), 'twa001': (882, 557, 60),
-    'twa5': (862, 718, 60), 'tour3': (712, 826, 64), 'excursion': (527, 836, 64),
-    'gift': (391, 712, 58), 'free_spin': (360, 530, 58), 'empty': (447, 398, 52),
+    'hotel7': (627, 350, 64), 'twa1': (818, 413, 58), 'twa001': (882, 557, 56),
+    'twa5': (862, 718, 56), 'tour3': (712, 826, 60), 'excursion': (527, 836, 60),
+    'gift': (391, 712, 54), 'free_spin': (360, 530, 54), 'empty': (447, 393, 46),
 }
-for sid, (tx, ty, hh) in TILES.items():
-    tile = ref_intl_disc[ty - hh:ty + hh, tx - hh:tx + hh]
+D = RC * 2
+_yy, _xx = np.mgrid[0:D, 0:D].astype(np.float32)
+_ang = (np.degrees(np.arctan2(_xx - RC, -(_yy - RC))) + 360) % 360
+for i, sid in enumerate(ORDER):
+    tx, ty, hh = TILES[sid]
+    cx, cy = tx - CX + RC, (ty - CY) * RX / RY + RC
+    x0, y0 = int(cx - hh), int(cy - hh)
+    tile = DISC_FINAL[y0:y0 + 2 * hh, x0:x0 + 2 * hh].copy()
+    a0, a1 = SEPS[i], SEPS[(i + 1) % len(SEPS)]
+    ang = _ang[y0:y0 + 2 * hh, x0:x0 + 2 * hh]
+    inside = ((ang - a0) % 360 > 1.6) & ((ang - a0) % 360 < ((a1 - a0) % 360) - 1.6)
+    outside = (~inside).astype(np.uint8) * 255
+    if outside.any():
+        tile = cv2.inpaint(tile, dil(outside, 3, 2), 9, cv2.INPAINT_TELEA)
     tile = cv2.resize(tile, (hh * 4, hh * 4), interpolation=cv2.INTER_LANCZOS4)
     blur = cv2.GaussianBlur(tile, (0, 0), 2.0)
-    tile = cv2.addWeighted(tile, 1.5, blur, -0.5, 0)     # mild unsharp
+    tile = cv2.addWeighted(tile, 1.45, blur, -0.45, 0)
     cv2.imwrite(os.path.join(OUT, f'prize_{sid}.jpg'), tile, [cv2.IMWRITE_JPEG_QUALITY, 90])
 
 # ── background, extended to phone height ──────────────────────────────────
@@ -185,10 +265,7 @@ def extend(img):
     return np.clip(canvas, 0, 255).astype(np.uint8)
 
 
-cv2.imwrite(os.path.join(OUT, 'wheel_bg_ru.jpg'), extend(ref_btn), [cv2.IMWRITE_JPEG_QUALITY, 86])
-intl = ref_intl_bg.copy()
-intl[mask_b > 0] = ref_btn[mask_b > 0]
-cv2.imwrite(os.path.join(OUT, 'wheel_bg_intl.jpg'), extend(intl), [cv2.IMWRITE_JPEG_QUALITY, 86])
+cv2.imwrite(os.path.join(OUT, 'wheel_bg.jpg'), extend(ref_btn), [cv2.IMWRITE_JPEG_QUALITY, 88])
 
 
 # ── static layers with alpha ──────────────────────────────────────────────
@@ -231,13 +308,30 @@ cv2.circle(a, (w - r - 2, h // 2), r, 255, -1, cv2.LINE_AA)
 a = cv2.GaussianBlur(a, (0, 0), 1.6)
 cv2.imwrite(os.path.join(OUT, 'wheel_button.png'), rgba(ref_btn, bb, a))
 
-# ── bulbs: bright spots on the rim ────────────────────────────────────────
+# ── bulbs: the yellow lamps on the rim, in order round the wheel ───────────
 yy, xx = np.mgrid[0:H0, 0:W0]
 rr = np.sqrt(((xx - CX) / RX) ** 2 + ((yy - CY) / RY) ** 2)
-ring = (rr > 1.03) & (rr < 1.16)
-bright = ((hsv[..., 2] > 245) & (hsv[..., 1] < 90) & ring).astype(np.uint8)
+ring = (rr > 1.02) & (rr < 1.17)
+score = cv2.GaussianBlur(hsv[..., 2].astype(np.float32), (0, 0), 4)
+bright = ((score > 235) & (hsv[..., 1] < 110) & ring).astype(np.uint8)
 n, lab, stats, cent = cv2.connectedComponentsWithStats(bright)
-bulbs = [(round(float(c[0]), 1), round(float(c[1]), 1)) for i, c in enumerate(cent[1:], 1) if stats[i, 4] >= 12]
+cand = []
+for i, c in enumerate(cent[1:], 1):
+    if stats[i, 4] < 25:
+        continue
+    a = (np.degrees(np.arctan2(c[0] - CX, -(c[1] - CY) * RX / RY)) + 360) % 360
+    if a < 8 or a > 352:          # the pointer's own highlight, not a lamp
+        continue
+    cand.append((a, stats[i, 4], float(c[0]), float(c[1])))
+cand.sort()
+bulbs = []
+for a, area, x, y in cand:
+    if bulbs and a - bulbs[-1][0] < 7:
+        if area > bulbs[-1][1]:
+            bulbs[-1] = (a, area, x, y)
+        continue
+    bulbs.append((a, area, x, y))
+bulbs = [(round(x, 1), round(y, 1)) for a, area, x, y in bulbs]
 
 
 # ── label anchors in disc space (un-squashed, origin = disc centre) ───────

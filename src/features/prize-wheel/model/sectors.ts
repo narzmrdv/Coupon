@@ -134,8 +134,8 @@ export const SECTORS: Sector[] = [
     id: 'empty',
     kind: 'empty',
     weight: 879_769_990, // 87.976999%
-    colors: ['#C9CDD3', '#8C9299'],
-    ink: '#2B2F36',
+    colors: ['#FFFFFF', '#E6E1D8'],
+    ink: '#15204A',
     label: { ru: ['ПУСТОЙ', 'СЛОТ'], uk: ['ПОРОЖНІЙ', 'СЛОТ'], en: ['NO', 'PRIZE'] },
     title: { ru: 'Пустой слот', uk: 'Порожній слот', en: 'No prize' },
   },

@@ -1,14 +1,14 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Modal, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { ChevronLeft, Info } from 'lucide-react-native';
+import { ChevronLeft } from 'lucide-react-native';
 import { CoinStack } from '@/shared/ui/three-d';
 import { GAME_FONT, GAME_FONT_BOLD } from '@/shared/ui/fonts';
-import { SECTORS, SPIN_PRICE, chanceLabel, type Lang } from '../model/sectors';
+import { SPIN_PRICE, type Lang } from '../model/sectors';
 import { WHEEL_COPY } from '../model/copy';
 import type { SpinResult, WheelApi, WheelState } from '../api/wheelApi';
 import { PrizeWheel, VIEW_W, type PrizeWheelHandle } from './PrizeWheel';
-import { WheelResultModal, GameCard, GameButton } from './WheelResultModal';
+import { WheelResultModal } from './WheelResultModal';
 import { WinnersTicker } from './WinnersTicker';
 
 type Props = {
@@ -45,7 +45,6 @@ export function PrizeWheelView({
   const [spinning, setSpinning] = useState(false);
   const [result, setResult] = useState<SpinResult | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [oddsOpen, setOddsOpen] = useState(false);
   const [spins, setSpins] = useState(0);
 
   const load = useCallback(async () => {
@@ -90,10 +89,10 @@ export function PrizeWheelView({
   };
 
   // Fit the artwork to the width; centre it vertically between the header
-  // and the odds link (art spans ~40…1200 ref px: crown → button bottom).
+  // and the winners ticker (art spans ~40…1200 ref px: crown → button bottom).
   const s = width / VIEW_W;
   const headerBottom = insets.top + 60;
-  const linkH = 120 + insets.bottom; // winners ticker + odds link
+  const linkH = 96 + insets.bottom; // winners ticker
   const artH = 1160 * s;
   const free = height - headerBottom - linkH - artH;
   const artTop = headerBottom - 40 * s + Math.max(0, free * 0.45);
@@ -135,24 +134,13 @@ export function PrizeWheelView({
             <Text style={styles.balanceValue}>{balanceText} TWA</Text>
           </View>
         </View>
-        <Pressable
-          onPress={() => setOddsOpen(true)}
-          style={styles.glassBtn}
-          hitSlop={10}
-          accessibilityRole="button"
-          accessibilityLabel={t.odds}>
-          <Info size={22} color="#FFE68A" strokeWidth={2.6} />
-        </Pressable>
+        <View style={styles.spacer} />
       </View>
 
       <View style={[styles.below, { top: below + 10 }]} pointerEvents="box-none">
         <WinnersTicker api={api} lang={lang} refreshKey={spins} />
-        {unavailable || error || needTopUp ? (
+        {(unavailable || error || needTopUp) && (
           <Text style={styles.note}>{unavailable ? t.unavailable : (error ?? t.notEnough)}</Text>
-        ) : (
-          <Pressable onPress={() => setOddsOpen(true)} hitSlop={10} accessibilityRole="button">
-            <Text style={styles.oddsLink}>{t.odds} ›</Text>
-          </Pressable>
         )}
       </View>
 
@@ -167,40 +155,7 @@ export function PrizeWheelView({
           onWriteChat(d);
         }}
       />
-      <OddsModal open={oddsOpen} lang={lang} onClose={() => setOddsOpen(false)} />
     </View>
-  );
-}
-
-function OddsModal({ open, lang, onClose }: { open: boolean; lang: Lang; onClose: () => void }) {
-  const t = WHEEL_COPY[lang];
-  return (
-    <Modal
-      transparent
-      visible={open}
-      animationType="fade"
-      onRequestClose={onClose}
-      statusBarTranslucent>
-      <View style={styles.backdrop}>
-        <Pressable style={StyleSheet.absoluteFill} onPress={onClose} />
-        <GameCard>
-          <Text style={styles.oddsTitle}>{t.oddsTitle}</Text>
-          <View style={styles.oddsList}>
-            {[...SECTORS]
-              .sort((a, b) => b.weight - a.weight)
-              .map((sec, i) => (
-                <View key={sec.id} style={[styles.oddsRow, i > 0 && styles.oddsDivider]}>
-                  <View style={[styles.oddsDot, { backgroundColor: sec.colors[0] }]} />
-                  <Text style={styles.oddsName}>{sec.title[lang]}</Text>
-                  <Text style={styles.oddsPct}>{chanceLabel(sec.weight, lang)}</Text>
-                </View>
-              ))}
-          </View>
-          <Text style={styles.oddsNote}>{t.oddsNote}</Text>
-          <GameButton label={t.close} onPress={onClose} />
-        </GameCard>
-      </View>
-    </Modal>
   );
 }
 
@@ -216,6 +171,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingHorizontal: 16,
   },
+  spacer: { width: 44, height: 44 },
   glassBtn: {
     width: 44,
     height: 44,
@@ -251,14 +207,6 @@ const styles = StyleSheet.create({
     fontVariant: ['tabular-nums'],
   },
   below: { position: 'absolute', left: 20, right: 20, alignItems: 'center', gap: 12 },
-  oddsLink: {
-    fontFamily: GAME_FONT_BOLD,
-    fontSize: 15,
-    color: '#FFD84A',
-    textShadowColor: 'rgba(0,0,0,0.6)',
-    textShadowOffset: { width: 0, height: 1 },
-    textShadowRadius: 4,
-  },
   note: {
     color: '#FFFFFF',
     fontSize: 14,
@@ -268,48 +216,5 @@ const styles = StyleSheet.create({
     textShadowColor: 'rgba(0,0,0,0.5)',
     textShadowOffset: { width: 0, height: 1 },
     textShadowRadius: 4,
-  },
-  backdrop: {
-    flex: 1,
-    backgroundColor: 'rgba(3, 12, 34, 0.78)',
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: 22,
-  },
-  oddsTitle: {
-    fontFamily: GAME_FONT,
-    fontSize: 24,
-    color: '#FFD84A',
-    textAlign: 'center',
-    marginBottom: 12,
-  },
-  oddsList: {
-    alignSelf: 'stretch',
-    backgroundColor: 'rgba(255,255,255,0.06)',
-    borderRadius: 18,
-    paddingHorizontal: 14,
-    paddingVertical: 4,
-  },
-  oddsRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 9 },
-  oddsDivider: {
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: 'rgba(255,255,255,0.14)',
-  },
-  oddsDot: {
-    width: 12,
-    height: 12,
-    borderRadius: 6,
-    borderWidth: 1.5,
-    borderColor: 'rgba(255,255,255,0.7)',
-  },
-  oddsName: { flex: 1, fontSize: 15, color: '#FFFFFF', fontFamily: GAME_FONT_BOLD },
-  oddsPct: { fontSize: 15, color: '#FFD84A', fontFamily: GAME_FONT, fontVariant: ['tabular-nums'] },
-  oddsNote: {
-    marginTop: 12,
-    marginBottom: 14,
-    fontSize: 13,
-    lineHeight: 18,
-    color: 'rgba(255,255,255,0.7)',
-    textAlign: 'center',
   },
 });

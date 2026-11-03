@@ -7,6 +7,7 @@ import { GAME_FONT, GAME_FONT_BOLD } from '@/shared/ui/fonts';
 import { SECTORS, type Lang, type SectorId } from '../model/sectors';
 import { WHEEL_COPY } from '../model/copy';
 import type { SpinResult } from '../api/wheelApi';
+import { CoinBurst } from './CoinBurst';
 
 /** Prize art cut from the wheel itself (scripts/wheel-art/build.py). */
 const TILES: Record<SectorId, number> = {
@@ -194,6 +195,7 @@ export function WheelResultModal({
             )}
           </GameCard>
         </Animated.View>
+        <CoinBurst play={visible && result.kind !== 'empty'} />
       </Animated.View>
     </Modal>
   );

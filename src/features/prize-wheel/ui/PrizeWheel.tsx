@@ -13,7 +13,9 @@ import Svg, {
   Defs,
   G,
   LinearGradient,
+  Path,
   RadialGradient,
+  Rect,
   Stop,
   Text as SvgText,
 } from 'react-native-svg';
@@ -23,41 +25,41 @@ import { ART } from '../model/art.generated';
 import { SECTORS, type Lang, type SectorId } from '../model/sectors';
 
 /**
- * The wheel screen art is David's reference image itself, split into layers
- * (see scripts/wheel-art/build.py):
+ * The wheel screen is David's artwork itself, split into layers
+ * (scripts/wheel-art/build.py):
  *
- *   background scene (rim, bulbs, palms, title sign — static)
- *   └ disc (spins; un-squashed to a circle, squashed back on screen)
- *     └ labels (UK/EN only — the RU disc keeps the original lettering)
- *   bulb glow (blinks)   hub (static)   pointer tip (static)   spin button
+ *   background scene (rim, palms, pool — static)
+ *   title sign (drawn here, same in every language)
+ *   disc (spins; un-squashed to a circle, squashed back on screen) + labels
+ *   lamps on the rim (a running light)   hub   pointer (ticks)   spin button
  *
  * Every layer is placed in reference pixels × one scale factor, so they line
- * up exactly with the artwork on any screen width.
+ * up exactly with the artwork on any screen width. All lettering is drawn in
+ * code with one font, so switching language never changes the look.
  */
 
-const BG = {
-  ru: require('../../../../assets/wheel/wheel_bg_ru.jpg'),
-  intl: require('../../../../assets/wheel/wheel_bg_intl.jpg'),
-};
-const DISC = {
-  ru: require('../../../../assets/wheel/wheel_disc_ru.jpg'),
-  intl: require('../../../../assets/wheel/wheel_disc_intl.jpg'),
-};
+const BG = require('../../../../assets/wheel/wheel_bg.jpg');
+const DISC = require('../../../../assets/wheel/wheel_disc.jpg');
 const HUB = require('../../../../assets/wheel/wheel_hub.png');
 const POINTER = require('../../../../assets/wheel/wheel_pointer.png');
 const BUTTON = require('../../../../assets/wheel/wheel_button.png');
 
 const [CX, CY] = ART.center;
 const SQUASH = ART.ry / ART.rx;
-/** Width of the artwork that fills the screen (ref px). The rest of the 920px
- *  background is decoration that may be cropped on narrow phones. */
+/** Width of the artwork that fills the screen (ref px). */
 export const VIEW_W = 900;
 const VIEW_X0 = CX - VIEW_W / 2;
+
+/** One curve for the spin and for the pointer ticks, so they stay in step. */
+const SPIN_EASE = Easing.bezier(0.1, 0.75, 0.15, 1);
+const SPIN_MS = 5600;
+
+/** Separator angles (deg, clockwise from 12 o'clock) — where the pointer ticks. */
+const SEPARATORS = ART.sectors.map((s) => (s.center - s.width / 2 + 360) % 360);
 
 export type PrizeWheelHandle = { spinTo(id: SectorId): Promise<void> };
 
 type Props = {
-  /** Screen width in pt — the art is fitted to it. */
   width: number;
   /** Where the top edge of the 1254px artwork sits, in pt. */
   top: number;
@@ -65,7 +67,6 @@ type Props = {
   title: string;
   subtitle: string;
   buttonTitle: string;
-  /** Second line under the button title ("0.01 TWA" / "бесплатно"); none while spinning. */
   buttonSub?: string;
   buttonCoin?: boolean;
   buttonDisabled?: boolean;
@@ -92,61 +93,67 @@ export const PrizeWheel = forwardRef<PrizeWheelHandle, Props>(function PrizeWhee
   const s = width / VIEW_W;
   const X = (x: number) => (x - VIEW_X0) * s;
   const Y = (y: number) => top + y * s;
-  const intl = lang !== 'ru';
 
   const rotation = useRef(new Animated.Value(0)).current;
   const current = useRef(0);
-  const blink = useRef(new Animated.Value(0)).current;
+  const tick = useRef(new Animated.Value(0)).current;
   const press = useRef(new Animated.Value(1)).current;
-
-  useEffect(() => {
-    const loop = Animated.loop(
-      Animated.sequence([
-        Animated.timing(blink, {
-          toValue: 1,
-          duration: 420,
-          easing: Easing.out(Easing.quad),
-          useNativeDriver: true,
-        }),
-        Animated.delay(380),
-        Animated.timing(blink, {
-          toValue: 0,
-          duration: 420,
-          easing: Easing.out(Easing.quad),
-          useNativeDriver: true,
-        }),
-        Animated.delay(380),
-      ])
-    );
-    loop.start();
-    return () => loop.stop();
-  }, [blink]);
+  const lamps = useLamps(ART.bulbs.length);
 
   useImperativeHandle(ref, () => ({
     async spinTo(id) {
       const sec = ART.sectors.find((x) => x.id === id) ?? ART.sectors[ART.sectors.length - 1];
       const reduce = await AccessibilityInfo.isReduceMotionEnabled().catch(() => false);
-      // Stop somewhere inside the wedge (not always dead centre), never on a divider.
-      const room = Math.max(0, sec.width / 2 - 6);
+      const room = Math.max(0, sec.width / 2 - 6); // never stop on a divider
       const jitter = (Math.random() * 2 - 1) * room * 0.8;
       const targetMod = (((-sec.center + jitter) % 360) + 360) % 360;
-      const curMod = ((current.current % 360) + 360) % 360;
+      const from = current.current;
+      const curMod = ((from % 360) + 360) % 360;
       const delta = (reduce ? 1 : 6) * 360 + ((targetMod - curMod + 360) % 360);
-      const to = current.current + delta;
+      const duration = reduce ? 900 : SPIN_MS;
+      lamps.setSpinning(true);
+
+      // Pointer ticks: follow the same curve on the JS side and kick the
+      // pointer each time a divider passes under it.
+      let raf = 0;
+      if (!reduce) {
+        const t0 = Date.now();
+        let prev = from;
+        const loop = () => {
+          const p = Math.min(1, (Date.now() - t0) / duration);
+          const now = from + delta * SPIN_EASE(p);
+          const crossed = SEPARATORS.some(
+            (a) => Math.floor((a + now) / 360) !== Math.floor((a + prev) / 360)
+          );
+          prev = now;
+          if (crossed) {
+            tick.setValue(1);
+            Animated.timing(tick, {
+              toValue: 0,
+              duration: 140,
+              easing: Easing.out(Easing.quad),
+              useNativeDriver: true,
+            }).start();
+          }
+          if (p < 1) raf = requestAnimationFrame(loop);
+        };
+        raf = requestAnimationFrame(loop);
+      }
+
       await new Promise<void>((resolve) =>
         Animated.timing(rotation, {
-          toValue: to,
-          duration: reduce ? 900 : 5600,
-          // quick kick, long glide to rest — a real wheel losing speed
-          easing: Easing.bezier(0.1, 0.75, 0.15, 1),
+          toValue: from + delta,
+          duration,
+          easing: SPIN_EASE,
           useNativeDriver: true,
         }).start(() => resolve())
       );
-      current.current = to;
+      cancelAnimationFrame(raf);
+      current.current = from + delta;
+      lamps.setSpinning(false);
     },
   }));
 
-  const bulbs = useMemo(() => dedupe(ART.bulbs as unknown as [number, number][], 16), []);
   const spin = rotation.interpolate({ inputRange: [0, 360], outputRange: ['0deg', '360deg'] });
   const R = ART.discR * s;
   const box = (b: readonly number[]) => ({
@@ -156,30 +163,30 @@ export const PrizeWheel = forwardRef<PrizeWheelHandle, Props>(function PrizeWhee
     height: (b[3] - b[1]) * s,
   });
   const bb = ART.buttonBox;
+  const pb = ART.pointerBox;
   const pressTo = (v: number) =>
     Animated.timing(press, {
       toValue: v,
-      duration: 140,
+      duration: 120,
       easing: Easing.out(Easing.quad),
       useNativeDriver: true,
     }).start();
 
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
-      {/* background scene */}
       <Image
-        source={intl ? BG.intl : BG.ru}
+        source={BG}
         style={{
           position: 'absolute',
-          left: 0,
+          left: X(ART.bg.x0),
           top: Y(-ART.bg.topExt),
-          width,
+          width: ART.bg.w * s,
           height: ART.bg.h * s,
         }}
         resizeMode="stretch"
       />
 
-      {intl && <TitleOverlay s={s} X={X} Y={Y} title={title} subtitle={subtitle} />}
+      <TitleSign s={s} X={X} Y={Y} title={title} subtitle={subtitle} />
 
       {/* disc */}
       <View
@@ -200,48 +207,67 @@ export const PrizeWheel = forwardRef<PrizeWheelHandle, Props>(function PrizeWhee
             overflow: 'hidden',
             transform: [{ rotate: spin }],
           }}>
-          <Image source={intl ? DISC.intl : DISC.ru} style={{ width: 2 * R, height: 2 * R }} />
-          {intl && <DiscLabels size={2 * R} lang={lang} />}
+          <Image source={DISC} style={{ width: 2 * R, height: 2 * R }} />
+          <DiscLabels size={2 * R} lang={lang} />
         </Animated.View>
       </View>
 
-      {/* bulbs: two alternating sets */}
-      <BulbLayer
-        bulbs={bulbs}
-        odd={false}
-        X={X}
-        Y={Y}
-        s={s}
-        w={width}
-        h={Y(ART.refSize)}
-        opacity={blink}
-      />
-      <BulbLayer
-        bulbs={bulbs}
-        odd
-        X={X}
-        Y={Y}
-        s={s}
-        w={width}
-        h={Y(ART.refSize)}
-        opacity={blink.interpolate({ inputRange: [0, 1], outputRange: [1, 0] })}
-      />
+      {/* lamps */}
+      {ART.bulbs.map(([x, y], i) => (
+        <Animated.View
+          key={i}
+          pointerEvents="none"
+          style={{
+            position: 'absolute',
+            left: X(x) - 26 * s,
+            top: Y(y) - 26 * s,
+            width: 52 * s,
+            height: 52 * s,
+            opacity: lamps.opacity(i),
+          }}>
+          <Svg width={52 * s} height={52 * s} viewBox="0 0 52 52">
+            <Defs>
+              <RadialGradient id="lamp" cx="0.5" cy="0.5" r="0.5">
+                <Stop offset="0" stopColor="#FFFFFF" stopOpacity="1" />
+                <Stop offset="0.28" stopColor="#FFF6C8" stopOpacity="0.95" />
+                <Stop offset="0.55" stopColor="#FFD54A" stopOpacity="0.45" />
+                <Stop offset="1" stopColor="#FFB300" stopOpacity="0" />
+              </RadialGradient>
+            </Defs>
+            <Circle cx={26} cy={26} r={26} fill="url(#lamp)" />
+          </Svg>
+        </Animated.View>
+      ))}
 
       <Image source={HUB} style={[styles.abs, box(ART.hubBox)]} />
-      <Image source={POINTER} style={[styles.abs, box(ART.pointerBox)]} />
+
+      {/* pointer: swings from its top when a divider passes */}
+      <Animated.Image
+        source={POINTER}
+        style={[
+          styles.abs,
+          box(pb),
+          {
+            transformOrigin: 'top',
+            transform: [
+              { rotate: tick.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '-9deg'] }) },
+            ],
+          },
+        ]}
+      />
 
       {/* spin button */}
       <Pressable
         onPress={onPressButton}
         disabled={buttonDisabled}
-        onPressIn={() => pressTo(0.97)}
+        onPressIn={() => pressTo(0.96)}
         onPressOut={() => pressTo(1)}
         accessibilityRole="button"
         accessibilityState={{ disabled: buttonDisabled }}
         accessibilityLabel={[buttonTitle, buttonSub].filter(Boolean).join(', ')}
         style={[styles.abs, box(bb)]}>
         <Animated.View
-          style={{ flex: 1, transform: [{ scale: press }], opacity: buttonDisabled ? 0.82 : 1 }}>
+          style={{ flex: 1, transform: [{ scale: press }], opacity: buttonDisabled ? 0.85 : 1 }}>
           <Image source={BUTTON} style={StyleSheet.absoluteFill} resizeMode="stretch" />
           <Svg
             style={StyleSheet.absoluteFill}
@@ -252,27 +278,27 @@ export const PrizeWheel = forwardRef<PrizeWheelHandle, Props>(function PrizeWhee
               w={bb[2] - bb[0]}
               title={buttonTitle}
               sub={buttonSub}
-              hasSub={!!buttonSub}
+              coin={!!buttonCoin}
             />
           </Svg>
           {buttonSub && buttonCoin && (
             <View
               style={{
                 position: 'absolute',
-                left: ((bb[2] - bb[0]) / 2 + 30 - subWidth(buttonSub) / 2 - 66) * s,
-                top: (1100 - bb[1]) * s,
+                left: coinLeft(bb[2] - bb[0], buttonSub) * s,
+                top: (1101 - bb[1]) * s,
               }}>
-              <CoinStack size={58 * s} tone="gold" showFront={false} />
+              <CoinStack size={56 * s} tone="gold" showFront={false} />
             </View>
           )}
         </Animated.View>
         {freeSpins > 0 && (
-          <View style={[styles.badge, { right: 26 * s, top: -6 * s }]}>
-            <Svg width={56 * s} height={56 * s} viewBox="0 0 56 56">
-              <Circle cx={28} cy={28} r={26} fill="#E5162A" stroke="#FFFFFF" strokeWidth={4} />
+          <View style={[styles.abs, { right: 22 * s, top: -8 * s }]}>
+            <Svg width={58 * s} height={58 * s} viewBox="0 0 58 58">
+              <Circle cx={29} cy={29} r={26} fill="#E5162A" stroke="#FFFFFF" strokeWidth={4} />
               <SvgText
-                x={28}
-                y={37}
+                x={29}
+                y={38}
                 fontSize={26}
                 fontFamily={GAME_FONT}
                 fill="#FFFFFF"
@@ -287,56 +313,69 @@ export const PrizeWheel = forwardRef<PrizeWheelHandle, Props>(function PrizeWhee
   );
 });
 
+/* ─────────────────────────────── lamps ─────────────────────────────────── */
+
+/**
+ * A running light round the rim, lamp by lamp in their real order: a bright
+ * head with a short tail, the rest glowing softly. Slow at rest, fast while
+ * the wheel spins.
+ */
+function useLamps(n: number) {
+  const phase = useRef(new Animated.Value(0)).current;
+  const loopRef = useRef<Animated.CompositeAnimation | null>(null);
+
+  const run = (msPerLamp: number) => {
+    loopRef.current?.stop();
+    phase.setValue(0);
+    loopRef.current = Animated.loop(
+      Animated.timing(phase, {
+        toValue: n,
+        duration: n * msPerLamp,
+        easing: Easing.linear,
+        useNativeDriver: true,
+      })
+    );
+    loopRef.current.start();
+  };
+
+  useEffect(() => {
+    let alive = true;
+    AccessibilityInfo.isReduceMotionEnabled()
+      .then((r) => alive && !r && run(110))
+      .catch(() => alive && run(110));
+    return () => {
+      alive = false;
+      loopRef.current?.stop();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [n]);
+
+  const curves = useMemo(() => {
+    const input: number[] = [];
+    for (let x = 0; x <= n; x += 0.5) input.push(x);
+    return Array.from({ length: n }, (_, i) =>
+      phase.interpolate({
+        inputRange: input,
+        outputRange: input.map((x) => {
+          // distance behind the head, wrapping round the ring
+          const d = (((x - i) % n) + n) % n;
+          if (d < 0.5) return 1;
+          if (d < 3.5) return 1 - (d / 3.5) * 0.65;
+          return 0.35;
+        }),
+      })
+    );
+  }, [n, phase]);
+
+  return {
+    opacity: (i: number) => curves[i],
+    setSpinning: (on: boolean) => run(on ? 38 : 110),
+  };
+}
+
 /* ─────────────────────────────── layers ────────────────────────────────── */
 
-function dedupe(points: [number, number][], d: number) {
-  const out: [number, number][] = [];
-  for (const p of points)
-    if (!out.some((q) => Math.hypot(q[0] - p[0], q[1] - p[1]) < d)) out.push(p);
-  // order around the wheel so "odd/even" alternates neighbours
-  return out.sort((a, b) => Math.atan2(a[0] - CX, CY - a[1]) - Math.atan2(b[0] - CX, CY - b[1]));
-}
-
-function BulbLayer({
-  bulbs,
-  odd,
-  X,
-  Y,
-  s,
-  w,
-  h,
-  opacity,
-}: {
-  w: number;
-  h: number;
-  bulbs: [number, number][];
-  odd: boolean;
-  X: (x: number) => number;
-  Y: (y: number) => number;
-  s: number;
-  opacity: Animated.Value | Animated.AnimatedInterpolation<number>;
-}) {
-  return (
-    <Animated.View style={[StyleSheet.absoluteFill, { opacity }]} pointerEvents="none">
-      <Svg width={w} height={h}>
-        <Defs>
-          <RadialGradient id={`bulb${odd ? 1 : 0}`} cx="0.5" cy="0.5" r="0.5">
-            <Stop offset="0" stopColor="#FFFFFF" stopOpacity="0.95" />
-            <Stop offset="0.3" stopColor="#FFF4C2" stopOpacity="0.8" />
-            <Stop offset="1" stopColor="#FFC93A" stopOpacity="0" />
-          </RadialGradient>
-        </Defs>
-        {bulbs
-          .filter((_, i) => i % 2 === (odd ? 1 : 0))
-          .map(([x, y], i) => (
-            <Circle key={i} cx={X(x)} cy={Y(y)} r={24 * s} fill={`url(#bulb${odd ? 1 : 0})`} />
-          ))}
-      </Svg>
-    </Animated.View>
-  );
-}
-
-/** UK/EN wedge labels, drawn where the RU lettering was erased. */
+/** Wedge labels, one font for every language. */
 function DiscLabels({ size, lang }: { size: number; lang: Lang }) {
   const D = ART.discR * 2;
   return (
@@ -345,53 +384,54 @@ function DiscLabels({ size, lang }: { size: number; lang: Lang }) {
         const L = ART.labels[sec.id as keyof typeof ART.labels];
         if (!L) return null;
         const lines = sec.label[lang] ?? sec.label.ru;
-        const maxChars = Math.max(
-          ...lines.filter((l) => !/^\d+%$/.test(l)).map((l) => l.length),
-          1
-        );
+        const words = lines.filter((l) => !/^\d+%$/.test(l));
+        const maxChars = Math.max(...words.map((l) => l.length), 1);
         const lineH = L.h / L.lines;
-        const fs = Math.min(lineH * 0.9, (L.w * 0.98) / (maxChars * 0.64));
+        const fs = Math.min(lineH * 0.88, (L.w * 0.98) / (maxChars * 0.64));
         const cx = ART.discR + L.cx;
         const sizes = lines.map((l) => (/^\d+%$/.test(l) ? fs * 1.45 : fs));
-        const total = sizes.reduce((a, b) => a + b * 1.02, 0);
+        const total = sizes.reduce((a, b) => a + b * 1.04, 0);
         let y = ART.discR + L.cy - total / 2;
-        const dark = sec.id === 'twa001';
+        const dark = sec.id === 'twa001' || sec.id === 'empty';
         return (
           <G key={sec.id}>
             {lines.map((line, k) => {
               const f = sizes[k];
-              y += f * 1.02;
+              y += f * 1.04;
               const big = /^\d+%$/.test(line);
-              const fill = big ? '#FFE52E' : dark ? '#1A1200' : '#FFFFFF';
+              const fill = big ? '#FFE52E' : dark ? sec.ink : '#FFFFFF';
+              const by = y - f * 0.2;
               return (
                 <G key={k}>
-                  <SvgText
-                    x={cx + 2}
-                    y={y - f * 0.18 + 3}
-                    fontSize={f}
-                    fontFamily={GAME_FONT}
-                    textAnchor="middle"
-                    fill="#000"
-                    opacity={dark ? 0.15 : 0.45}>
-                    {line}
-                  </SvgText>
                   {!dark && (
                     <SvgText
                       x={cx}
-                      y={y - f * 0.18}
+                      y={by + f * 0.07}
+                      fontSize={f}
+                      fontFamily={GAME_FONT}
+                      textAnchor="middle"
+                      fill="#000"
+                      opacity={0.35}>
+                      {line}
+                    </SvgText>
+                  )}
+                  {!dark && (
+                    <SvgText
+                      x={cx}
+                      y={by}
                       fontSize={f}
                       fontFamily={GAME_FONT}
                       textAnchor="middle"
                       fill="none"
-                      stroke={big ? '#5A2A00' : '#1B0F3A'}
-                      strokeWidth={f * 0.12}
+                      stroke={big ? '#5A2A00' : 'rgba(20,10,50,0.55)'}
+                      strokeWidth={f * 0.1}
                       strokeLinejoin="round">
                       {line}
                     </SvgText>
                   )}
                   <SvgText
                     x={cx}
-                    y={y - f * 0.18}
+                    y={by}
                     fontSize={f}
                     fontFamily={GAME_FONT}
                     textAnchor="middle"
@@ -408,8 +448,11 @@ function DiscLabels({ size, lang }: { size: number; lang: Lang }) {
   );
 }
 
-/** UK/EN title + subtitle in gold game lettering over the erased sign. */
-function TitleOverlay({
+/**
+ * Title sign: a carved wooden plate with a gold frame over the place where the
+ * artwork's lettering was. Drawn in code so every language looks the same.
+ */
+function TitleSign({
   s,
   X,
   Y,
@@ -422,95 +465,130 @@ function TitleOverlay({
   title: string;
   subtitle: string;
 }) {
-  const [tx0, ty0, tx1, ty1] = ART.titleBox;
-  const [sx0, sy0, sx1, sy1] = ART.subBox;
-  const W = tx1 - tx0;
+  // plate in reference px
+  const x0 = 226;
+  const x1 = 1022 + 36;
+  const y0 = 52;
+  const y1 = 236;
+  const w = x1 - x0;
+  const h = y1 - y0;
   const text = title.toUpperCase();
-  const fs = Math.min((ty1 - ty0) * 0.86, (W * 1.0) / (text.length * 0.66));
-  const sub = splitTwo(subtitle);
-  const sfs = Math.min(
-    ((sy1 - sy0) / 2) * 0.92,
-    ((sx1 - sx0) * 1.05) / (Math.max(...sub.map((l) => l.length)) * 0.56)
-  );
-  const vbW = ART.bg.w;
+  const fs = Math.min(88, (w * 0.86) / (text.length * 0.68));
+  const sfs = Math.min(32, (w * 0.74) / (subtitle.length * 0.56));
+  const cx = w / 2;
   return (
     <View
-      style={{
-        position: 'absolute',
-        left: X(ART.bg.x0),
-        top: Y(0),
-        width: vbW * s,
-        height: 260 * s,
-      }}
+      style={{ position: 'absolute', left: X(x0), top: Y(y0), width: w * s, height: h * s }}
       pointerEvents="none">
-      <Svg width={vbW * s} height={260 * s} viewBox={`${ART.bg.x0} 0 ${vbW} 260`}>
+      <Svg width={w * s} height={h * s} viewBox={`0 0 ${w} ${h}`}>
         <Defs>
-          <LinearGradient id="ttlGold" x1="0" y1="0" x2="0" y2="1">
+          <LinearGradient id="tsFrame" x1="0" y1="0" x2="0" y2="1">
+            <Stop offset="0" stopColor="#FFF1A8" />
+            <Stop offset="0.45" stopColor="#F2B526" />
+            <Stop offset="1" stopColor="#A86A06" />
+          </LinearGradient>
+          <LinearGradient id="tsWood" x1="0" y1="0" x2="0" y2="1">
+            <Stop offset="0" stopColor="#8A4518" />
+            <Stop offset="0.5" stopColor="#6B3010" />
+            <Stop offset="1" stopColor="#4A1E07" />
+          </LinearGradient>
+          <LinearGradient id="tsGold" x1="0" y1="0" x2="0" y2="1">
             <Stop offset="0" stopColor="#FFF7B8" />
             <Stop offset="0.45" stopColor="#FFCB2E" />
             <Stop offset="1" stopColor="#F08C00" />
           </LinearGradient>
+          <LinearGradient id="tsShine" x1="0" y1="0" x2="0" y2="1">
+            <Stop offset="0" stopColor="#FFFFFF" stopOpacity="0.18" />
+            <Stop offset="1" stopColor="#FFFFFF" stopOpacity="0" />
+          </LinearGradient>
         </Defs>
-        {/* extrusion */}
-        {[10, 7, 4].map((d) => (
+        {/* drop shadow */}
+        <Rect x={6} y={14} width={w - 12} height={h - 14} rx={40} fill="#000" opacity={0.35} />
+        {/* gold frame */}
+        <Rect x={0} y={0} width={w} height={h - 6} rx={42} fill="url(#tsFrame)" />
+        {/* wood */}
+        <Rect x={10} y={10} width={w - 20} height={h - 26} rx={34} fill="url(#tsWood)" />
+        {/* grain */}
+        {[0.3, 0.52, 0.74].map((k) => (
+          <Path
+            key={k}
+            d={`M 40 ${h * k} C ${w * 0.3} ${h * k - 6}, ${w * 0.6} ${h * k + 6}, ${w - 40} ${h * k - 2}`}
+            stroke="#A65A26"
+            strokeOpacity={0.25}
+            strokeWidth={2}
+            fill="none"
+          />
+        ))}
+        <Rect x={10} y={10} width={w - 20} height={(h - 26) * 0.5} rx={34} fill="url(#tsShine)" />
+        {/* rivets */}
+        {[
+          [30, 30],
+          [w - 30, 30],
+          [30, h - 36],
+          [w - 30, h - 36],
+        ].map(([rx, ry], i) => (
+          <G key={i}>
+            <Circle cx={rx} cy={ry} r={7} fill="url(#tsFrame)" />
+            <Circle cx={rx - 2} cy={ry - 2} r={2.2} fill="#FFFBE0" />
+          </G>
+        ))}
+        {/* title: extrusion, outline, gold face */}
+        {[9, 6, 3].map((d) => (
           <SvgText
             key={d}
-            x={(tx0 + tx1) / 2}
-            y={ty1 - 14 + d}
+            x={cx}
+            y={112 + d}
             fontSize={fs}
             fontFamily={GAME_FONT}
             textAnchor="middle"
-            fill="#7A3300"
-            stroke="#4A1D00"
-            strokeWidth={10}
+            fill="#3A1500"
+            stroke="#3A1500"
+            strokeWidth={9}
             strokeLinejoin="round">
             {text}
           </SvgText>
         ))}
         <SvgText
-          x={(tx0 + tx1) / 2}
-          y={ty1 - 14}
+          x={cx}
+          y={112}
           fontSize={fs}
           fontFamily={GAME_FONT}
           textAnchor="middle"
-          fill="url(#ttlGold)"
+          fill="url(#tsGold)"
           stroke="#5A2600"
-          strokeWidth={6}
+          strokeWidth={5}
           strokeLinejoin="round">
           {text}
         </SvgText>
         <SvgText
-          x={(tx0 + tx1) / 2}
-          y={ty1 - 14}
+          x={cx}
+          y={112}
           fontSize={fs}
           fontFamily={GAME_FONT}
           textAnchor="middle"
-          fill="url(#ttlGold)">
+          fill="url(#tsGold)">
           {text}
         </SvgText>
-        {sub.map((line, i) => (
-          <G key={i}>
-            <SvgText
-              x={(sx0 + sx1) / 2}
-              y={sy0 + sfs * (i + 1) + i * 4 + 2}
-              fontSize={sfs}
-              fontFamily={GAME_FONT_BOLD}
-              textAnchor="middle"
-              fill="#2A1200"
-              opacity={0.6}>
-              {line}
-            </SvgText>
-            <SvgText
-              x={(sx0 + sx1) / 2}
-              y={sy0 + sfs * (i + 1) + i * 4}
-              fontSize={sfs}
-              fontFamily={GAME_FONT_BOLD}
-              textAnchor="middle"
-              fill="#FFF0D2">
-              {line}
-            </SvgText>
-          </G>
-        ))}
+        {/* subtitle */}
+        <SvgText
+          x={cx}
+          y={160 + 2}
+          fontSize={sfs}
+          fontFamily={GAME_FONT_BOLD}
+          textAnchor="middle"
+          fill="#2A0E00"
+          opacity={0.6}>
+          {subtitle}
+        </SvgText>
+        <SvgText
+          x={cx}
+          y={160}
+          fontSize={sfs}
+          fontFamily={GAME_FONT_BOLD}
+          textAnchor="middle"
+          fill="#FFEFD0">
+          {subtitle}
+        </SvgText>
       </Svg>
     </View>
   );
@@ -520,16 +598,16 @@ function ButtonLabel({
   w,
   title,
   sub,
-  hasSub,
+  coin,
 }: {
   w: number;
   title: string;
   sub?: string;
-  hasSub: boolean;
+  coin: boolean;
 }) {
   const t = title.toUpperCase();
   const fs = Math.min(66, (w * 0.62) / (t.length * 0.66));
-  const ty = hasSub ? 1084 - ART.buttonBox[1] : 1124 - ART.buttonBox[1];
+  const ty = sub ? 1084 - ART.buttonBox[1] : 1124 - ART.buttonBox[1];
   return (
     <G>
       <SvgText
@@ -553,7 +631,7 @@ function ButtonLabel({
       </SvgText>
       {sub && (
         <SvgText
-          x={w / 2 + 30}
+          x={w / 2 + (coin ? 30 : 0)}
           y={1146 - ART.buttonBox[1]}
           fontSize={44}
           fontFamily={GAME_FONT}
@@ -566,28 +644,12 @@ function ButtonLabel({
   );
 }
 
-/** Approx. width of the button's second line in reference px (for the coin icon). */
-function subWidth(sub: string) {
-  return sub.length * 44 * 0.6;
-}
-
-function splitTwo(text: string): string[] {
-  const words = text.split(' ');
-  if (words.length < 3) return [text];
-  let best = 1;
-  let bestDiff = Infinity;
-  for (let i = 1; i < words.length; i++) {
-    const a = words.slice(0, i).join(' ').length;
-    const b = words.slice(i).join(' ').length;
-    if (Math.abs(a - b) < bestDiff) {
-      bestDiff = Math.abs(a - b);
-      best = i;
-    }
-  }
-  return [words.slice(0, best).join(' '), words.slice(best).join(' ')];
+/** Left edge of the coin icon so that [coin + gap + text] is centred. */
+function coinLeft(w: number, sub: string) {
+  const textW = sub.length * 44 * 0.6;
+  return w / 2 + 30 - textW / 2 - 64;
 }
 
 const styles = StyleSheet.create({
   abs: { position: 'absolute' },
-  badge: { position: 'absolute' },
 });
