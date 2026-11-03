@@ -9,6 +9,7 @@ import { WHEEL_COPY } from '../model/copy';
 import type { SpinResult, WheelApi, WheelState } from '../api/wheelApi';
 import { PrizeWheel, VIEW_W, type PrizeWheelHandle } from './PrizeWheel';
 import { WheelResultModal, GameCard, GameButton } from './WheelResultModal';
+import { WinnersTicker } from './WinnersTicker';
 
 type Props = {
   api: WheelApi;
@@ -45,6 +46,7 @@ export function PrizeWheelView({
   const [result, setResult] = useState<SpinResult | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [oddsOpen, setOddsOpen] = useState(false);
+  const [spins, setSpins] = useState(0);
 
   const load = useCallback(async () => {
     try {
@@ -73,6 +75,7 @@ export function PrizeWheelView({
       await wheel.current?.spinTo(r.sectorId);
       setState((s) => (s ? { ...s, balance: r.balance, freeSpins: r.freeSpins } : s));
       setResult(r);
+      setSpins((n) => n + 1);
       onBalanceChange?.();
     } catch {
       setError(t.error);
@@ -90,10 +93,10 @@ export function PrizeWheelView({
   // and the odds link (art spans ~40…1200 ref px: crown → button bottom).
   const s = width / VIEW_W;
   const headerBottom = insets.top + 60;
-  const linkH = 52 + insets.bottom;
+  const linkH = 120 + insets.bottom; // winners ticker + odds link
   const artH = 1160 * s;
   const free = height - headerBottom - linkH - artH;
-  const artTop = headerBottom - 40 * s + Math.max(0, free * 0.4);
+  const artTop = headerBottom - 40 * s + Math.max(0, free * 0.45);
   const below = artTop + 1200 * s;
 
   const balanceText = state
@@ -142,11 +145,16 @@ export function PrizeWheelView({
         </Pressable>
       </View>
 
-      {(unavailable || error || needTopUp) && (
-        <View style={[styles.noteWrap, { top: below + 10 }]} pointerEvents="none">
+      <View style={[styles.below, { top: below + 10 }]} pointerEvents="box-none">
+        <WinnersTicker api={api} lang={lang} refreshKey={spins} />
+        {unavailable || error || needTopUp ? (
           <Text style={styles.note}>{unavailable ? t.unavailable : (error ?? t.notEnough)}</Text>
-        </View>
-      )}
+        ) : (
+          <Pressable onPress={() => setOddsOpen(true)} hitSlop={10} accessibilityRole="button">
+            <Text style={styles.oddsLink}>{t.odds} ›</Text>
+          </Pressable>
+        )}
+      </View>
 
       <WheelResultModal
         result={result}
@@ -242,7 +250,7 @@ const styles = StyleSheet.create({
     fontFamily: GAME_FONT,
     fontVariant: ['tabular-nums'],
   },
-  noteWrap: { position: 'absolute', left: 24, right: 24, alignItems: 'center' },
+  below: { position: 'absolute', left: 20, right: 20, alignItems: 'center', gap: 12 },
   oddsLink: {
     fontFamily: GAME_FONT_BOLD,
     fontSize: 15,

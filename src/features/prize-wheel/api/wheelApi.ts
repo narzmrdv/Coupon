@@ -5,8 +5,9 @@ import type { SectorId, PrizeKind } from '../model/sectors';
  * Server contract for the prize wheel (implemented in server/wheel on the
  * 2BRO side, to be merged into the twaio.net api-server by Sardor).
  *
- *   GET  /wheel/state  → WheelState
- *   POST /wheel/spin   → SpinResult   body: { useFreeSpin: boolean }
+ *   GET  /wheel/state    → WheelState
+ *   POST /wheel/spin     → SpinResult   body: { useFreeSpin: boolean }
+ *   GET  /wheel/winners  → Winner[]     latest real wins, names already masked
  *
  * The server draws the prize, charges 0.01 TWA (or burns a free spin),
  * credits TWA / free spins, issues promo codes — all in one transaction.
@@ -15,6 +16,7 @@ import type { SectorId, PrizeKind } from '../model/sectors';
 export const WHEEL_ENDPOINTS = {
   STATE: '/wheel/state',
   SPIN: '/wheel/spin',
+  WINNERS: '/wheel/winners',
 } as const;
 
 export type WheelState = {
@@ -36,9 +38,21 @@ export type SpinResult = {
   freeSpins: number;
 };
 
+/** One real win for the public feed. Empty spins are never listed. */
+export type Winner = {
+  id: string;
+  /** Masked by the server: "Олена К.", nickname, never a full name or contact. */
+  name: string;
+  sectorId: SectorId;
+  amount?: number;
+  /** ISO time of the win. */
+  at: string;
+};
+
 export type WheelApi = {
   getState(): Promise<WheelState>;
   spin(useFreeSpin: boolean): Promise<SpinResult>;
+  getWinners(): Promise<Winner[]>;
 };
 
 export const wheelApi: WheelApi = {
@@ -59,5 +73,9 @@ export const wheelApi: WheelApi = {
       balance: Number(d.balance) || 0,
       freeSpins: Number(d.freeSpins) || 0,
     };
+  },
+  async getWinners() {
+    const d = await apiClient.get<Winner[]>(WHEEL_ENDPOINTS.WINNERS);
+    return Array.isArray(d) ? d.slice(0, 30) : [];
   },
 };

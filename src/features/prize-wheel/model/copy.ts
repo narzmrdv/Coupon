@@ -36,6 +36,7 @@ export const WHEEL_COPY: Record<
     later: string;
     again: string;
     chatDraft: string;
+    winnersTitle: string;
   }
 > = {
   ru: {
@@ -70,6 +71,7 @@ export const WHEEL_COPY: Record<
     later: 'Позже',
     again: 'Крутить ещё',
     chatDraft: 'Здравствуйте! Мой выигрыш в Колесе удачи: {prize}.\nПромокод: {code}',
+    winnersTitle: 'Сейчас выигрывают',
   },
   uk: {
     title: 'Колесо удачі',
@@ -103,6 +105,7 @@ export const WHEEL_COPY: Record<
     later: 'Пізніше',
     again: 'Крутити ще',
     chatDraft: 'Вітаю! Мій виграш у Колесі удачі: {prize}.\nПромокод: {code}',
+    winnersTitle: 'Зараз виграють',
   },
   en: {
     title: 'Wheel of Fortune',
@@ -137,5 +140,6 @@ export const WHEEL_COPY: Record<
     later: 'Later',
     again: 'Spin again',
     chatDraft: 'Hello! My Wheel of Fortune prize: {prize}.\nPromo code: {code}',
+    winnersTitle: 'Winning right now',
   },
 };

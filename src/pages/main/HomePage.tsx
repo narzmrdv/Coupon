@@ -39,6 +39,8 @@ import { AirplaneBackground } from '../../shared/ui/AirplaneBackground';
 import { AdBanner } from '@/features/ads/ui/AdBanner';
 import { RewardedAdButton } from '@/features/ads/ui/RewardedAdButton';
 import { BuyTwaButton } from '@/features/twa-rewards/ui/BuyTwaButton';
+import { WinnersTicker } from '@/features/prize-wheel/ui/WinnersTicker';
+import { wheelApi } from '@/features/prize-wheel/api/wheelApi';
 import {
   wp,
   hp,
@@ -84,6 +86,7 @@ type NavigationProp = CompositeNavigationProp<
 
 export const HomePage = () => {
   const { t, language, setLanguage } = useLanguage();
+  const wheelLang = language === 'en' || language === 'uk' ? language : 'ru';
   const deleteAccountMutation = useDeleteAccount();
   const navigation = useNavigation<NavigationProp>();
   const { width } = useWindowDimensions();
@@ -425,6 +428,8 @@ export const HomePage = () => {
                   <Text style={styles.playNowButtonText}>{t.main.home.playNow}</Text>
                   <ChevronRight size={wp(16)} color="#1E293B" strokeWidth={2.5} />
                 </View>
+                {/* Real recent wins — "others win, so can I" (David's idea). */}
+                <WinnersTicker api={wheelApi} lang={wheelLang} compact />
               </View>
             </ImageBackground>
           </TouchableOpacity>
