@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   View,
-  TouchableOpacity,
   Text,
   Alert,
   ActivityIndicator,
@@ -9,10 +8,10 @@ import {
   Platform,
   AppState,
   AppStateStatus,
-  Image,
 } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { AdCooldownPill } from './AdCooldownPill';
+import { AdWatchButton } from './AdWatchButton';
 import { showRewardedAd, preloadRewardedAd } from '@/shared/lib/admob';
 import { useBonus } from '@/shared/lib/hooks/useBonus';
 import { useLanguage } from '@/shared/lib/hooks';
@@ -30,7 +29,6 @@ import { wp, hp, fontSize } from '@/shared/lib/responsive';
 // image; the "Посмотреть рекламу" title is a separate overlay below so it
 // can be translated) — used so the button scales to the row's width
 // without distorting. Matches the edited reklama_btn.png (926×372).
-const AD_BUTTON_IMAGE_RATIO = 926 / 372;
 
 interface RewardedAdButtonProps {
   onSuccess?: () => void;
@@ -58,9 +56,17 @@ export const RewardedAdButton: React.FC<RewardedAdButtonProps> = ({ onSuccess, o
   // "Watch ad" is short and fits on one line, so English can run bigger;
   // "Посмотреть"/"Переглянути" are long single words that need a smaller
   // size to fit their own line without RN force-breaking mid-word.
-  const titleFontSize = language === 'en' ? fontSize(18) : fontSize(12);
-  const { checkCanWatchAd, requestAdView, claimAdReward, earnAdViewBonus, fetchBalance, fetchLimits } =
-    useBonus();
+  // The ad slot is narrower since the 3D "Купить TWA" button got more room:
+  // "Посмотреть" must still fit on one line (no mid-word break).
+  const titleFontSize = language === 'en' ? fontSize(16) : fontSize(10.5);
+  const {
+    checkCanWatchAd,
+    requestAdView,
+    claimAdReward,
+    earnAdViewBonus,
+    fetchBalance,
+    fetchLimits,
+  } = useBonus();
   const { data: profile } = useProfile();
   const [loading, setLoading] = useState(false);
   // Сервер — единственный источник истины по паузам между просмотрами.
@@ -83,7 +89,12 @@ export const RewardedAdButton: React.FC<RewardedAdButtonProps> = ({ onSuccess, o
           return copy.limitReachedMessage;
       }
     },
-    [copy.pauseViewMessage, copy.pauseBlockMessage, copy.pauseDailyLimitMessage, copy.limitReachedMessage],
+    [
+      copy.pauseViewMessage,
+      copy.pauseBlockMessage,
+      copy.pauseDailyLimitMessage,
+      copy.limitReachedMessage,
+    ]
   );
 
   const refreshQuota = useCallback(async () => {
@@ -100,7 +111,7 @@ export const RewardedAdButton: React.FC<RewardedAdButtonProps> = ({ onSuccess, o
     useCallback(() => {
       void refreshQuota();
       preloadRewardedAd();
-    }, [refreshQuota]),
+    }, [refreshQuota])
   );
 
   useEffect(() => {
@@ -149,11 +160,19 @@ export const RewardedAdButton: React.FC<RewardedAdButtonProps> = ({ onSuccess, o
       Alert.alert(
         t.common.success,
         t.main.balance.bonusReceived.replace('{amount}', displayAmount),
-        [{ text: t.main.balance.great }],
+        [{ text: t.main.balance.great }]
       );
       onSuccess?.();
     },
-    [fetchBalance, fetchLimits, refreshQuota, t.common.success, t.main.balance.bonusReceived, t.main.balance.great, onSuccess],
+    [
+      fetchBalance,
+      fetchLimits,
+      refreshQuota,
+      t.common.success,
+      t.main.balance.bonusReceived,
+      t.main.balance.great,
+      onSuccess,
+    ]
   );
 
   // Пауза пришла с 429 на попытке начисления (не с обычного can-watch-ad) —
@@ -172,11 +191,16 @@ export const RewardedAdButton: React.FC<RewardedAdButtonProps> = ({ onSuccess, o
       }));
       Alert.alert(
         copy.limitReached,
-        result.error || reasonMessage(result.reason, formatSecondsCountdown(secs), quota?.limit ?? MAX_AD_VIEWS_PER_DAY),
+        result.error ||
+          reasonMessage(
+            result.reason,
+            formatSecondsCountdown(secs),
+            quota?.limit ?? MAX_AD_VIEWS_PER_DAY
+          )
       );
       onError?.(result.error || result.reason || 'Ad pause not over');
     },
-    [copy.limitReached, reasonMessage, quota?.limit, onError],
+    [copy.limitReached, reasonMessage, quota?.limit, onError]
   );
 
   const handleWatchAd = async () => {
@@ -188,7 +212,10 @@ export const RewardedAdButton: React.FC<RewardedAdButtonProps> = ({ onSuccess, o
     if (quota && !quota.canWatch) {
       // Кнопка и так должна быть заблокирована в этом состоянии — это
       // подстраховка на случай гонки между рендером и стейтом.
-      Alert.alert(copy.limitReached, reasonMessage(quota.reason, formatSecondsCountdown(secondsLeft), quota.limit));
+      Alert.alert(
+        copy.limitReached,
+        reasonMessage(quota.reason, formatSecondsCountdown(secondsLeft), quota.limit)
+      );
       return;
     }
 
@@ -208,8 +235,8 @@ export const RewardedAdButton: React.FC<RewardedAdButtonProps> = ({ onSuccess, o
               reasonMessage(
                 serverQuota.reason,
                 formatSecondsCountdown(serverQuota.nextAvailableInSec),
-                serverQuota.limit,
-              ),
+                serverQuota.limit
+              )
             );
             return;
           }
@@ -229,7 +256,7 @@ export const RewardedAdButton: React.FC<RewardedAdButtonProps> = ({ onSuccess, o
 
       const adResult = await showRewardedAd(
         customData,
-        profile?.id ? String(profile.id) : undefined,
+        profile?.id ? String(profile.id) : undefined
       );
       if (!adResult.success) {
         Alert.alert(t.common.error, adResult.error || copy.adError);
@@ -311,89 +338,17 @@ export const RewardedAdButton: React.FC<RewardedAdButtonProps> = ({ onSuccess, o
   }
 
   return (
-    <TouchableOpacity
-      onPress={handleWatchAd}
+    <AdWatchButton
+      label={copy.watchAdBtn}
+      labelSize={titleFontSize}
       disabled={isDisabled}
-      activeOpacity={0.85}
-      accessibilityRole="button"
       accessibilityLabel={t.main.home.watchAds}
-      style={styles.imageButtonWrapper}>
-      {/* Layered translucent glow behind the button graphic — the PNG's own
-          inner glow gets clipped at this small size, so this adds the
-          "shine" the design calls for on both platforms (shadow alone
-          doesn't render a colored glow on Android). */}
-      <View style={styles.glowOuter} />
-      <View style={styles.glowInner} />
-      <Image
-        source={require('../../../../assets/reklama_btn.png')}
-        style={styles.adButtonImage}
-        resizeMode="contain"
-      />
-      {/* The graphic itself is text-free now — only the "+0,01 TWA" line
-          stays baked into the PNG. This overlay is the only part of the
-          button that actually changes with the app language, centered in
-          the gap between the icon and the "+0,01 TWA" line. */}
-      <View style={styles.adButtonTitleSlot} pointerEvents="none">
-        <Text
-          style={[
-            styles.adButtonTitleText,
-            { fontSize: titleFontSize, lineHeight: titleFontSize * 1.15 },
-          ]}
-          numberOfLines={2}>
-          {copy.watchAdBtn}
-        </Text>
-      </View>
-    </TouchableOpacity>
+      onPress={handleWatchAd}
+    />
   );
 };
 
 const styles = StyleSheet.create({
-  imageButtonWrapper: {
-    width: '100%',
-    aspectRatio: AD_BUTTON_IMAGE_RATIO,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  glowOuter: {
-    position: 'absolute',
-    width: '112%',
-    height: '150%',
-    borderRadius: wp(28),
-    backgroundColor: 'rgba(56, 189, 248, 0.28)',
-  },
-  glowInner: {
-    position: 'absolute',
-    width: '106%',
-    height: '125%',
-    borderRadius: wp(22),
-    backgroundColor: 'rgba(125, 211, 252, 0.35)',
-    shadowColor: '#38BDF8',
-    shadowOffset: { width: 0, height: 0 },
-    shadowOpacity: 0.9,
-    shadowRadius: 16,
-    elevation: 8,
-  },
-  adButtonImage: {
-    width: '100%',
-    height: '100%',
-  },
-  // Fills the gap to the right of the clapperboard icon and above the
-  // "+0,01 TWA" line, then vertically centers the title inside it —
-  // matches where "Посмотреть рекламу" used to be baked into the graphic.
-  adButtonTitleSlot: {
-    position: 'absolute',
-    left: '34%',
-    top: '8%',
-    width: '58%',
-    height: '56%',
-    justifyContent: 'center',
-  },
-  adButtonTitleText: {
-    fontWeight: '800',
-    fontStyle: 'italic',
-    color: '#FFFFFF',
-    textAlign: 'left',
-  },
   loadingPill: {
     flexDirection: 'row',
     alignItems: 'center',

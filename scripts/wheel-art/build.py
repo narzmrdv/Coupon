@@ -162,15 +162,21 @@ def recolor_empty(disc):
     ang = (np.degrees(np.arctan2(xx - RC, -(yy - RC))) + 360) % 360
     rad = np.hypot(xx - RC, yy - RC)
     a0, a1 = SEPS[8], SEPS[0]                       # empty: 300.9 → 338.6
-    wedge = (ang > a0 + 0.8) & (ang < a1 - 0.8) & (rad > HUB_R - 6) & (rad < RC)
-    grey = wedge & (cv2.cvtColor(disc, cv2.COLOR_BGR2HSV)[..., 1] < 70)
+    wedge = (ang > a0) & (ang < a1) & (rad > HUB_R - 6) & (rad < RC)
+    # whole wedge by geometry: everything between the two gold dividers,
+    # keeping a fixed 4.5 px clear of each divider line (they stay gold)
+    def dist_to_ray(deg):
+        t = np.radians(deg)
+        ux, uy = np.sin(t), -np.cos(t)
+        return np.abs((xx - RC) * uy - (yy - RC) * ux)
+    grey = wedge & (dist_to_ray(a0) > 4.5) & (dist_to_ray(a1) > 4.5)
     L = cv2.cvtColor(disc, cv2.COLOR_BGR2GRAY).astype(np.float32)
     xc, yc = 447 - CX + RC, (398 - CY) * RX / RY + RC   # old cross centre (ref 447,398)
-    # whole grey area (old cross included) → warm white with soft shading
-    bgL = np.clip(236 + (L - 170) * 0.22, 226, 252)
-    near = (np.abs(xx - xc) < 42) & (np.abs(yy - yc) < 42)
-    bgL[near] = np.median(bgL[grey & ~near])
-    bgL = cv2.GaussianBlur(bgL, (0, 0), 6)
+    # warm white, a touch darker towards the rim and the hub like the other wedges
+    k = rad / RC
+    bgL = 250 - 14 * k ** 2
+    bgL -= 40 * np.clip((rad - (RC - 16)) / 16, 0, 1) ** 1.5      # rim shadow
+    bgL -= 22 * np.clip(((HUB_R + 18) - rad) / 24, 0, 1)           # hub shadow
     white = np.stack([bgL * 0.965, bgL * 0.985, bgL], -1)   # BGR, slightly warm
     out = disc.astype(np.float32)
     out[grey] = white[grey]
