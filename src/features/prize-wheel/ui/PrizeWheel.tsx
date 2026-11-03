@@ -1,103 +1,121 @@
 import React, { forwardRef, useEffect, useImperativeHandle, useMemo, useRef } from 'react';
-import { AccessibilityInfo, Animated, Easing, StyleSheet, View } from 'react-native';
+import {
+  AccessibilityInfo,
+  Animated,
+  Easing,
+  Image,
+  Pressable,
+  StyleSheet,
+  View,
+} from 'react-native';
 import Svg, {
   Circle,
-  ClipPath,
   Defs,
   G,
-  Image as SvgImage,
   LinearGradient,
-  Path,
   RadialGradient,
-  Rect,
   Stop,
   Text as SvgText,
 } from 'react-native-svg';
-import { CoinStackShapes, PLANE_PATH } from '@/shared/ui/three-d';
-import {
-  SECTORS,
-  SECTOR_ANGLE,
-  sectorIndex,
-  type Lang,
-  type Sector,
-  type SectorId,
-} from '../model/sectors';
-
-const VB = 400; // viewBox size
-const C = VB / 2; // centre
-const R_RIM_OUT = 198;
-const R_RIM_IN = 178;
-const R_DISC = 176;
-const BULBS = 18;
-
-const IMAGES: Partial<Record<SectorId, number>> = {
-  hotel7: require('../../../../assets/wheel/hotel.jpg'),
-  tour3: require('../../../../assets/wheel/tour.jpg'),
-  excursion: require('../../../../assets/wheel/excursion.jpg'),
-  gift: require('../../../../assets/gift_box.png'),
-};
-
-export type PrizeWheelHandle = {
-  /** Spin to the given sector. Resolves when the wheel has stopped. */
-  spinTo(id: SectorId): Promise<void>;
-};
-
-type Props = {
-  size: number;
-  lang: Lang;
-};
-
-/** Point on a circle, angle in degrees clockwise from 12 o'clock. */
-function pt(r: number, deg: number) {
-  const a = (deg * Math.PI) / 180;
-  return { x: C + r * Math.sin(a), y: C - r * Math.cos(a) };
-}
-
-function wedgePath(i: number) {
-  const a0 = i * SECTOR_ANGLE - SECTOR_ANGLE / 2;
-  const a1 = a0 + SECTOR_ANGLE;
-  const p0 = pt(R_DISC, a0);
-  const p1 = pt(R_DISC, a1);
-  return `M${C} ${C} L${p0.x} ${p0.y} A${R_DISC} ${R_DISC} 0 0 1 ${p1.x} ${p1.y} Z`;
-}
-
-/** Chord width available at radius r inside one wedge (with side margins). */
-const chordAt = (r: number) => 2 * r * Math.sin(((SECTOR_ANGLE / 2) * Math.PI) / 180) * 0.84;
+import { CoinStack } from '@/shared/ui/three-d';
+import { GAME_FONT, GAME_FONT_BOLD } from '@/shared/ui/fonts';
+import { ART } from '../model/art.generated';
+import { SECTORS, type Lang, type SectorId } from '../model/sectors';
 
 /**
- * "Колесо удачи" after David's artwork: nine glossy wedges with pictures,
- * a gold rim with blinking bulbs, a gold pointer at the top and a gold hub.
- * Only the disc rotates; rim, bulbs, pointer and hub stay put.
+ * The wheel screen art is David's reference image itself, split into layers
+ * (see scripts/wheel-art/build.py):
  *
- * The wheel never chooses a prize. `spinTo(id)` is called with the sector
- * the SERVER returned and simply animates there.
+ *   background scene (rim, bulbs, palms, title sign — static)
+ *   └ disc (spins; un-squashed to a circle, squashed back on screen)
+ *     └ labels (UK/EN only — the RU disc keeps the original lettering)
+ *   bulb glow (blinks)   hub (static)   pointer tip (static)   spin button
+ *
+ * Every layer is placed in reference pixels × one scale factor, so they line
+ * up exactly with the artwork on any screen width.
  */
+
+const BG = {
+  ru: require('../../../../assets/wheel/wheel_bg_ru.jpg'),
+  intl: require('../../../../assets/wheel/wheel_bg_intl.jpg'),
+};
+const DISC = {
+  ru: require('../../../../assets/wheel/wheel_disc_ru.jpg'),
+  intl: require('../../../../assets/wheel/wheel_disc_intl.jpg'),
+};
+const HUB = require('../../../../assets/wheel/wheel_hub.png');
+const POINTER = require('../../../../assets/wheel/wheel_pointer.png');
+const BUTTON = require('../../../../assets/wheel/wheel_button.png');
+
+const [CX, CY] = ART.center;
+const SQUASH = ART.ry / ART.rx;
+/** Width of the artwork that fills the screen (ref px). The rest of the 920px
+ *  background is decoration that may be cropped on narrow phones. */
+export const VIEW_W = 900;
+const VIEW_X0 = CX - VIEW_W / 2;
+
+export type PrizeWheelHandle = { spinTo(id: SectorId): Promise<void> };
+
+type Props = {
+  /** Screen width in pt — the art is fitted to it. */
+  width: number;
+  /** Where the top edge of the 1254px artwork sits, in pt. */
+  top: number;
+  lang: Lang;
+  title: string;
+  subtitle: string;
+  buttonTitle: string;
+  /** Second line under the button title ("0.01 TWA" / "бесплатно"); none while spinning. */
+  buttonSub?: string;
+  buttonCoin?: boolean;
+  buttonDisabled?: boolean;
+  freeSpins?: number;
+  onPressButton: () => void;
+};
+
 export const PrizeWheel = forwardRef<PrizeWheelHandle, Props>(function PrizeWheel(
-  { size, lang },
+  {
+    width,
+    top,
+    lang,
+    title,
+    subtitle,
+    buttonTitle,
+    buttonSub,
+    buttonCoin,
+    buttonDisabled,
+    freeSpins = 0,
+    onPressButton,
+  },
   ref
 ) {
-  const rotation = useRef(new Animated.Value(0)).current;
-  const current = useRef(0); // degrees, unbounded
-  const blink = useRef(new Animated.Value(0)).current;
+  const s = width / VIEW_W;
+  const X = (x: number) => (x - VIEW_X0) * s;
+  const Y = (y: number) => top + y * s;
+  const intl = lang !== 'ru';
 
-  // Bulbs alternate — decorative, calm (1.1s per phase).
+  const rotation = useRef(new Animated.Value(0)).current;
+  const current = useRef(0);
+  const blink = useRef(new Animated.Value(0)).current;
+  const press = useRef(new Animated.Value(1)).current;
+
   useEffect(() => {
     const loop = Animated.loop(
       Animated.sequence([
         Animated.timing(blink, {
           toValue: 1,
-          duration: 550,
-          easing: Easing.inOut(Easing.quad),
+          duration: 420,
+          easing: Easing.out(Easing.quad),
           useNativeDriver: true,
         }),
-        Animated.delay(550),
+        Animated.delay(380),
         Animated.timing(blink, {
           toValue: 0,
-          duration: 550,
-          easing: Easing.inOut(Easing.quad),
+          duration: 420,
+          easing: Easing.out(Easing.quad),
           useNativeDriver: true,
         }),
-        Animated.delay(550),
+        Animated.delay(380),
       ])
     );
     loop.start();
@@ -106,328 +124,470 @@ export const PrizeWheel = forwardRef<PrizeWheelHandle, Props>(function PrizeWhee
 
   useImperativeHandle(ref, () => ({
     async spinTo(id) {
-      const i = sectorIndex(id);
+      const sec = ART.sectors.find((x) => x.id === id) ?? ART.sectors[ART.sectors.length - 1];
       const reduce = await AccessibilityInfo.isReduceMotionEnabled().catch(() => false);
-      // Land somewhere inside the wedge, not always dead centre — reads as real.
-      const jitter = (Math.random() - 0.5) * SECTOR_ANGLE * 0.6;
-      const targetMod = (360 - i * SECTOR_ANGLE + jitter + 360) % 360;
+      // Stop somewhere inside the wedge (not always dead centre), never on a divider.
+      const room = Math.max(0, sec.width / 2 - 6);
+      const jitter = (Math.random() * 2 - 1) * room * 0.8;
+      const targetMod = (((-sec.center + jitter) % 360) + 360) % 360;
       const curMod = ((current.current % 360) + 360) % 360;
-      const turns = reduce ? 1 : 6;
-      const delta = turns * 360 + ((targetMod - curMod + 360) % 360);
+      const delta = (reduce ? 1 : 6) * 360 + ((targetMod - curMod + 360) % 360);
       const to = current.current + delta;
-      await new Promise<void>((resolve) => {
+      await new Promise<void>((resolve) =>
         Animated.timing(rotation, {
           toValue: to,
-          duration: reduce ? 900 : 5200,
-          // Fast start, long glide to rest — like a real wheel losing speed.
-          easing: Easing.bezier(0.12, 0.72, 0.16, 1),
+          duration: reduce ? 900 : 5600,
+          // quick kick, long glide to rest — a real wheel losing speed
+          easing: Easing.bezier(0.1, 0.75, 0.15, 1),
           useNativeDriver: true,
-        }).start(() => resolve());
-      });
+        }).start(() => resolve())
+      );
       current.current = to;
     },
   }));
 
-  const disc = useMemo(() => <Disc lang={lang} />, [lang]);
+  const bulbs = useMemo(() => dedupe(ART.bulbs as unknown as [number, number][], 16), []);
   const spin = rotation.interpolate({ inputRange: [0, 360], outputRange: ['0deg', '360deg'] });
+  const R = ART.discR * s;
+  const box = (b: readonly number[]) => ({
+    left: X(b[0]),
+    top: Y(b[1]),
+    width: (b[2] - b[0]) * s,
+    height: (b[3] - b[1]) * s,
+  });
+  const bb = ART.buttonBox;
+  const pressTo = (v: number) =>
+    Animated.timing(press, {
+      toValue: v,
+      duration: 140,
+      easing: Easing.out(Easing.quad),
+      useNativeDriver: true,
+    }).start();
 
   return (
-    <View style={{ width: size, height: size }} accessibilityRole="image">
-      {/* rim (static) */}
-      <Svg width={size} height={size} viewBox={`0 0 ${VB} ${VB}`} style={StyleSheet.absoluteFill}>
-        <Defs>
-          <LinearGradient id="pwRim" x1="0" y1="0" x2="0" y2="1">
-            <Stop offset="0" stopColor="#FFF0A6" />
-            <Stop offset="0.35" stopColor="#F5C23C" />
-            <Stop offset="0.7" stopColor="#C98612" />
-            <Stop offset="1" stopColor="#FFE08A" />
-          </LinearGradient>
-          <LinearGradient id="pwRimIn" x1="0" y1="1" x2="0" y2="0">
-            <Stop offset="0" stopColor="#FFE9A0" />
-            <Stop offset="1" stopColor="#A86A06" />
-          </LinearGradient>
-        </Defs>
-        <Circle cx={C} cy={C + 3} r={R_RIM_OUT} fill="#6B3E00" opacity={0.35} />
-        <Circle cx={C} cy={C} r={R_RIM_OUT} fill="url(#pwRim)" />
-        <Circle cx={C} cy={C} r={R_RIM_IN + 3} fill="url(#pwRimIn)" />
-      </Svg>
-
-      {/* disc (rotates) */}
-      <Animated.View style={[StyleSheet.absoluteFill, { transform: [{ rotate: spin }] }]}>
-        <Svg width={size} height={size} viewBox={`0 0 ${VB} ${VB}`}>
-          {disc}
-        </Svg>
-      </Animated.View>
-
-      {/* bulbs — two alternating sets */}
-      <Bulbs
-        size={size}
-        odd={false}
-        opacity={blink.interpolate({ inputRange: [0, 1], outputRange: [1, 0.35] })}
-      />
-      <Bulbs
-        size={size}
-        odd
-        opacity={blink.interpolate({ inputRange: [0, 1], outputRange: [0.35, 1] })}
+    <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
+      {/* background scene */}
+      <Image
+        source={intl ? BG.intl : BG.ru}
+        style={{
+          position: 'absolute',
+          left: 0,
+          top: Y(-ART.bg.topExt),
+          width,
+          height: ART.bg.h * s,
+        }}
+        resizeMode="stretch"
       />
 
-      {/* hub + pointer (static) */}
-      <Svg
-        width={size}
-        height={size}
-        viewBox={`0 0 ${VB} ${VB}`}
-        style={StyleSheet.absoluteFill}
+      {intl && <TitleOverlay s={s} X={X} Y={Y} title={title} subtitle={subtitle} />}
+
+      {/* disc */}
+      <View
+        style={{
+          position: 'absolute',
+          left: X(CX) - R,
+          top: Y(CY) - R,
+          width: 2 * R,
+          height: 2 * R,
+          transform: [{ scaleY: SQUASH }],
+        }}
         pointerEvents="none">
-        <Defs>
-          <RadialGradient id="pwHub" cx="0.4" cy="0.32" r="0.75">
-            <Stop offset="0" stopColor="#FFF4B8" />
-            <Stop offset="0.55" stopColor="#F2B526" />
-            <Stop offset="1" stopColor="#B87405" />
-          </RadialGradient>
-          <LinearGradient id="pwPtr" x1="0" y1="0" x2="0" y2="1">
-            <Stop offset="0" stopColor="#FFF0A0" />
-            <Stop offset="0.5" stopColor="#F5B71E" />
-            <Stop offset="1" stopColor="#C27A06" />
-          </LinearGradient>
-        </Defs>
-        {/* hub */}
-        <Circle cx={C} cy={C + 3} r={40} fill="#5A3300" opacity={0.4} />
-        <Circle cx={C} cy={C} r={40} fill="url(#pwHub)" stroke="#FFF3C4" strokeWidth={2.5} />
-        <Circle
-          cx={C}
-          cy={C}
-          r={31}
-          fill="none"
-          stroke="#B87405"
-          strokeOpacity={0.6}
-          strokeWidth={2}
-        />
-        <G transform={`translate(${C - 19} ${C - 19}) scale(1.6)`}>
-          <Path d={PLANE_PATH} fill="#FFF8E1" stroke="#C88A12" strokeWidth={0.6} />
-        </G>
-        {/* pointer */}
-        <G>
-          <Path
-            d={`M${C - 26} 4 Q${C} -2 ${C + 26} 4 L${C + 6} 46 Q${C} 54 ${C - 6} 46 Z`}
-            fill="#6B3E00"
-            opacity={0.35}
-            transform="translate(0 3)"
-          />
-          <Path
-            d={`M${C - 26} 4 Q${C} -2 ${C + 26} 4 L${C + 6} 46 Q${C} 54 ${C - 6} 46 Z`}
-            fill="url(#pwPtr)"
-            stroke="#FFF3C4"
-            strokeWidth={2}
-          />
-          <G transform={`translate(${C - 10} 8) scale(0.85)`}>
-            <Path d={PLANE_PATH} fill="#FFFFFF" />
-          </G>
-        </G>
-      </Svg>
+        <Animated.View
+          style={{
+            width: 2 * R,
+            height: 2 * R,
+            borderRadius: R,
+            overflow: 'hidden',
+            transform: [{ rotate: spin }],
+          }}>
+          <Image source={intl ? DISC.intl : DISC.ru} style={{ width: 2 * R, height: 2 * R }} />
+          {intl && <DiscLabels size={2 * R} lang={lang} />}
+        </Animated.View>
+      </View>
+
+      {/* bulbs: two alternating sets */}
+      <BulbLayer
+        bulbs={bulbs}
+        odd={false}
+        X={X}
+        Y={Y}
+        s={s}
+        w={width}
+        h={Y(ART.refSize)}
+        opacity={blink}
+      />
+      <BulbLayer
+        bulbs={bulbs}
+        odd
+        X={X}
+        Y={Y}
+        s={s}
+        w={width}
+        h={Y(ART.refSize)}
+        opacity={blink.interpolate({ inputRange: [0, 1], outputRange: [1, 0] })}
+      />
+
+      <Image source={HUB} style={[styles.abs, box(ART.hubBox)]} />
+      <Image source={POINTER} style={[styles.abs, box(ART.pointerBox)]} />
+
+      {/* spin button */}
+      <Pressable
+        onPress={onPressButton}
+        disabled={buttonDisabled}
+        onPressIn={() => pressTo(0.97)}
+        onPressOut={() => pressTo(1)}
+        accessibilityRole="button"
+        accessibilityState={{ disabled: buttonDisabled }}
+        accessibilityLabel={[buttonTitle, buttonSub].filter(Boolean).join(', ')}
+        style={[styles.abs, box(bb)]}>
+        <Animated.View
+          style={{ flex: 1, transform: [{ scale: press }], opacity: buttonDisabled ? 0.82 : 1 }}>
+          <Image source={BUTTON} style={StyleSheet.absoluteFill} resizeMode="stretch" />
+          <Svg
+            style={StyleSheet.absoluteFill}
+            width={(bb[2] - bb[0]) * s}
+            height={(bb[3] - bb[1]) * s}
+            viewBox={`0 0 ${bb[2] - bb[0]} ${bb[3] - bb[1]}`}>
+            <ButtonLabel
+              w={bb[2] - bb[0]}
+              title={buttonTitle}
+              sub={buttonSub}
+              hasSub={!!buttonSub}
+            />
+          </Svg>
+          {buttonSub && buttonCoin && (
+            <View
+              style={{
+                position: 'absolute',
+                left: ((bb[2] - bb[0]) / 2 + 30 - subWidth(buttonSub) / 2 - 66) * s,
+                top: (1100 - bb[1]) * s,
+              }}>
+              <CoinStack size={58 * s} tone="gold" showFront={false} />
+            </View>
+          )}
+        </Animated.View>
+        {freeSpins > 0 && (
+          <View style={[styles.badge, { right: 26 * s, top: -6 * s }]}>
+            <Svg width={56 * s} height={56 * s} viewBox="0 0 56 56">
+              <Circle cx={28} cy={28} r={26} fill="#E5162A" stroke="#FFFFFF" strokeWidth={4} />
+              <SvgText
+                x={28}
+                y={37}
+                fontSize={26}
+                fontFamily={GAME_FONT}
+                fill="#FFFFFF"
+                textAnchor="middle">
+                {String(freeSpins)}
+              </SvgText>
+            </Svg>
+          </View>
+        )}
+      </Pressable>
     </View>
   );
 });
 
-function Bulbs({
-  size,
+/* ─────────────────────────────── layers ────────────────────────────────── */
+
+function dedupe(points: [number, number][], d: number) {
+  const out: [number, number][] = [];
+  for (const p of points)
+    if (!out.some((q) => Math.hypot(q[0] - p[0], q[1] - p[1]) < d)) out.push(p);
+  // order around the wheel so "odd/even" alternates neighbours
+  return out.sort((a, b) => Math.atan2(a[0] - CX, CY - a[1]) - Math.atan2(b[0] - CX, CY - b[1]));
+}
+
+function BulbLayer({
+  bulbs,
   odd,
+  X,
+  Y,
+  s,
+  w,
+  h,
   opacity,
 }: {
-  size: number;
+  w: number;
+  h: number;
+  bulbs: [number, number][];
   odd: boolean;
-  opacity: Animated.AnimatedInterpolation<number>;
+  X: (x: number) => number;
+  Y: (y: number) => number;
+  s: number;
+  opacity: Animated.Value | Animated.AnimatedInterpolation<number>;
 }) {
-  const r = (R_RIM_OUT + R_RIM_IN) / 2;
   return (
     <Animated.View style={[StyleSheet.absoluteFill, { opacity }]} pointerEvents="none">
-      <Svg width={size} height={size} viewBox={`0 0 ${VB} ${VB}`}>
+      <Svg width={w} height={h}>
         <Defs>
-          <RadialGradient id="pwBulb" cx="0.5" cy="0.5" r="0.5">
-            <Stop offset="0" stopColor="#FFFFFF" />
-            <Stop offset="0.35" stopColor="#FFF6C2" />
-            <Stop offset="0.6" stopColor="#FFD54A" stopOpacity="0.85" />
-            <Stop offset="1" stopColor="#FFB300" stopOpacity="0" />
+          <RadialGradient id={`bulb${odd ? 1 : 0}`} cx="0.5" cy="0.5" r="0.5">
+            <Stop offset="0" stopColor="#FFFFFF" stopOpacity="0.95" />
+            <Stop offset="0.3" stopColor="#FFF4C2" stopOpacity="0.8" />
+            <Stop offset="1" stopColor="#FFC93A" stopOpacity="0" />
           </RadialGradient>
         </Defs>
-        {Array.from({ length: BULBS }, (_, k) => k)
-          .filter((k) => k % 2 === (odd ? 1 : 0))
-          .map((k) => {
-            const p = pt(r, (k * 360) / BULBS + 10);
-            return <Circle key={k} cx={p.x} cy={p.y} r={9} fill="url(#pwBulb)" />;
-          })}
+        {bulbs
+          .filter((_, i) => i % 2 === (odd ? 1 : 0))
+          .map(([x, y], i) => (
+            <Circle key={i} cx={X(x)} cy={Y(y)} r={24 * s} fill={`url(#bulb${odd ? 1 : 0})`} />
+          ))}
       </Svg>
     </Animated.View>
   );
 }
 
-/* ─────────────────────────────── disc ──────────────────────────────────── */
-
-function Disc({ lang }: { lang: Lang }) {
+/** UK/EN wedge labels, drawn where the RU lettering was erased. */
+function DiscLabels({ size, lang }: { size: number; lang: Lang }) {
+  const D = ART.discR * 2;
   return (
-    <G>
-      <Defs>
-        {SECTORS.map((s) => (
-          <LinearGradient key={s.id} id={`pwS-${s.id}`} x1="0" y1="0" x2="0" y2="1">
-            <Stop offset="0" stopColor={s.colors[0]} />
-            <Stop offset="1" stopColor={s.colors[1]} />
-          </LinearGradient>
-        ))}
-        <RadialGradient id="pwShade" cx="0.5" cy="0.5" r="0.5">
-          <Stop offset="0.55" stopColor="#000000" stopOpacity="0" />
-          <Stop offset="1" stopColor="#000000" stopOpacity="0.28" />
-        </RadialGradient>
-        <ClipPath id="pwPhoto">
-          <Rect x={C - 34} y={30} width={68} height={34} rx={7} />
-        </ClipPath>
-      </Defs>
-      {SECTORS.map((s, i) => (
-        <G key={s.id} transform={`rotate(${i * SECTOR_ANGLE} ${C} ${C})`}>
-          {/* each wedge drawn at the top, then rotated into place */}
-          <Path d={wedgePath(0)} fill={`url(#pwS-${s.id})`} />
-          <SectorArt sector={s} />
-          <SectorLabel sector={s} lang={lang} />
-        </G>
-      ))}
-      {/* depth: darker towards the rim */}
-      <Circle cx={C} cy={C} r={R_DISC} fill="url(#pwShade)" />
-      {/* gold separators */}
-      {SECTORS.map((_, i) => {
-        const p = pt(R_DISC, i * SECTOR_ANGLE - SECTOR_ANGLE / 2);
-        return <Path key={i} d={`M${C} ${C} L${p.x} ${p.y}`} stroke="#FFE08A" strokeWidth={3} />;
+    <Svg width={size} height={size} viewBox={`0 0 ${D} ${D}`} style={StyleSheet.absoluteFill}>
+      {SECTORS.map((sec) => {
+        const L = ART.labels[sec.id as keyof typeof ART.labels];
+        if (!L) return null;
+        const lines = sec.label[lang] ?? sec.label.ru;
+        const maxChars = Math.max(
+          ...lines.filter((l) => !/^\d+%$/.test(l)).map((l) => l.length),
+          1
+        );
+        const lineH = L.h / L.lines;
+        const fs = Math.min(lineH * 0.9, (L.w * 0.98) / (maxChars * 0.64));
+        const cx = ART.discR + L.cx;
+        const sizes = lines.map((l) => (/^\d+%$/.test(l) ? fs * 1.45 : fs));
+        const total = sizes.reduce((a, b) => a + b * 1.02, 0);
+        let y = ART.discR + L.cy - total / 2;
+        const dark = sec.id === 'twa001';
+        return (
+          <G key={sec.id}>
+            {lines.map((line, k) => {
+              const f = sizes[k];
+              y += f * 1.02;
+              const big = /^\d+%$/.test(line);
+              const fill = big ? '#FFE52E' : dark ? '#1A1200' : '#FFFFFF';
+              return (
+                <G key={k}>
+                  <SvgText
+                    x={cx + 2}
+                    y={y - f * 0.18 + 3}
+                    fontSize={f}
+                    fontFamily={GAME_FONT}
+                    textAnchor="middle"
+                    fill="#000"
+                    opacity={dark ? 0.15 : 0.45}>
+                    {line}
+                  </SvgText>
+                  {!dark && (
+                    <SvgText
+                      x={cx}
+                      y={y - f * 0.18}
+                      fontSize={f}
+                      fontFamily={GAME_FONT}
+                      textAnchor="middle"
+                      fill="none"
+                      stroke={big ? '#5A2A00' : '#1B0F3A'}
+                      strokeWidth={f * 0.12}
+                      strokeLinejoin="round">
+                      {line}
+                    </SvgText>
+                  )}
+                  <SvgText
+                    x={cx}
+                    y={y - f * 0.18}
+                    fontSize={f}
+                    fontFamily={GAME_FONT}
+                    textAnchor="middle"
+                    fill={fill}>
+                    {line}
+                  </SvgText>
+                </G>
+              );
+            })}
+          </G>
+        );
       })}
-      {/* glossy highlight over the upper half */}
-      <Path
-        d={`M${C - R_DISC + 14} ${C - 10} A${R_DISC - 14} ${R_DISC - 14} 0 0 1 ${C + R_DISC - 14} ${C - 10} Q${C} ${C - 60} ${C - R_DISC + 14} ${C - 10} Z`}
-        fill="#FFFFFF"
-        opacity={0.1}
-      />
-    </G>
+    </Svg>
   );
 }
 
-function SectorArt({ sector }: { sector: Sector }) {
-  const img = IMAGES[sector.id];
-  switch (sector.id) {
-    case 'hotel7':
-    case 'tour3':
-    case 'excursion':
-      return (
-        <G>
-          <Rect x={C - 35} y={29} width={70} height={36} rx={8} fill="#FFFFFF" opacity={0.9} />
-          <SvgImage
-            href={img as any}
-            x={C - 34}
-            y={30}
-            width={68}
-            height={34}
-            preserveAspectRatio="xMidYMid slice"
-            clipPath="url(#pwPhoto)"
-          />
-        </G>
-      );
-    case 'gift':
-      return (
-        <SvgImage
-          href={img as any}
-          x={C - 19}
-          y={24}
-          width={38}
-          height={46}
-          preserveAspectRatio="xMidYMid meet"
-        />
-      );
-    case 'twa1':
-      return (
-        <G transform={`translate(${C - 30} 22) scale(0.94)`}>
-          <CoinStackShapes tone="blue" idPrefix="pw1" />
-        </G>
-      );
-    case 'twa001':
-      return (
-        <G transform={`translate(${C - 22} 30) scale(0.7)`}>
-          <CoinStackShapes tone="gold" showFront={false} idPrefix="pw001" />
-        </G>
-      );
-    case 'twa5':
-      return (
-        <G transform={`translate(${C - 30} 22) scale(0.94)`}>
-          <CoinStackShapes tone="gold" idPrefix="pw5" />
-        </G>
-      );
-    case 'free_spin':
-      // Circular "again" arrow in gold — reads as "spin once more".
-      return (
-        <G transform={`translate(${C - 20} 28)`}>
-          <Circle cx={20} cy={20} r={19} fill="#FFFFFF" opacity={0.14} />
-          <Path
-            d="M31 14 A13 13 0 1 0 33 23"
-            stroke="#FFD43B"
-            strokeWidth={5}
-            strokeLinecap="round"
-            fill="none"
-          />
-          <Path d="M24 6 L33 13 L24 18 Z" fill="#FFD43B" />
-        </G>
-      );
-    case 'empty':
-    default:
-      return (
-        <G transform={`translate(${C - 15} 30)`}>
-          <Path
-            d="M3 3 L27 27 M27 3 L3 27"
-            stroke="#5B6168"
-            strokeWidth={8}
-            strokeLinecap="round"
-          />
-          <Path
-            d="M3 3 L27 27 M27 3 L3 27"
-            stroke="#80868E"
-            strokeWidth={4}
-            strokeLinecap="round"
-          />
-        </G>
-      );
-  }
-}
-
-function SectorLabel({ sector, lang }: { sector: Sector; lang: Lang }) {
-  const lines = sector.label[lang] ?? sector.label.ru;
-  let r = 112; // radius of the first baseline
+/** UK/EN title + subtitle in gold game lettering over the erased sign. */
+function TitleOverlay({
+  s,
+  X,
+  Y,
+  title,
+  subtitle,
+}: {
+  s: number;
+  X: (x: number) => number;
+  Y: (y: number) => number;
+  title: string;
+  subtitle: string;
+}) {
+  const [tx0, ty0, tx1, ty1] = ART.titleBox;
+  const [sx0, sy0, sx1, sy1] = ART.subBox;
+  const W = tx1 - tx0;
+  const text = title.toUpperCase();
+  const fs = Math.min((ty1 - ty0) * 0.86, (W * 1.0) / (text.length * 0.66));
+  const sub = splitTwo(subtitle);
+  const sfs = Math.min(
+    ((sy1 - sy0) / 2) * 0.92,
+    ((sx1 - sx0) * 1.05) / (Math.max(...sub.map((l) => l.length)) * 0.56)
+  );
+  const vbW = ART.bg.w;
   return (
-    <G>
-      {lines.map((line, k) => {
-        const big = /^\d+%$/.test(line);
-        const max = big ? 20 : 12.5;
-        // Fit each line into the wedge's chord at its radius.
-        const fit = (chordAt(r) / (line.length * 0.64)) * (big ? 1.1 : 1);
-        const fs = Math.max(7, Math.min(max, fit));
-        const y = C - r + fs * 0.35;
-        const el = (
-          <G key={k}>
+    <View
+      style={{
+        position: 'absolute',
+        left: X(ART.bg.x0),
+        top: Y(0),
+        width: vbW * s,
+        height: 260 * s,
+      }}
+      pointerEvents="none">
+      <Svg width={vbW * s} height={260 * s} viewBox={`${ART.bg.x0} 0 ${vbW} 260`}>
+        <Defs>
+          <LinearGradient id="ttlGold" x1="0" y1="0" x2="0" y2="1">
+            <Stop offset="0" stopColor="#FFF7B8" />
+            <Stop offset="0.45" stopColor="#FFCB2E" />
+            <Stop offset="1" stopColor="#F08C00" />
+          </LinearGradient>
+        </Defs>
+        {/* extrusion */}
+        {[10, 7, 4].map((d) => (
+          <SvgText
+            key={d}
+            x={(tx0 + tx1) / 2}
+            y={ty1 - 14 + d}
+            fontSize={fs}
+            fontFamily={GAME_FONT}
+            textAnchor="middle"
+            fill="#7A3300"
+            stroke="#4A1D00"
+            strokeWidth={10}
+            strokeLinejoin="round">
+            {text}
+          </SvgText>
+        ))}
+        <SvgText
+          x={(tx0 + tx1) / 2}
+          y={ty1 - 14}
+          fontSize={fs}
+          fontFamily={GAME_FONT}
+          textAnchor="middle"
+          fill="url(#ttlGold)"
+          stroke="#5A2600"
+          strokeWidth={6}
+          strokeLinejoin="round">
+          {text}
+        </SvgText>
+        <SvgText
+          x={(tx0 + tx1) / 2}
+          y={ty1 - 14}
+          fontSize={fs}
+          fontFamily={GAME_FONT}
+          textAnchor="middle"
+          fill="url(#ttlGold)">
+          {text}
+        </SvgText>
+        {sub.map((line, i) => (
+          <G key={i}>
             <SvgText
-              x={C}
-              y={y + 1}
-              fontSize={fs}
-              fontWeight="900"
-              fill="#000000"
-              opacity={0.28}
-              textAnchor="middle">
+              x={(sx0 + sx1) / 2}
+              y={sy0 + sfs * (i + 1) + i * 4 + 2}
+              fontSize={sfs}
+              fontFamily={GAME_FONT_BOLD}
+              textAnchor="middle"
+              fill="#2A1200"
+              opacity={0.6}>
               {line}
             </SvgText>
             <SvgText
-              x={C}
-              y={y}
-              fontSize={fs}
-              fontWeight="900"
-              fill={big ? '#FFE14D' : sector.ink}
-              textAnchor="middle">
+              x={(sx0 + sx1) / 2}
+              y={sy0 + sfs * (i + 1) + i * 4}
+              fontSize={sfs}
+              fontFamily={GAME_FONT_BOLD}
+              textAnchor="middle"
+              fill="#FFF0D2">
               {line}
             </SvgText>
           </G>
-        );
-        r -= fs + 2.5;
-        return el;
-      })}
+        ))}
+      </Svg>
+    </View>
+  );
+}
+
+function ButtonLabel({
+  w,
+  title,
+  sub,
+  hasSub,
+}: {
+  w: number;
+  title: string;
+  sub?: string;
+  hasSub: boolean;
+}) {
+  const t = title.toUpperCase();
+  const fs = Math.min(66, (w * 0.62) / (t.length * 0.66));
+  const ty = hasSub ? 1084 - ART.buttonBox[1] : 1124 - ART.buttonBox[1];
+  return (
+    <G>
+      <SvgText
+        x={w / 2}
+        y={ty + 2}
+        fontSize={fs}
+        fontFamily={GAME_FONT}
+        textAnchor="middle"
+        fill="#FFF3B0"
+        opacity={0.7}>
+        {t}
+      </SvgText>
+      <SvgText
+        x={w / 2}
+        y={ty}
+        fontSize={fs}
+        fontFamily={GAME_FONT}
+        textAnchor="middle"
+        fill="#2B1300">
+        {t}
+      </SvgText>
+      {sub && (
+        <SvgText
+          x={w / 2 + 30}
+          y={1146 - ART.buttonBox[1]}
+          fontSize={44}
+          fontFamily={GAME_FONT}
+          textAnchor="middle"
+          fill="#2B1300">
+          {sub}
+        </SvgText>
+      )}
     </G>
   );
 }
+
+/** Approx. width of the button's second line in reference px (for the coin icon). */
+function subWidth(sub: string) {
+  return sub.length * 44 * 0.6;
+}
+
+function splitTwo(text: string): string[] {
+  const words = text.split(' ');
+  if (words.length < 3) return [text];
+  let best = 1;
+  let bestDiff = Infinity;
+  for (let i = 1; i < words.length; i++) {
+    const a = words.slice(0, i).join(' ').length;
+    const b = words.slice(i).join(' ').length;
+    if (Math.abs(a - b) < bestDiff) {
+      bestDiff = Math.abs(a - b);
+      best = i;
+    }
+  }
+  return [words.slice(0, best).join(' '), words.slice(best).join(' ')];
+}
+
+const styles = StyleSheet.create({
+  abs: { position: 'absolute' },
+  badge: { position: 'absolute' },
+});

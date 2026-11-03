@@ -2,18 +2,26 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Image, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
 import { Copy, Check, MessageCircle } from 'lucide-react-native';
-import { wp, hp, fontSize } from '@/shared/lib/responsive';
-import { CoinStack, GoldPill } from '@/shared/ui/three-d';
-import { SECTORS, type Lang } from '../model/sectors';
+import { GoldPill } from '@/shared/ui/three-d';
+import { GAME_FONT, GAME_FONT_BOLD } from '@/shared/ui/fonts';
+import { SECTORS, type Lang, type SectorId } from '../model/sectors';
 import { WHEEL_COPY } from '../model/copy';
 import type { SpinResult } from '../api/wheelApi';
 
-const PHOTOS: Record<string, number> = {
-  hotel7: require('../../../../assets/wheel/hotel.jpg'),
-  tour3: require('../../../../assets/wheel/tour.jpg'),
-  excursion: require('../../../../assets/wheel/excursion.jpg'),
-  gift: require('../../../../assets/gift_box.png'),
+/** Prize art cut from the wheel itself (scripts/wheel-art/build.py). */
+const TILES: Record<SectorId, number> = {
+  hotel7: require('../../../../assets/wheel/prize_hotel7.jpg'),
+  twa1: require('../../../../assets/wheel/prize_twa1.jpg'),
+  twa001: require('../../../../assets/wheel/prize_twa001.jpg'),
+  twa5: require('../../../../assets/wheel/prize_twa5.jpg'),
+  tour3: require('../../../../assets/wheel/prize_tour3.jpg'),
+  excursion: require('../../../../assets/wheel/prize_excursion.jpg'),
+  gift: require('../../../../assets/wheel/prize_gift.jpg'),
+  free_spin: require('../../../../assets/wheel/prize_free_spin.jpg'),
+  empty: require('../../../../assets/wheel/prize_empty.jpg'),
 };
+
+const EASE_OUT = Easing.bezier(0.23, 1, 0.32, 1);
 
 type Props = {
   result: SpinResult | null;
@@ -25,12 +33,11 @@ type Props = {
   onWriteChat: (draft: string) => void;
 };
 
-const EASE_OUT = Easing.bezier(0.23, 1, 0.32, 1);
-
 /**
- * Result card after a spin. Centered modal: backdrop fades, card rises from
- * scale 0.95 (never from nothing). One clear next step per outcome:
- * TWA → spin again; promo → copy code / write to chat; empty → spin again.
+ * Result card after a spin, in the wheel's own visual language: navy card
+ * with a gold frame, the prize tile cut from the wheel, gold 3D button.
+ * Backdrop fades, card rises from scale 0.92 (never from nothing), the tile
+ * pops a beat later. One clear next step per outcome.
  */
 export function WheelResultModal({
   result,
@@ -42,38 +49,62 @@ export function WheelResultModal({
 }: Props) {
   const t = WHEEL_COPY[lang];
   const anim = useRef(new Animated.Value(0)).current;
+  const tile = useRef(new Animated.Value(0)).current;
   const [copied, setCopied] = useState(false);
   const visible = !!result;
 
   useEffect(() => {
-    if (visible) {
-      setCopied(false);
-      anim.setValue(0);
-      Animated.timing(anim, {
+    if (!visible) return;
+    setCopied(false);
+    anim.setValue(0);
+    tile.setValue(0);
+    Animated.parallel([
+      Animated.timing(anim, { toValue: 1, duration: 280, easing: EASE_OUT, useNativeDriver: true }),
+      Animated.spring(tile, {
         toValue: 1,
-        duration: 260,
-        easing: EASE_OUT,
+        delay: 120,
+        damping: 11,
+        stiffness: 160,
+        mass: 0.8,
         useNativeDriver: true,
-      }).start();
-    }
-  }, [visible, anim]);
+      }),
+    ]).start();
+  }, [visible, anim, tile]);
 
   if (!result) return null;
-  const sector = SECTORS.find((s) => s.id === result.sectorId) ?? SECTORS[SECTORS.length - 1];
+  const sector = SECTORS.find((x) => x.id === result.sectorId) ?? SECTORS[SECTORS.length - 1];
   const prize = sector.title[lang] ?? sector.title.ru;
+  const draft = t.chatDraft.replace('{prize}', prize).replace('{code}', result.code ?? '');
+  const againLabel = freeSpins > 0 ? t.spinFree : t.again;
 
   const copyCode = async () => {
     if (!result.code) return;
     await Clipboard.setStringAsync(result.code);
     setCopied(true);
   };
-  const draft = t.chatDraft.replace('{prize}', prize).replace('{code}', result.code ?? '');
 
-  const cardStyle = {
-    opacity: anim,
-    transform: [{ scale: anim.interpolate({ inputRange: [0, 1], outputRange: [0.95, 1] }) }],
-  };
-  const againLabel = freeSpins > 0 ? t.spinFree : t.again;
+  const kicker =
+    result.kind === 'promo'
+      ? t.promoTitle
+      : result.kind === 'twa'
+        ? t.winTitle
+        : result.kind === 'free_spin'
+          ? t.freeTitle
+          : t.emptyTitle;
+  const headline =
+    result.kind === 'twa'
+      ? `+${result.amount ?? sector.amount} TWA`
+      : result.kind === 'promo'
+        ? prize
+        : null;
+  const text =
+    result.kind === 'twa'
+      ? t.twaText
+      : result.kind === 'free_spin'
+        ? t.freeText
+        : result.kind === 'empty'
+          ? t.emptyText
+          : t.promoText;
 
   return (
     <Modal
@@ -84,80 +115,101 @@ export function WheelResultModal({
       statusBarTranslucent>
       <Animated.View style={[styles.backdrop, { opacity: anim }]}>
         <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel={t.close} />
-        <Animated.View style={[styles.card, cardStyle]}>
-          {result.kind === 'twa' && (
-            <>
-              <Text style={styles.kicker}>{t.winTitle}</Text>
-              <CoinStack size={wp(96)} tone={result.sectorId === 'twa1' ? 'blue' : 'gold'} />
-              <Text style={styles.amount}>+{result.amount ?? sector.amount} TWA</Text>
-              <Text style={styles.text}>{t.twaText}</Text>
-              <MainButton label={againLabel} onPress={onSpinAgain} />
-            </>
-          )}
+        <Animated.View
+          style={{
+            width: '100%',
+            alignItems: 'center',
+            opacity: anim,
+            transform: [
+              { scale: anim.interpolate({ inputRange: [0, 1], outputRange: [0.92, 1] }) },
+            ],
+          }}>
+          <GameCard>
+            <Text style={[styles.kicker, result.kind === 'empty' && styles.kickerMuted]}>
+              {kicker}
+            </Text>
 
-          {result.kind === 'free_spin' && (
-            <>
-              <Text style={styles.kicker}>{t.freeTitle}</Text>
-              <Text style={styles.text}>{t.freeText}</Text>
-              <MainButton label={t.spinFree} onPress={onSpinAgain} />
-            </>
-          )}
+            <Animated.View
+              style={[
+                styles.tileWrap,
+                {
+                  transform: [
+                    { scale: tile.interpolate({ inputRange: [0, 1], outputRange: [0.7, 1] }) },
+                  ],
+                  opacity: tile,
+                },
+              ]}>
+              <Image source={TILES[sector.id]} style={styles.tile} />
+            </Animated.View>
 
-          {result.kind === 'empty' && (
-            <>
-              <Text style={styles.kickerMuted}>{t.emptyTitle}</Text>
-              <Text style={styles.text}>{t.emptyText}</Text>
-              <MainButton label={againLabel} onPress={onSpinAgain} />
-              <TextButton label={t.close} onPress={onClose} />
-            </>
-          )}
+            {headline && (
+              <Text style={[styles.headline, result.kind === 'twa' && styles.headlineGold]}>
+                {headline}
+              </Text>
+            )}
 
-          {result.kind === 'promo' && (
-            <>
-              <Text style={styles.kicker}>{t.promoTitle}</Text>
-              {PHOTOS[sector.id] !== undefined && (
-                <Image
-                  source={PHOTOS[sector.id]}
-                  style={sector.id === 'gift' ? styles.giftImg : styles.photo}
-                  resizeMode={sector.id === 'gift' ? 'contain' : 'cover'}
-                />
-              )}
-              <Text style={styles.prize}>{prize}</Text>
+            {result.kind === 'promo' && (
               <View style={styles.codeBox}>
-                <View style={styles.codeTextBox}>
-                  <Text style={styles.codeLabel}>{t.promoCode}</Text>
-                  <Text
-                    style={styles.code}
-                    selectable
-                    numberOfLines={1}
-                    adjustsFontSizeToFit
-                    minimumFontScale={0.6}>
-                    {result.code}
-                  </Text>
-                </View>
-                <Pressable onPress={copyCode} style={styles.copyBtn} accessibilityRole="button">
+                <Text style={styles.codeLabel}>{t.promoCode}</Text>
+                <Text
+                  style={styles.code}
+                  selectable
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                  minimumFontScale={0.7}>
+                  {result.code}
+                </Text>
+                <Pressable
+                  onPress={copyCode}
+                  style={styles.copyBtn}
+                  hitSlop={8}
+                  accessibilityRole="button">
                   {copied ? (
-                    <Check size={wp(16)} color="#16A34A" />
+                    <Check size={16} color="#4ADE80" strokeWidth={3} />
                   ) : (
-                    <Copy size={wp(16)} color="#1E6FE0" />
+                    <Copy size={16} color="#FFD84A" strokeWidth={2.6} />
                   )}
-                  <Text style={[styles.copyText, copied && { color: '#16A34A' }]}>
+                  <Text style={[styles.copyText, copied && { color: '#4ADE80' }]}>
                     {copied ? t.copied : t.copy}
                   </Text>
                 </Pressable>
               </View>
-              <Text style={styles.text}>{t.promoText}</Text>
-              <MainButton label={t.writeChat} icon onPress={() => onWriteChat(draft)} />
-              <TextButton label={t.later} onPress={onClose} />
-            </>
-          )}
+            )}
+
+            <Text style={styles.text}>{text}</Text>
+
+            {result.kind === 'promo' ? (
+              <>
+                <GameButton label={t.writeChat} icon onPress={() => onWriteChat(draft)} />
+                <GameTextButton label={t.later} onPress={onClose} />
+              </>
+            ) : (
+              <>
+                <GameButton
+                  label={result.kind === 'free_spin' ? t.spinFree : againLabel}
+                  onPress={onSpinAgain}
+                />
+                {result.kind === 'empty' && <GameTextButton label={t.close} onPress={onClose} />}
+              </>
+            )}
+          </GameCard>
         </Animated.View>
       </Animated.View>
     </Modal>
   );
 }
 
-function MainButton({
+/* ─────────────────────────── shared game pieces ────────────────────────── */
+
+export function GameCard({ children }: { children: React.ReactNode }) {
+  return (
+    <View style={styles.cardOuter}>
+      <View style={styles.cardInner}>{children}</View>
+    </View>
+  );
+}
+
+export function GameButton({
   label,
   onPress,
   icon,
@@ -180,12 +232,14 @@ function MainButton({
       onPressIn={() => to(0.97)}
       onPressOut={() => to(1)}
       accessibilityRole="button"
-      style={styles.mainWrap}>
+      style={styles.btnWrap}>
       <Animated.View style={{ transform: [{ scale: press }] }}>
-        <GoldPill depth={wp(5)} style={styles.mainPill}>
-          <View style={styles.mainRow}>
-            {icon && <MessageCircle size={wp(20)} color="#0E2350" strokeWidth={2.6} />}
-            <Text style={styles.mainText}>{label}</Text>
+        <GoldPill depth={6} style={styles.btnPill}>
+          <View style={styles.btnRow}>
+            {icon && <MessageCircle size={22} color="#2B1300" strokeWidth={2.8} />}
+            <Text style={styles.btnText} numberOfLines={1}>
+              {label}
+            </Text>
           </View>
         </GoldPill>
       </Animated.View>
@@ -193,7 +247,7 @@ function MainButton({
   );
 }
 
-function TextButton({ label, onPress }: { label: string; onPress: () => void }) {
+export function GameTextButton({ label, onPress }: { label: string; onPress: () => void }) {
   return (
     <Pressable onPress={onPress} hitSlop={10} style={styles.textBtn} accessibilityRole="button">
       <Text style={styles.textBtnLabel}>{label}</Text>
@@ -204,70 +258,120 @@ function TextButton({ label, onPress }: { label: string; onPress: () => void }) 
 const styles = StyleSheet.create({
   backdrop: {
     flex: 1,
-    backgroundColor: 'rgba(4, 18, 48, 0.72)',
+    backgroundColor: 'rgba(3, 12, 34, 0.78)',
     alignItems: 'center',
     justifyContent: 'center',
-    padding: wp(24),
+    padding: 22,
   },
-  card: {
+  cardOuter: {
     width: '100%',
-    maxWidth: 380,
-    backgroundColor: '#FFFFFF',
-    borderRadius: wp(28),
-    paddingHorizontal: wp(22),
-    paddingTop: hp(24),
-    paddingBottom: hp(18),
-    alignItems: 'center',
-    gap: hp(10),
-    borderWidth: 3,
-    borderColor: '#FFD54A',
+    maxWidth: 360,
+    borderRadius: 30,
+    padding: 3,
+    backgroundColor: '#F7C531',
+    shadowColor: '#FFB800',
+    shadowOpacity: 0.55,
+    shadowRadius: 24,
+    shadowOffset: { width: 0, height: 0 },
+    elevation: 12,
   },
-  kicker: { fontSize: fontSize(24), fontWeight: '900', color: '#0E2350', textAlign: 'center' },
-  kickerMuted: { fontSize: fontSize(22), fontWeight: '900', color: '#334155', textAlign: 'center' },
-  amount: {
-    fontSize: fontSize(36),
-    fontWeight: '900',
-    color: '#E08A00',
+  cardInner: {
+    borderRadius: 27,
+    backgroundColor: '#0B2C6E',
+    borderWidth: 1.5,
+    borderColor: 'rgba(255, 246, 196, 0.55)',
+    paddingHorizontal: 22,
+    paddingTop: 24,
+    paddingBottom: 14,
+    alignItems: 'center',
+  },
+  kicker: {
+    fontFamily: GAME_FONT,
+    fontSize: 28,
+    lineHeight: 32,
+    color: '#FFD84A',
+    textAlign: 'center',
+    textShadowColor: '#7A3300',
+    textShadowOffset: { width: 0, height: 3 },
+    textShadowRadius: 0,
+  },
+  kickerMuted: { color: '#FFFFFF', textShadowColor: 'rgba(0,0,0,0.45)' },
+  tileWrap: {
+    marginTop: 16,
+    borderRadius: 24,
+    padding: 3,
+    backgroundColor: '#F7C531',
+    shadowColor: '#000',
+    shadowOpacity: 0.35,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 6 },
+    elevation: 8,
+  },
+  tile: { width: 132, height: 132, borderRadius: 21 },
+  headline: {
+    marginTop: 16,
+    fontFamily: GAME_FONT,
+    fontSize: 24,
+    lineHeight: 28,
+    color: '#FFFFFF',
+    textAlign: 'center',
+  },
+  headlineGold: {
+    fontSize: 40,
+    lineHeight: 44,
+    color: '#FFD84A',
     fontVariant: ['tabular-nums'],
+    textShadowColor: '#7A3300',
+    textShadowOffset: { width: 0, height: 3 },
+    textShadowRadius: 0,
   },
-  prize: { fontSize: fontSize(20), fontWeight: '800', color: '#0E2350', textAlign: 'center' },
-  text: { fontSize: fontSize(15), lineHeight: fontSize(21), color: '#475569', textAlign: 'center' },
-  photo: { width: '100%', height: hp(120), borderRadius: wp(16) },
-  giftImg: { width: wp(110), height: wp(130) },
   codeBox: {
-    width: '100%',
+    alignSelf: 'stretch',
+    marginTop: 16,
     alignItems: 'center',
-    borderRadius: wp(16),
+    borderRadius: 18,
     borderWidth: 2,
     borderStyle: 'dashed',
-    borderColor: '#93C5FD',
-    backgroundColor: '#EFF6FF',
-    paddingHorizontal: wp(12),
-    paddingTop: hp(10),
-    paddingBottom: hp(4),
+    borderColor: 'rgba(255, 216, 74, 0.8)',
+    backgroundColor: 'rgba(255, 216, 74, 0.08)',
+    paddingTop: 10,
+    paddingBottom: 8,
+    paddingHorizontal: 12,
   },
-  codeTextBox: { alignSelf: 'stretch', alignItems: 'center' },
-  codeLabel: { fontSize: fontSize(12), color: '#64748B', fontWeight: '600' },
+  codeLabel: {
+    fontFamily: GAME_FONT_BOLD,
+    fontSize: 12,
+    letterSpacing: 0.5,
+    color: 'rgba(255,255,255,0.7)',
+  },
   code: {
-    fontSize: fontSize(24),
-    fontWeight: '900',
-    color: '#0E2350',
-    letterSpacing: 1.5,
+    marginTop: 2,
+    fontFamily: GAME_FONT,
+    fontSize: 26,
+    letterSpacing: 2,
+    color: '#FFFFFF',
     fontVariant: ['tabular-nums'],
-    textAlign: 'center',
   },
   copyBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: wp(5),
-    paddingVertical: hp(6),
-    paddingHorizontal: wp(8),
+    gap: 6,
+    paddingVertical: 6,
+    paddingHorizontal: 10,
+    marginTop: 2,
   },
-  copyText: { fontSize: fontSize(13), fontWeight: '700', color: '#1E6FE0' },
-  mainWrap: { width: '100%', marginTop: hp(6) },
-  mainPill: { minHeight: hp(56), justifyContent: 'center' },
-  mainRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: wp(8) },
-  mainText: { fontSize: fontSize(18), fontWeight: '900', color: '#0E2350' },
-  textBtn: { paddingVertical: hp(6) },
-  textBtnLabel: { fontSize: fontSize(15), fontWeight: '700', color: '#64748B' },
+  copyText: { fontFamily: GAME_FONT_BOLD, fontSize: 14, color: '#FFD84A' },
+  text: {
+    marginTop: 12,
+    fontSize: 15,
+    lineHeight: 21,
+    color: 'rgba(255,255,255,0.85)',
+    textAlign: 'center',
+  },
+  btnWrap: { alignSelf: 'stretch', marginTop: 18 },
+  btnPill: { minHeight: 58, justifyContent: 'center', paddingHorizontal: 16 },
+  btnRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
+  btnText: { fontFamily: GAME_FONT, fontSize: 20, color: '#2B1300' },
+  textBtn: { paddingVertical: 12 },
+  textBtnLabel: { fontFamily: GAME_FONT_BOLD, fontSize: 15, color: 'rgba(255,255,255,0.65)' },
 });

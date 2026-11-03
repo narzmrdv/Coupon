@@ -14,6 +14,7 @@ import { LanguageProvider } from '@/shared/lib/hooks';
 import { handleRootNavigationState, preloadRewardedAd } from '@/shared/lib/admob';
 import { useUpdateCheck } from '@/shared/lib/hooks/useUpdateCheck';
 import { navigationRef } from '@/shared/lib/navigation/navigationRef';
+import { useGameFonts } from '@/shared/ui/fonts';
 import {
   checkInitialNotificationRoute,
   setupNotificationResponseListener,
@@ -21,6 +22,7 @@ import {
 
 function AppContent() {
   useUpdateCheck();
+  useGameFonts();
 
   // Tapping a push notification while the app is already running/backgrounded.
   useEffect(() => setupNotificationResponseListener(), []);

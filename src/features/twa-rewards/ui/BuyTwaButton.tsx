@@ -2,6 +2,7 @@ import React, { useEffect, useRef } from 'react';
 import { Animated, Easing, Pressable, StyleSheet, Text, View } from 'react-native';
 import { wp, fontSize } from '@/shared/lib/responsive';
 import { ArrowBall, CoinStack, DiscountTag, GoldPill } from '@/shared/ui/three-d';
+import { GAME_FONT } from '@/shared/ui/fonts';
 
 type Props = {
   /** Localised verb — "Купить" / "Купити" / "Buy". "TWA" stays as is. */
@@ -75,9 +76,9 @@ export function BuyTwaButton({ label, onPress }: Props) {
         <GoldPill depth={wp(5)} style={styles.pill}>
           <View style={styles.row}>
             <View style={styles.coins}>
-              <CoinStack size={wp(54)} tone="blue" />
+              <CoinStack size={wp(62)} tone="blue" />
               <View style={styles.tag}>
-                <DiscountTag size={wp(30)} />
+                <DiscountTag size={wp(36)} />
               </View>
             </View>
             <View style={styles.textBox}>
@@ -96,7 +97,7 @@ export function BuyTwaButton({ label, onPress }: Props) {
                 TWA
               </Text>
             </View>
-            <ArrowBall size={wp(30)} />
+            <ArrowBall size={wp(32)} />
           </View>
         </GoldPill>
       </Animated.View>
@@ -107,52 +108,53 @@ export function BuyTwaButton({ label, onPress }: Props) {
 const styles = StyleSheet.create({
   halo: {
     position: 'absolute',
-    left: wp(2),
-    right: wp(2),
-    top: wp(2),
-    bottom: wp(4),
+    left: wp(4),
+    right: wp(4),
+    top: wp(4),
+    bottom: wp(6),
     borderRadius: wp(40),
-    backgroundColor: 'rgba(255, 214, 46, 0.45)',
+    backgroundColor: 'rgba(255, 214, 46, 0.4)',
     shadowColor: '#FFC21A',
     shadowOpacity: 1,
     shadowRadius: 14,
     shadowOffset: { width: 0, height: 0 },
   },
   pill: {
-    minHeight: wp(62),
+    minHeight: wp(64),
     justifyContent: 'center',
   },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingRight: wp(8),
+    // Inner padding keeps the coins and the arrow off the rim, as in the mockup.
+    paddingLeft: wp(6),
+    paddingRight: wp(9),
   },
   coins: {
-    // Sits on the left of the pill, just touching its edge, as in the mockup.
-    marginLeft: wp(1),
     marginTop: wp(2),
+    marginBottom: -wp(6),
   },
   tag: {
     position: 'absolute',
-    left: wp(2),
-    top: -wp(15),
+    left: wp(0),
+    top: -wp(20),
   },
   textBox: {
     flex: 1,
     paddingLeft: wp(2),
-    paddingRight: wp(4),
+    paddingRight: wp(2),
   },
   label: {
-    fontSize: fontSize(17),
-    fontWeight: '900',
-    color: '#0E2350',
+    fontFamily: GAME_FONT,
+    fontSize: fontSize(16),
     lineHeight: fontSize(19),
+    color: '#12285A',
   },
   twa: {
-    fontSize: fontSize(24),
-    fontWeight: '900',
-    color: '#0E2350',
-    lineHeight: fontSize(26),
+    fontFamily: GAME_FONT,
+    fontSize: fontSize(27),
+    lineHeight: fontSize(28),
+    color: '#12285A',
     letterSpacing: 0.3,
   },
 });
