@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Animated, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ChevronLeft, Gift } from 'lucide-react-native';
 import { CoinStack } from '@/shared/ui/three-d';
@@ -12,7 +12,7 @@ import { PrizeWheel, VIEW_W, type PrizeWheelHandle } from './PrizeWheel';
 import { WheelResultModal } from './WheelResultModal';
 import { WinnersTicker } from './WinnersTicker';
 import { MyPrizesSheet } from './MyPrizesSheet';
-import { cachePrize } from '../model/myPrizesCache';
+import { cachePrize, readUnseen, writeUnseen } from '../model/myPrizesCache';
 
 type Props = {
   api: WheelApi;
@@ -50,6 +50,25 @@ export function PrizeWheelView({
   const [error, setError] = useState<string | null>(null);
   const [spins, setSpins] = useState(0);
   const [prizesOpen, setPrizesOpen] = useState(false);
+  // red dot on the gift: a win the player hasn't opened "Мои призы" for yet
+  const [hasNew, setHasNew] = useState(false);
+  const dot = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    void readUnseen().then(setHasNew);
+  }, []);
+  useEffect(() => {
+    Animated.spring(dot, {
+      toValue: hasNew ? 1 : 0,
+      friction: 5,
+      tension: 140,
+      useNativeDriver: true,
+    }).start();
+  }, [hasNew, dot]);
+  const openPrizes = () => {
+    setPrizesOpen(true);
+    setHasNew(false);
+    void writeUnseen(false);
+  };
 
   const load = useCallback(async () => {
     try {
@@ -79,6 +98,10 @@ export function PrizeWheelView({
       setState((s) => (s ? { ...s, balance: r.balance, freeSpins: r.freeSpins } : s));
       setResult(r);
       void cachePrize(r);
+      if (r.kind !== 'empty') {
+        setHasNew(true);
+        void writeUnseen(true);
+      }
       setSpins((n) => n + 1);
       onBalanceChange?.();
     } catch {
@@ -145,13 +168,17 @@ export function PrizeWheelView({
           </View>
         </View>
         <PulsePressable
-          onPress={() => setPrizesOpen(true)}
+          onPress={openPrizes}
           style={styles.glassBtn}
           ringRadius={22}
           hitSlop={10}
           accessibilityRole="button"
           accessibilityLabel={t.myPrizes}>
           <Gift size={22} color="#FFD84A" strokeWidth={2.6} />
+          <Animated.View
+            pointerEvents="none"
+            style={[styles.dot, { opacity: dot, transform: [{ scale: dot }] }]}
+          />
         </PulsePressable>
       </View>
 
@@ -196,6 +223,17 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: 16,
+  },
+  dot: {
+    position: 'absolute',
+    top: 6,
+    right: 6,
+    width: 12,
+    height: 12,
+    borderRadius: 6,
+    backgroundColor: '#FF3B4A',
+    borderWidth: 2,
+    borderColor: '#061a40',
   },
   glassBtn: {
     width: 44,

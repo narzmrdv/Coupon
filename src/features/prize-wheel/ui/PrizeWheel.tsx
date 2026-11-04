@@ -459,10 +459,14 @@ function DiscLabels({ size, lang }: { size: number; lang: Lang }) {
 const SIGN = { x0: 196, y0: 18, x1: 1088, y1: 236 };
 const ARC_X = 642;
 const ARC_C = 2598; // centre of the arcs, far below the sign
-const R_TOP = ARC_C - 36; // ribbon top: y 36 in the middle, ~70 at the ends
-const R_BOT = ARC_C - 148; // ribbon bottom: y 148 in the middle, ~184 at the ends
-const R_BASE = ARC_C - 130; // title baseline
-const RIB_DX = 416; // half-width of the ribbon
+// Ribbon top sits under the artwork's crown (crown ends ~y 50), so the crown
+// stays whole; the ribbon ends stay inside the screen (view is 173…1073).
+const R_TOP = ARC_C - 56; // ribbon top: y 56 in the middle
+const R_BOT = ARC_C - 156; // ribbon bottom: y 156 in the middle
+const R_BASE = ARC_C - 133; // title baseline
+const R_SUB = [ARC_C - 185, ARC_C - 213]; // subtitle baselines, above the pointer tip (y 226)
+const RIB_DX = 404; // half-width of the ribbon
+const TITLE_W = 640; // the title never runs wider than this, so it keeps a margin to the frame
 
 /** y of the arc of radius r at horizontal distance dx from the middle. */
 const arcY = (r: number, dx: number) => ARC_C - Math.sqrt(r * r - dx * dx);
@@ -505,16 +509,17 @@ function TitleSign({
     `A ${R_TOP} ${R_TOP} 0 0 1 ${px(R)} ${py(yTopEnd)} ` +
     `L ${px(R)} ${py(yBotEnd)} ` +
     `A ${R_BOT} ${R_BOT} 0 0 0 ${px(L)} ${py(yBotEnd)} Z`;
-  const baseDx = 450;
-  const yBaseEnd = arcY(R_BASE, baseDx);
-  const baseline =
-    `M ${px(ARC_X - baseDx)} ${py(yBaseEnd)} ` +
-    `A ${R_BASE} ${R_BASE} 0 0 1 ${px(ARC_X + baseDx)} ${py(yBaseEnd)}`;
+  const arc = (r: number) => {
+    const dx = 450;
+    const y = py(arcY(r, dx));
+    return `M ${px(ARC_X - dx)} ${y} A ${r} ${r} 0 0 1 ${px(ARC_X + dx)} ${y}`;
+  };
 
   const text = title.toUpperCase();
-  const fs = Math.min(94, 760 / (text.length * 0.7));
+  // Rubik Black capitals run ~0.72 em wide
+  const fs = Math.min(80, TITLE_W / (text.length * 0.72));
   const [line1, line2] = twoLines(subtitle);
-  const sfs = Math.min(28, 500 / (Math.max(line1.length, line2.length, 1) * 0.56));
+  const sfs = Math.min(26, 470 / (Math.max(line1.length, line2.length, 1) * 0.56));
   const cx = px(ARC_X);
   const titleLayer = (props: object, key: string) => (
     <SvgText key={key} fontSize={fs} fontFamily={GAME_FONT} {...props}>
@@ -545,7 +550,9 @@ function TitleSign({
             <Stop offset="0.45" stopColor="#FFCB2E" />
             <Stop offset="1" stopColor="#F08C00" />
           </LinearGradient>
-          <Path id="tsBase" d={baseline} />
+          <Path id="tsBase" d={arc(R_BASE)} />
+          <Path id="tsSub0" d={arc(R_SUB[0])} />
+          <Path id="tsSub1" d={arc(R_SUB[1])} />
         </Defs>
         {/* ribbon: shadow, gold frame, wood */}
         <Path d={ribbon} fill="#000" opacity={0.35} translateY={10} />
@@ -584,35 +591,29 @@ function TitleSign({
           'o'
         )}
         {titleLayer({ fill: 'url(#tsGold)' }, 'f')}
-        {/* subtitle on the artwork's board */}
+        {/* subtitle on the artwork's board, on the same arcs */}
         {[line1, line2].map((ln, k) => {
           if (!ln) return null;
-          // both lines end above the pointer tip (ref y 226)
-          const y = py(183 + k * 31);
+          const along = (props: object, key: string) => (
+            <SvgText key={key} fontSize={sfs} fontFamily={GAME_FONT_BOLD} {...props}>
+              <TextPath href={`#tsSub${k}`} startOffset="50%" textAnchor="middle">
+                {ln}
+              </TextPath>
+            </SvgText>
+          );
           return (
             <G key={k}>
-              <SvgText
-                x={cx}
-                y={y}
-                fontSize={sfs}
-                fontFamily={GAME_FONT_BOLD}
-                textAnchor="middle"
-                fill="none"
-                stroke="#2A0E00"
-                strokeWidth={4}
-                strokeLinejoin="round"
-                strokeOpacity={0.6}>
-                {ln}
-              </SvgText>
-              <SvgText
-                x={cx}
-                y={y}
-                fontSize={sfs}
-                fontFamily={GAME_FONT_BOLD}
-                textAnchor="middle"
-                fill="#FFF6E6">
-                {ln}
-              </SvgText>
+              {along(
+                {
+                  fill: 'none',
+                  stroke: '#2A0E00',
+                  strokeWidth: 4,
+                  strokeLinejoin: 'round',
+                  strokeOpacity: 0.6,
+                },
+                'o'
+              )}
+              {along({ fill: '#FFF6E6' }, 'f')}
             </G>
           );
         })}

@@ -37,3 +37,23 @@ export async function cachePrize(r: SpinResult): Promise<void> {
     // cache only — the server keeps the real record
   }
 }
+
+/** A new win the player hasn't looked at yet → red dot on the gift button. */
+const UNSEEN_KEY = 'wheel:prizesUnseen:v1';
+
+export async function readUnseen(): Promise<boolean> {
+  try {
+    return (await AsyncStorage.getItem(UNSEEN_KEY)) === '1';
+  } catch {
+    return false;
+  }
+}
+
+export async function writeUnseen(on: boolean): Promise<void> {
+  try {
+    if (on) await AsyncStorage.setItem(UNSEEN_KEY, '1');
+    else await AsyncStorage.removeItem(UNSEEN_KEY);
+  } catch {
+    // the dot is a hint only
+  }
+}

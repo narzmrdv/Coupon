@@ -53,7 +53,9 @@ LABELS = {  # bbox in reference px, line count
     'excursion': ((432, 882, 606, 920), 1),
     'tour3': ((652, 856, 818, 962), 3),
 }
-TITLE_BOX = (236, 52, 1048, 168)
+TITLE_BOX = (226, 28, 1060, 172)    # letter tops reach y≈40 (the crown is cut out below)
+CROWN_BOX = (586, 0, 700, 54)
+STAR_BOXES = [(258, 30, 326, 78), (836, 18, 884, 68)]   # gold stars by the title
 SUB_BOX = (360, 150, 900, 216)
 BTN_BOX = (316, 1006, 934, 1199)       # whole pill incl. rim
 BTN_TEXT = (380, 1028, 870, 1176)
@@ -98,12 +100,52 @@ m = np.zeros((y1 - y0, x1 - x0), np.uint8)
 m[letters] = 255
 m[:, :] = cv2.morphologyEx(m, cv2.MORPH_CLOSE, np.ones((9, 9), np.uint8))
 mask_t[y0:y1, x0:x1] = dil(m, 5, 2)
+cx0, cy0, cx1, cy1 = CROWN_BOX
+mask_t[cy0:cy1, cx0:cx1] = 0                       # keep the crown
+for sx0, sy0, sx1, sy1 in STAR_BOXES:
+    mask_t[sy0:sy1, sx0:sx1] = 0                   # and the stars
 x0, y0, x1, y1 = SUB_BOX
 roi = hsv[y0:y1, x0:x1]
 m = np.zeros((y1 - y0, x1 - x0), np.uint8)
 m[(roi[..., 2] > 170) & (roi[..., 1] < 130)] = 255
 mask_t[y0:y1, x0:x1] |= dil(m, 5, 2)
 ref_intl_bg = inpaint(ref, mask_t, 15)
+
+# Above the app's title ribbon the erased letters stay visible, and an inpaint
+# there smears orange into the sky. Rebuild that strip by mirroring the scene
+# just above the letters, column by column (sky and palm leaves keep their
+# texture). Ribbon top = the arc in PrizeWheel.tsx: centre (642, 2598), r 2542.
+ARC_X, ARC_C, R_TOP_APP = 642, 2598, 2542
+
+
+def ribbon_top(x):
+    dx = min(abs(x - ARC_X), R_TOP_APP - 1)
+    return ARC_C - np.sqrt(R_TOP_APP ** 2 - dx ** 2)
+
+
+def mirror_above_ribbon(img, mask):
+    out = img.copy()
+    for x in range(TITLE_BOX[0], TITLE_BOX[2]):
+        ys = np.where(mask[:, x] > 0)[0]
+        if not len(ys):
+            continue
+        top = ys[0]                                  # first erased row
+        limit = int(ribbon_top(x)) + 8               # a little under the ribbon edge
+        for y in range(top, min(limit, H0)):
+            if mask[y, x]:
+                out[y, x] = img[max(0, 2 * top - y - 1), x]
+    # blend the seam a touch so the mirror line doesn't show
+    soft = cv2.GaussianBlur(out, (0, 0), 1.0)
+    band = np.zeros(mask.shape, bool)
+    for x in range(TITLE_BOX[0], TITLE_BOX[2]):
+        ys = np.where(mask[:, x] > 0)[0]
+        if len(ys):
+            band[ys[0]:min(int(ribbon_top(x)) + 8, H0), x] = True
+    out[band] = soft[band]
+    return out
+
+
+ref_intl_bg = mirror_above_ribbon(ref_intl_bg, mask_t)
 
 # ── 3. erase the button label (all languages) ─────────────────────────────
 mask_b = np.zeros((H0, W0), np.uint8)
