@@ -1,102 +1,83 @@
 import React from 'react';
-import { Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { wp } from '@/shared/lib/responsive';
-
-const AD_BUTTON_IMAGE_RATIO = 926 / 372;
+import { StyleSheet, Text, View } from 'react-native';
+import { wp, fontSize } from '@/shared/lib/responsive';
+import { CoinStack, GoldPill } from '@/shared/ui/three-d';
+import { GAME_FONT } from '@/shared/ui/fonts';
+import { PulsePressable } from '@/shared/ui/PressPulse';
 
 type Props = {
-  /** "Посмотреть рекламу" etc. — the only translatable part of the graphic. */
+  /** "Смотреть сейчас" / "Дивитися зараз" / "Watch now". */
   label: string;
-  /** Label size: the EN text is shorter and goes bigger. */
-  labelSize: number;
+  /** Reward line, e.g. "+0,01 TWA". */
+  reward: string;
   disabled?: boolean;
   accessibilityLabel?: string;
   onPress: () => void;
 };
 
 /**
- * Ready state of the ad button ("watch an ad, +0,01 TWA"), presentational
- * only — RewardedAdButton owns the ad logic. Split out so the same button
- * can be shown in previews.
+ * Ready state of the ad button, in the wheel's game style (David asked for
+ * the same look as "Крутить"): glossy gold 3D pill, "Смотреть сейчас" on
+ * top, a coin and "+0,01 TWA" below, the shared press pulse. Presentational
+ * only — RewardedAdButton owns the ad logic.
  */
-export function AdWatchButton({ label, labelSize, disabled, accessibilityLabel, onPress }: Props) {
+export function AdWatchButton({ label, reward, disabled, accessibilityLabel, onPress }: Props) {
   return (
-    <TouchableOpacity
+    <PulsePressable
       onPress={onPress}
       disabled={disabled}
-      activeOpacity={0.85}
+      ringRadius={wp(32)}
       accessibilityRole="button"
-      accessibilityLabel={accessibilityLabel ?? label}
-      style={styles.imageButtonWrapper}>
-      {/* Layered translucent glow behind the button graphic — the PNG's own
-          inner glow gets clipped at this small size, so this adds the
-          "shine" the design calls for on both platforms (shadow alone
-          doesn't render a colored glow on Android). */}
-      <View style={styles.glowOuter} />
-      <View style={styles.glowInner} />
-      <Image
-        source={require('../../../../assets/reklama_btn.png')}
-        style={styles.adButtonImage}
-        resizeMode="contain"
-      />
-      {/* Only "+0,01 TWA" stays baked into the PNG; the title is overlaid so
-          it follows the app language. */}
-      <View style={styles.adButtonTitleSlot} pointerEvents="none">
-        <Text
-          style={[styles.adButtonTitleText, { fontSize: labelSize, lineHeight: labelSize * 1.15 }]}
-          numberOfLines={2}
-          adjustsFontSizeToFit
-          minimumFontScale={0.8}>
-          {label}
-        </Text>
-      </View>
-    </TouchableOpacity>
+      accessibilityLabel={accessibilityLabel ?? `${label}, ${reward}`}>
+      <GoldPill depth={wp(5)} style={styles.pill}>
+        <View style={styles.content}>
+          <Text style={styles.label} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
+            {label}
+          </Text>
+          <View style={styles.rewardRow}>
+            {/* the flat stack fills only the left half of its box */}
+            <View style={styles.coin}>
+              <CoinStack size={wp(26)} tone="gold" showFront={false} />
+            </View>
+            <Text style={styles.reward}>{reward}</Text>
+          </View>
+        </View>
+      </GoldPill>
+    </PulsePressable>
   );
 }
 
 const styles = StyleSheet.create({
-  imageButtonWrapper: {
-    width: '100%',
-    aspectRatio: AD_BUTTON_IMAGE_RATIO,
+  pill: {
+    minHeight: wp(64),
+    justifyContent: 'center',
+  },
+  content: {
     alignItems: 'center',
-    justifyContent: 'center',
+    paddingHorizontal: wp(6),
   },
-  glowOuter: {
-    position: 'absolute',
-    width: '112%',
-    height: '150%',
-    borderRadius: wp(28),
-    backgroundColor: 'rgba(56, 189, 248, 0.28)',
+  label: {
+    fontFamily: GAME_FONT,
+    fontSize: fontSize(12),
+    lineHeight: fontSize(15),
+    color: '#2B1300',
+    textAlign: 'center',
   },
-  glowInner: {
-    position: 'absolute',
-    width: '106%',
-    height: '125%',
-    borderRadius: wp(22),
-    backgroundColor: 'rgba(125, 211, 252, 0.35)',
-    shadowColor: '#38BDF8',
-    shadowOffset: { width: 0, height: 0 },
-    shadowOpacity: 0.9,
-    shadowRadius: 16,
-    elevation: 8,
+  rewardRow: {
+    alignSelf: 'center',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: wp(3),
+    marginTop: wp(1),
   },
-  adButtonImage: {
-    width: '100%',
-    height: '100%',
+  coin: {
+    marginRight: -wp(10),
+    marginTop: -wp(2),
   },
-  // Right of the clapperboard icon, above the "+0,01 TWA" line.
-  adButtonTitleSlot: {
-    position: 'absolute',
-    left: '34%',
-    top: '8%',
-    width: '58%',
-    height: '56%',
-    justifyContent: 'center',
-  },
-  adButtonTitleText: {
-    fontWeight: '800',
-    fontStyle: 'italic',
-    color: '#FFFFFF',
-    textAlign: 'left',
+  reward: {
+    fontFamily: GAME_FONT,
+    fontSize: fontSize(15),
+    lineHeight: fontSize(18),
+    color: '#2B1300',
   },
 });

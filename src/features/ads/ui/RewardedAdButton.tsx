@@ -17,6 +17,7 @@ import { useBonus } from '@/shared/lib/hooks/useBonus';
 import { useLanguage } from '@/shared/lib/hooks';
 import {
   formatTwaAmount,
+  formatRewardPerViewLabel,
   formatSecondsCountdown,
   REWARD_PER_AD_VIEW,
   MAX_AD_VIEWS_PER_DAY,
@@ -56,9 +57,6 @@ export const RewardedAdButton: React.FC<RewardedAdButtonProps> = ({ onSuccess, o
   // "Watch ad" is short and fits on one line, so English can run bigger;
   // "Посмотреть"/"Переглянути" are long single words that need a smaller
   // size to fit their own line without RN force-breaking mid-word.
-  // The ad slot is narrower since the 3D "Купить TWA" button got more room:
-  // "Посмотреть" must still fit on one line (no mid-word break).
-  const titleFontSize = language === 'en' ? fontSize(16) : fontSize(10.5);
   const {
     checkCanWatchAd,
     requestAdView,
@@ -339,8 +337,8 @@ export const RewardedAdButton: React.FC<RewardedAdButtonProps> = ({ onSuccess, o
 
   return (
     <AdWatchButton
-      label={copy.watchAdBtn}
-      labelSize={titleFontSize}
+      label={t.main.home.watchNow}
+      reward={formatRewardPerViewLabel(language === 'en' ? 'en-US' : 'ru-RU')}
       disabled={isDisabled}
       accessibilityLabel={t.main.home.watchAds}
       onPress={handleWatchAd}
