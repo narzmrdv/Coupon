@@ -389,9 +389,6 @@ export const HomePage = () => {
               </View>
               <Text style={styles.balanceBannerHint}>{t.main.home.hint}</Text>
               <View style={styles.balanceButtonsRow}>
-                <View style={styles.adButtonSlot}>
-                  <RewardedAdButton onSuccess={() => void fetchBalance()} />
-                </View>
                 <View style={styles.buyButtonSlot}>
                   <BuyTwaButton
                     label={t.main.home.buyTwaBtn}
@@ -431,7 +428,10 @@ export const HomePage = () => {
                 resizeMode="cover">
                 <View style={styles.wheelBannerContent}>
                   <Text style={styles.wheelTitle}>{WHEEL_TITLE[language] ?? WHEEL_TITLE.ru}</Text>
-                  <Text style={styles.wheelSubtitle}>{t.main.home.wheelSubtitle}</Text>
+                  {/* ad button lives on the wheel card now (David, 04.11): one ad = one spin */}
+                  <View style={styles.wheelAdSlot}>
+                    <RewardedAdButton variant="capsule" onSuccess={() => void fetchBalance()} />
+                  </View>
                   <Animated.View
                     style={[
                       styles.playNowButton,
@@ -726,14 +726,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: wp(10),
   },
-  // The timer needs ~130pt for "До рекламы / 1:05:30"; the rest goes to
-  // the 3D "Купить TWA" button, which carries a coin stack and an arrow.
-  adButtonSlot: {
-    flex: 0.8,
-    justifyContent: 'center',
-  },
+  // The ad button moved to the wheel card, so "Купить TWA" takes the row.
   buyButtonSlot: {
-    flex: 1.2,
+    flex: 1,
     justifyContent: 'center',
   },
   shopSection: {
@@ -795,16 +790,11 @@ const styles = StyleSheet.create({
     fontSize: fontSize(19),
     fontWeight: '700',
     color: '#FFFFFF',
-    marginBottom: hp(6),
+    marginBottom: hp(10),
     maxWidth: '65%',
   },
-  wheelSubtitle: {
-    fontSize: fontSize(13),
-    lineHeight: fontSize(18),
-    color: 'rgba(255, 255, 255, 0.92)',
-    fontWeight: '500',
-    maxWidth: '62%',
-    marginBottom: hp(14),
+  wheelAdSlot: {
+    marginBottom: hp(10),
   },
   playNowButton: {
     flexDirection: 'row',

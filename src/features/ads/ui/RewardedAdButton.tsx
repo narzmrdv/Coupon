@@ -12,6 +12,7 @@ import {
 import { useFocusEffect } from '@react-navigation/native';
 import { AdCooldownPill } from './AdCooldownPill';
 import { AdWatchButton } from './AdWatchButton';
+import { AdCapsule } from './AdCapsule';
 import { showRewardedAd, preloadRewardedAd } from '@/shared/lib/admob';
 import { useBonus } from '@/shared/lib/hooks/useBonus';
 import { useLanguage } from '@/shared/lib/hooks';
@@ -34,6 +35,8 @@ import { wp, hp, fontSize } from '@/shared/lib/responsive';
 interface RewardedAdButtonProps {
   onSuccess?: () => void;
   onError?: (error: string) => void;
+  /** 'capsule' — the white capsule on the wheel card (David, 04.11). */
+  variant?: 'pill' | 'capsule';
 }
 
 function isAlreadyRewardedMessage(msg: string | undefined): boolean {
@@ -51,7 +54,11 @@ function normalizeRewardAmount(amount: number | undefined): number {
   return amount;
 }
 
-export const RewardedAdButton: React.FC<RewardedAdButtonProps> = ({ onSuccess, onError }) => {
+export const RewardedAdButton: React.FC<RewardedAdButtonProps> = ({
+  onSuccess,
+  onError,
+  variant = 'pill',
+}) => {
   const { t, language } = useLanguage();
   const copy = t.main.balance;
   // "Watch ad" is short and fits on one line, so English can run bigger;
@@ -312,6 +319,32 @@ export const RewardedAdButton: React.FC<RewardedAdButtonProps> = ({ onSuccess, o
   };
 
   const timeLabel = formatSecondsCountdown(secondsLeft);
+
+  if (variant === 'capsule') {
+    if (blocked) {
+      return (
+        <AdCapsule
+          state="cooldown"
+          label={t.main.home.untilAd}
+          time={timeLabel}
+          accessibilityLabel={t.main.home.nextAdIn.replace('{time}', timeLabel)}
+        />
+      );
+    }
+    if (loading) return <AdCapsule state="loading" label={t.main.home.watchAdLoading} />;
+    return (
+      <AdCapsule
+        state="ready"
+        label={t.main.home.watchNow}
+        reward={t.main.home.adSpinReward.replace(
+          '{reward}',
+          formatRewardPerViewLabel(language === 'en' ? 'en-US' : 'ru-RU')
+        )}
+        accessibilityLabel={t.main.home.watchAds}
+        onPress={handleWatchAd}
+      />
+    );
+  }
 
   if (blocked) {
     return (
