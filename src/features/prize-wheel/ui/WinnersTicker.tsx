@@ -1,21 +1,10 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, Easing, Image, StyleSheet, Text, View } from 'react-native';
 import { GAME_FONT, GAME_FONT_BOLD } from '@/shared/ui/fonts';
-import { SECTORS, type Lang, type SectorId } from '../model/sectors';
+import { SECTORS, type Lang } from '../model/sectors';
 import { WHEEL_COPY } from '../model/copy';
 import type { WheelApi, Winner } from '../api/wheelApi';
-
-const TILES: Record<SectorId, number> = {
-  hotel7: require('../../../../assets/wheel/prize_hotel7.jpg'),
-  twa1: require('../../../../assets/wheel/prize_twa1.jpg'),
-  twa001: require('../../../../assets/wheel/prize_twa001.jpg'),
-  twa5: require('../../../../assets/wheel/prize_twa5.jpg'),
-  tour3: require('../../../../assets/wheel/prize_tour3.jpg'),
-  excursion: require('../../../../assets/wheel/prize_excursion.jpg'),
-  gift: require('../../../../assets/wheel/prize_gift.jpg'),
-  free_spin: require('../../../../assets/wheel/prize_free_spin.jpg'),
-  empty: require('../../../../assets/wheel/prize_empty.jpg'),
-};
+import { TILES } from './PrizeTile';
 
 const ROTATE_MS = 3200;
 const REFRESH_MS = 20_000;

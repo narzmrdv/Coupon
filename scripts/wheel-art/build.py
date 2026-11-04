@@ -113,6 +113,7 @@ m = np.zeros((y1 - y0, x1 - x0), np.uint8)
 m[roi[..., 2] < 120] = 255
 mask_b[y0:y1, x0:x1] = dil(m, 5, 2)
 ref_btn = inpaint(ref, mask_b, 11)
+ref_bg = inpaint(ref_intl_bg, mask_b, 11)   # title + subtitle + button label gone
 
 
 # ── remove the pointer tip that is painted over the disc (it must not spin) ──
@@ -198,9 +199,7 @@ def recolor_empty(disc):
     big = cv2.addWeighted(sh, 0.4, big, 0.6, 0)
     stroke(big, (24, 16, 150), w + 2)            # dark rim
     stroke(big, (50, 38, 222), w)                # red body
-    hl = big.copy()
-    stroke(hl, (150, 140, 255), max(2, w // 3), off=(-S, -3 * S))
-    big = cv2.addWeighted(hl, 0.5, big, 0.5, 0)
+    # (no inner highlight stroke: offset, it read as a second white cross)
     return cv2.resize(big, (out.shape[1], out.shape[0]), interpolation=cv2.INTER_AREA)
 
 
@@ -274,7 +273,32 @@ def extend(img):
     return np.clip(canvas, 0, 255).astype(np.uint8)
 
 
-cv2.imwrite(os.path.join(OUT, 'wheel_bg.jpg'), extend(ref_btn), [cv2.IMWRITE_JPEG_QUALITY, 88])
+# ── the gap between the spinning disc and the gold rim ──────────────────
+# The app draws the disc as an ellipse of RC × RC·RY/RX, a little smaller than
+# the painted one (RX × RY), so a thin ring of the ORIGINAL wedges stayed
+# visible round the edge (purple, pink, green… under the rim). Paint that ring
+# as the rim's own inner shadow: dark warm brown, lighter towards the gold.
+def close_rim_gap(img):
+    out = img.astype(np.float32)
+    yy, xx = np.mgrid[0:H0, 0:W0].astype(np.float32)
+    a, b = RC - 1.5, (RC - 1.5) * RY / RX               # inside edge = the app's disc
+    inner = np.sqrt(((xx - CX) / a) ** 2 + ((yy - CY) / b) ** 2)
+    outer = np.sqrt(((xx - CX) / (RX + 4)) ** 2 + ((yy - CY) / (RY + 4)) ** 2)
+    ring = (inner >= 1.0) & (outer < 1.0)
+    # 0 at the disc edge → 1 at the rim
+    t = np.clip((inner - 1.0) / ((RX + 4) / a - 1.0), 0, 1)
+    dark = np.array([8, 18, 38], np.float32)            # BGR, deep brown
+    warm = np.array([20, 70, 140], np.float32)          # BGR, burnt gold
+    col = dark[None, None] * (1 - t[..., None] ** 2) + warm[None, None] * t[..., None] ** 2
+    out[ring] = col[ring]
+    # soften only the outer edge into the rim (the inner edge is under the disc)
+    soft = cv2.GaussianBlur(out, (0, 0), 1.2)
+    edge = ring & (t > 0.8)
+    out[edge] = soft[edge]
+    return np.clip(out, 0, 255).astype(np.uint8)
+
+
+cv2.imwrite(os.path.join(OUT, 'wheel_bg.jpg'), extend(close_rim_gap(ref_bg)), [cv2.IMWRITE_JPEG_QUALITY, 88])
 
 
 # ── static layers with alpha ──────────────────────────────────────────────

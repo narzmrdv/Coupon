@@ -15,9 +15,9 @@ import Svg, {
   LinearGradient,
   Path,
   RadialGradient,
-  Rect,
   Stop,
   Text as SvgText,
+  TextPath,
 } from 'react-native-svg';
 import { CoinStack } from '@/shared/ui/three-d';
 import { usePressPulse } from '@/shared/ui/PressPulse';
@@ -30,7 +30,7 @@ import { SECTORS, type Lang, type SectorId } from '../model/sectors';
  * (scripts/wheel-art/build.py):
  *
  *   background scene (rim, palms, pool — static)
- *   title sign (drawn here, same in every language)
+ *   title sign (drawn here along an arc, same in every language)
  *   disc (spins; un-squashed to a circle, squashed back on screen) + labels
  *   lamps on the rim (a running light)   hub   pointer (ticks)   spin button
  *
@@ -450,9 +450,33 @@ function DiscLabels({ size, lang }: { size: number; lang: Lang }) {
 }
 
 /**
- * Title sign: a carved wooden plate with a gold frame over the place where the
- * artwork's lettering was. Drawn in code so every language looks the same.
+ * Title sign, drawn in code so every language looks the same. It follows the
+ * artwork: the title runs along an arc on a curved wooden ribbon that sits
+ * exactly where the painted title was (build.py erases that lettering), and
+ * the subtitle sits in two lines on the artwork's own wooden board below it.
+ * All numbers are reference pixels; the arcs share one centre (642, ARC_C).
  */
+const SIGN = { x0: 196, y0: 18, x1: 1088, y1: 236 };
+const ARC_X = 642;
+const ARC_C = 2598; // centre of the arcs, far below the sign
+const R_TOP = ARC_C - 36; // ribbon top: y 36 in the middle, ~70 at the ends
+const R_BOT = ARC_C - 148; // ribbon bottom: y 148 in the middle, ~184 at the ends
+const R_BASE = ARC_C - 130; // title baseline
+const RIB_DX = 416; // half-width of the ribbon
+
+/** y of the arc of radius r at horizontal distance dx from the middle. */
+const arcY = (r: number, dx: number) => ARC_C - Math.sqrt(r * r - dx * dx);
+
+/** Split the subtitle into two balanced lines at a space. */
+function twoLines(text: string): [string, string] {
+  const mid = text.length / 2;
+  let best = -1;
+  for (let i = 0; i < text.length; i++) {
+    if (text[i] === ' ' && (best < 0 || Math.abs(i - mid) < Math.abs(best - mid))) best = i;
+  }
+  return best < 0 ? [text, ''] : [text.slice(0, best), text.slice(best + 1)];
+}
+
 function TitleSign({
   s,
   X,
@@ -466,17 +490,40 @@ function TitleSign({
   title: string;
   subtitle: string;
 }) {
-  // plate in reference px
-  const x0 = 226;
-  const x1 = 1022 + 36;
-  const y0 = 52;
-  const y1 = 236;
+  const { x0, y0, x1, y1 } = SIGN;
   const w = x1 - x0;
   const h = y1 - y0;
+  // everything below is in reference px, shifted into the sign's own box
+  const px = (x: number) => x - x0;
+  const py = (y: number) => y - y0;
+  const L = ARC_X - RIB_DX;
+  const R = ARC_X + RIB_DX;
+  const yTopEnd = arcY(R_TOP, RIB_DX);
+  const yBotEnd = arcY(R_BOT, RIB_DX);
+  const ribbon =
+    `M ${px(L)} ${py(yTopEnd)} ` +
+    `A ${R_TOP} ${R_TOP} 0 0 1 ${px(R)} ${py(yTopEnd)} ` +
+    `L ${px(R)} ${py(yBotEnd)} ` +
+    `A ${R_BOT} ${R_BOT} 0 0 0 ${px(L)} ${py(yBotEnd)} Z`;
+  const baseDx = 450;
+  const yBaseEnd = arcY(R_BASE, baseDx);
+  const baseline =
+    `M ${px(ARC_X - baseDx)} ${py(yBaseEnd)} ` +
+    `A ${R_BASE} ${R_BASE} 0 0 1 ${px(ARC_X + baseDx)} ${py(yBaseEnd)}`;
+
   const text = title.toUpperCase();
-  const fs = Math.min(88, (w * 0.86) / (text.length * 0.68));
-  const sfs = Math.min(32, (w * 0.74) / (subtitle.length * 0.56));
-  const cx = w / 2;
+  const fs = Math.min(94, 760 / (text.length * 0.7));
+  const [line1, line2] = twoLines(subtitle);
+  const sfs = Math.min(28, 500 / (Math.max(line1.length, line2.length, 1) * 0.56));
+  const cx = px(ARC_X);
+  const titleLayer = (props: object, key: string) => (
+    <SvgText key={key} fontSize={fs} fontFamily={GAME_FONT} {...props}>
+      <TextPath href="#tsBase" startOffset="50%" textAnchor="middle">
+        {text}
+      </TextPath>
+    </SvgText>
+  );
+
   return (
     <View
       style={{ position: 'absolute', left: X(x0), top: Y(y0), width: w * s, height: h * s }}
@@ -490,7 +537,7 @@ function TitleSign({
           </LinearGradient>
           <LinearGradient id="tsWood" x1="0" y1="0" x2="0" y2="1">
             <Stop offset="0" stopColor="#8A4518" />
-            <Stop offset="0.5" stopColor="#6B3010" />
+            <Stop offset="0.55" stopColor="#6B3010" />
             <Stop offset="1" stopColor="#4A1E07" />
           </LinearGradient>
           <LinearGradient id="tsGold" x1="0" y1="0" x2="0" y2="1">
@@ -498,98 +545,77 @@ function TitleSign({
             <Stop offset="0.45" stopColor="#FFCB2E" />
             <Stop offset="1" stopColor="#F08C00" />
           </LinearGradient>
-          <LinearGradient id="tsShine" x1="0" y1="0" x2="0" y2="1">
-            <Stop offset="0" stopColor="#FFFFFF" stopOpacity="0.18" />
-            <Stop offset="1" stopColor="#FFFFFF" stopOpacity="0" />
-          </LinearGradient>
+          <Path id="tsBase" d={baseline} />
         </Defs>
-        {/* drop shadow */}
-        <Rect x={6} y={14} width={w - 12} height={h - 14} rx={40} fill="#000" opacity={0.35} />
-        {/* gold frame */}
-        <Rect x={0} y={0} width={w} height={h - 6} rx={42} fill="url(#tsFrame)" />
-        {/* wood */}
-        <Rect x={10} y={10} width={w - 20} height={h - 26} rx={34} fill="url(#tsWood)" />
-        {/* grain */}
-        {[0.3, 0.52, 0.74].map((k) => (
-          <Path
-            key={k}
-            d={`M 40 ${h * k} C ${w * 0.3} ${h * k - 6}, ${w * 0.6} ${h * k + 6}, ${w - 40} ${h * k - 2}`}
-            stroke="#A65A26"
-            strokeOpacity={0.25}
-            strokeWidth={2}
-            fill="none"
-          />
-        ))}
-        <Rect x={10} y={10} width={w - 20} height={(h - 26) * 0.5} rx={34} fill="url(#tsShine)" />
-        {/* rivets */}
-        {[
-          [30, 30],
-          [w - 30, 30],
-          [30, h - 36],
-          [w - 30, h - 36],
-        ].map(([rx, ry], i) => (
-          <G key={i}>
-            <Circle cx={rx} cy={ry} r={7} fill="url(#tsFrame)" />
-            <Circle cx={rx - 2} cy={ry - 2} r={2.2} fill="#FFFBE0" />
-          </G>
-        ))}
-        {/* title: extrusion, outline, gold face */}
-        {[9, 6, 3].map((d) => (
-          <SvgText
-            key={d}
-            x={cx}
-            y={112 + d}
-            fontSize={fs}
-            fontFamily={GAME_FONT}
-            textAnchor="middle"
-            fill="#3A1500"
-            stroke="#3A1500"
-            strokeWidth={9}
-            strokeLinejoin="round">
-            {text}
-          </SvgText>
-        ))}
-        <SvgText
-          x={cx}
-          y={112}
-          fontSize={fs}
-          fontFamily={GAME_FONT}
-          textAnchor="middle"
-          fill="url(#tsGold)"
-          stroke="#5A2600"
-          strokeWidth={5}
-          strokeLinejoin="round">
-          {text}
-        </SvgText>
-        <SvgText
-          x={cx}
-          y={112}
-          fontSize={fs}
-          fontFamily={GAME_FONT}
-          textAnchor="middle"
-          fill="url(#tsGold)">
-          {text}
-        </SvgText>
-        {/* subtitle */}
-        <SvgText
-          x={cx}
-          y={160 + 2}
-          fontSize={sfs}
-          fontFamily={GAME_FONT_BOLD}
-          textAnchor="middle"
-          fill="#2A0E00"
-          opacity={0.6}>
-          {subtitle}
-        </SvgText>
-        <SvgText
-          x={cx}
-          y={160}
-          fontSize={sfs}
-          fontFamily={GAME_FONT_BOLD}
-          textAnchor="middle"
-          fill="#FFEFD0">
-          {subtitle}
-        </SvgText>
+        {/* ribbon: shadow, gold frame, wood */}
+        <Path d={ribbon} fill="#000" opacity={0.35} translateY={10} />
+        <Path
+          d={ribbon}
+          fill="url(#tsWood)"
+          stroke="url(#tsFrame)"
+          strokeWidth={10}
+          strokeLinejoin="round"
+        />
+        <Path
+          d={ribbon}
+          fill="none"
+          stroke="#3A1500"
+          strokeOpacity={0.45}
+          strokeWidth={2}
+          strokeLinejoin="round"
+          scale={0.985}
+          origin={`${cx}, ${py(100)}`}
+        />
+        {/* title: extrusion, outline, gold face — along the arc */}
+        {[9, 6, 3].map((d) =>
+          titleLayer(
+            {
+              fill: '#3A1500',
+              stroke: '#3A1500',
+              strokeWidth: 9,
+              strokeLinejoin: 'round',
+              translateY: d,
+            },
+            `x${d}`
+          )
+        )}
+        {titleLayer(
+          { fill: 'url(#tsGold)', stroke: '#5A2600', strokeWidth: 5, strokeLinejoin: 'round' },
+          'o'
+        )}
+        {titleLayer({ fill: 'url(#tsGold)' }, 'f')}
+        {/* subtitle on the artwork's board */}
+        {[line1, line2].map((ln, k) => {
+          if (!ln) return null;
+          // both lines end above the pointer tip (ref y 226)
+          const y = py(183 + k * 31);
+          return (
+            <G key={k}>
+              <SvgText
+                x={cx}
+                y={y}
+                fontSize={sfs}
+                fontFamily={GAME_FONT_BOLD}
+                textAnchor="middle"
+                fill="none"
+                stroke="#2A0E00"
+                strokeWidth={4}
+                strokeLinejoin="round"
+                strokeOpacity={0.6}>
+                {ln}
+              </SvgText>
+              <SvgText
+                x={cx}
+                y={y}
+                fontSize={sfs}
+                fontFamily={GAME_FONT_BOLD}
+                textAnchor="middle"
+                fill="#FFF6E6">
+                {ln}
+              </SvgText>
+            </G>
+          );
+        })}
       </Svg>
     </View>
   );

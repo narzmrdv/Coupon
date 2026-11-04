@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { ChevronLeft } from 'lucide-react-native';
+import { ChevronLeft, Gift } from 'lucide-react-native';
 import { CoinStack } from '@/shared/ui/three-d';
 import { PulsePressable } from '@/shared/ui/PressPulse';
 import { GAME_FONT, GAME_FONT_BOLD } from '@/shared/ui/fonts';
@@ -11,6 +11,8 @@ import type { SpinResult, WheelApi, WheelState } from '../api/wheelApi';
 import { PrizeWheel, VIEW_W, type PrizeWheelHandle } from './PrizeWheel';
 import { WheelResultModal } from './WheelResultModal';
 import { WinnersTicker } from './WinnersTicker';
+import { MyPrizesSheet } from './MyPrizesSheet';
+import { cachePrize } from '../model/myPrizesCache';
 
 type Props = {
   api: WheelApi;
@@ -47,6 +49,7 @@ export function PrizeWheelView({
   const [result, setResult] = useState<SpinResult | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [spins, setSpins] = useState(0);
+  const [prizesOpen, setPrizesOpen] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -75,6 +78,7 @@ export function PrizeWheelView({
       await wheel.current?.spinTo(r.sectorId);
       setState((s) => (s ? { ...s, balance: r.balance, freeSpins: r.freeSpins } : s));
       setResult(r);
+      void cachePrize(r);
       setSpins((n) => n + 1);
       onBalanceChange?.();
     } catch {
@@ -140,7 +144,15 @@ export function PrizeWheelView({
             <Text style={styles.balanceValue}>{balanceText} TWA</Text>
           </View>
         </View>
-        <View style={styles.spacer} />
+        <PulsePressable
+          onPress={() => setPrizesOpen(true)}
+          style={styles.glassBtn}
+          ringRadius={22}
+          hitSlop={10}
+          accessibilityRole="button"
+          accessibilityLabel={t.myPrizes}>
+          <Gift size={22} color="#FFD84A" strokeWidth={2.6} />
+        </PulsePressable>
       </View>
 
       <View style={[styles.below, { top: below + 10 }]} pointerEvents="box-none">
@@ -149,6 +161,14 @@ export function PrizeWheelView({
           <Text style={styles.note}>{unavailable ? t.unavailable : (error ?? t.notEnough)}</Text>
         )}
       </View>
+
+      <MyPrizesSheet
+        visible={prizesOpen}
+        api={api}
+        lang={lang}
+        onClose={() => setPrizesOpen(false)}
+        onWriteChat={onWriteChat}
+      />
 
       <WheelResultModal
         result={result}
@@ -177,7 +197,6 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingHorizontal: 16,
   },
-  spacer: { width: 44, height: 44 },
   glassBtn: {
     width: 44,
     height: 44,

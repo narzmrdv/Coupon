@@ -1,27 +1,15 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Animated, Easing, Image, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Animated, Easing, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
 import { Copy, Check, MessageCircle } from 'lucide-react-native';
 import { GoldPill } from '@/shared/ui/three-d';
 import { PulsePressable } from '@/shared/ui/PressPulse';
 import { GAME_FONT, GAME_FONT_BOLD } from '@/shared/ui/fonts';
-import { SECTORS, type Lang, type SectorId } from '../model/sectors';
+import { SECTORS, type Lang } from '../model/sectors';
 import { WHEEL_COPY } from '../model/copy';
 import type { SpinResult } from '../api/wheelApi';
 import { CoinBurst } from './CoinBurst';
-
-/** Prize art cut from the wheel itself (scripts/wheel-art/build.py). */
-const TILES: Record<SectorId, number> = {
-  hotel7: require('../../../../assets/wheel/prize_hotel7.jpg'),
-  twa1: require('../../../../assets/wheel/prize_twa1.jpg'),
-  twa001: require('../../../../assets/wheel/prize_twa001.jpg'),
-  twa5: require('../../../../assets/wheel/prize_twa5.jpg'),
-  tour3: require('../../../../assets/wheel/prize_tour3.jpg'),
-  excursion: require('../../../../assets/wheel/prize_excursion.jpg'),
-  gift: require('../../../../assets/wheel/prize_gift.jpg'),
-  free_spin: require('../../../../assets/wheel/prize_free_spin.jpg'),
-  empty: require('../../../../assets/wheel/prize_empty.jpg'),
-};
+import { PrizeTile } from './PrizeTile';
 
 const EASE_OUT = Easing.bezier(0.23, 1, 0.32, 1);
 
@@ -141,7 +129,7 @@ export function WheelResultModal({
                   opacity: tile,
                 },
               ]}>
-              <Image source={TILES[sector.id]} style={styles.tile} />
+              <PrizeTile id={sector.id} size={132} radius={21} />
             </Animated.View>
 
             {headline && (
@@ -299,7 +287,6 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 6 },
     elevation: 8,
   },
-  tile: { width: 132, height: 132, borderRadius: 21 },
   headline: {
     marginTop: 16,
     fontFamily: GAME_FONT,

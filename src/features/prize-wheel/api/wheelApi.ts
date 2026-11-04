@@ -8,6 +8,7 @@ import type { SectorId, PrizeKind } from '../model/sectors';
  *   GET  /wheel/state    → WheelState
  *   POST /wheel/spin     → SpinResult   body: { useFreeSpin: boolean }
  *   GET  /wheel/winners  → Winner[]     latest real wins, names already masked
+ *   GET  /wheel/prizes   → MyPrize[]    the player's own wins, newest first
  *
  * The server draws the prize, charges 0.01 TWA (or burns a free spin),
  * credits TWA / free spins, issues promo codes — all in one transaction.
@@ -17,6 +18,7 @@ export const WHEEL_ENDPOINTS = {
   STATE: '/wheel/state',
   SPIN: '/wheel/spin',
   WINNERS: '/wheel/winners',
+  PRIZES: '/wheel/prizes',
 } as const;
 
 export type WheelState = {
@@ -49,10 +51,25 @@ export type Winner = {
   at: string;
 };
 
+/** One of the player's own wins ("Мои призы"). Empty spins are never listed. */
+export type MyPrize = {
+  spinId: string;
+  sectorId: SectorId;
+  kind: PrizeKind;
+  amount?: number;
+  /** Promo code, for kind === 'promo'. */
+  code?: string;
+  /** The manager has already honoured this promo code. */
+  redeemed?: boolean;
+  /** ISO time of the win. */
+  at: string;
+};
+
 export type WheelApi = {
   getState(): Promise<WheelState>;
   spin(useFreeSpin: boolean): Promise<SpinResult>;
   getWinners(): Promise<Winner[]>;
+  getMyPrizes(): Promise<MyPrize[]>;
 };
 
 export const wheelApi: WheelApi = {
@@ -77,5 +94,11 @@ export const wheelApi: WheelApi = {
   async getWinners() {
     const d = await apiClient.get<Winner[]>(WHEEL_ENDPOINTS.WINNERS);
     return Array.isArray(d) ? d.slice(0, 30) : [];
+  },
+  async getMyPrizes() {
+    const d = await apiClient.get<MyPrize[]>(WHEEL_ENDPOINTS.PRIZES);
+    return Array.isArray(d)
+      ? d.map((p) => ({ ...p, amount: p.amount != null ? Number(p.amount) : undefined }))
+      : [];
   },
 };
