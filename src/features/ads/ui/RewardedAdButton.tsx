@@ -335,7 +335,7 @@ export const RewardedAdButton: React.FC<RewardedAdButtonProps> = ({
     return (
       <AdCapsule
         state="ready"
-        label={t.main.home.watchNow}
+        label={t.main.home.adWatchTitle}
         reward={t.main.home.adSpinReward.replace(
           '{reward}',
           formatRewardPerViewLabel(language === 'en' ? 'en-US' : 'ru-RU')

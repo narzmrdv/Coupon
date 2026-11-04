@@ -7,7 +7,7 @@ import { wp, hp, fontSize } from '@/shared/lib/responsive';
 type Props =
   | {
       state: 'ready';
-      /** "Смотреть сейчас". */
+      /** "Просмотр рекламы". */
       label: string;
       /** "+0,01 TWA = 1 прокрутка". */
       reward: string;
@@ -21,7 +21,7 @@ type Props =
  * Ad button for the wheel card, David's request: the same white capsule as
  * "Играть сейчас" so people see where to watch an ad, sitting where the card's
  * subtitle used to be. Three states share one size, so the card doesn't jump:
- * ready (play icon, "Смотреть сейчас", reward), cooldown (clock, "До рекламы",
+ * ready (play icon, "Просмотр рекламы", "+0,01 TWA = 1 прокрутка"), cooldown (clock, "До рекламы",
  * time), and loading while the ad is shown.
  */
 export function AdCapsule(props: Props) {
