@@ -6,8 +6,11 @@ Builds the prize-wheel art from David's reference (source/wheel-ref.webp).
 
 The screen is the reference itself, split into layers so the disc can spin:
 
-  wheel_bg.jpg       background scene, extended to phone height (title covered
-                     by a sign drawn in the app, in every language)
+  wheel_bg.jpg       background scene, extended to phone height, title erased
+  title_<lang>.png   the title sign (letters + board + subtitle) cut from David's
+                     artwork in each language: source/wheel-ref.webp (ru),
+                     wheel-ref-uk.webp, wheel-ref-en.webp — same scene, only the
+                     lettering differs; laid over the erased title in the app
   wheel_disc.jpg     the spinning disc, un-squashed to a circle, labels erased
                      (drawn in the app); 'empty' wedge recoloured white + red cross
   prize_<id>.jpg     prize tiles for the result card
@@ -111,41 +114,33 @@ m[(roi[..., 2] > 170) & (roi[..., 1] < 130)] = 255
 mask_t[y0:y1, x0:x1] |= dil(m, 5, 2)
 ref_intl_bg = inpaint(ref, mask_t, 15)
 
-# Above the app's title ribbon the erased letters stay visible, and an inpaint
-# there smears orange into the sky. Rebuild that strip by mirroring the scene
-# just above the letters, column by column (sky and palm leaves keep their
-# texture). Ribbon top = the arc in PrizeWheel.tsx: centre (642, 2598), r 2542.
-ARC_X, ARC_C, R_TOP_APP = 642, 2598, 2542
 
 
-def ribbon_top(x):
-    dx = min(abs(x - ARC_X), R_TOP_APP - 1)
-    return ARC_C - np.sqrt(R_TOP_APP ** 2 - dx ** 2)
+# ── 2b. the title sign per language, cut from each artwork ─────────────────
+# A hand-drawn outline round the letters, the board and the subtitle (crown and
+# stars inside), with a soft edge: outside the letters the three artworks show
+# the same scene, so the edge melts into the background.
+TITLE_POLY = np.array([
+    (214, 150), (222, 70), (268, 26), (560, 20), (606, 0), (694, 0), (742, 20),
+    (1018, 36), (1062, 68), (1068, 150), (1012, 192), (994, 234), (700, 250),
+    (640, 254), (580, 250), (308, 234), (290, 192),
+], np.int32)
+TITLE_LANGS = {'ru': 'wheel-ref.webp', 'uk': 'wheel-ref-uk.webp', 'en': 'wheel-ref-en.webp'}
+tx0, ty0 = TITLE_POLY.min(axis=0) - 12
+tx1, ty1 = TITLE_POLY.max(axis=0) + 12
+tx0, ty0 = max(0, int(tx0)), max(0, int(ty0))
+TITLE_LAYER = (tx0, ty0, int(tx1), int(ty1))
+_tm = np.zeros((H0, W0), np.uint8)
+cv2.fillPoly(_tm, [TITLE_POLY], 255)
+_tm = cv2.GaussianBlur(_tm, (0, 0), 5)[ty0:ty1, tx0:tx1]
+for lang, fname in TITLE_LANGS.items():
+    src = cv2.imread(os.path.join(HERE, 'source', fname))
+    if src.shape[:2] != (H0, W0):
+        src = cv2.resize(src, (W0, H0), interpolation=cv2.INTER_AREA)
+    layer = cv2.cvtColor(src[ty0:ty1, tx0:tx1], cv2.COLOR_BGR2BGRA)
+    layer[..., 3] = _tm
+    cv2.imwrite(os.path.join(OUT, f'title_{lang}.png'), layer, [cv2.IMWRITE_PNG_COMPRESSION, 9])
 
-
-def mirror_above_ribbon(img, mask):
-    out = img.copy()
-    for x in range(TITLE_BOX[0], TITLE_BOX[2]):
-        ys = np.where(mask[:, x] > 0)[0]
-        if not len(ys):
-            continue
-        top = ys[0]                                  # first erased row
-        limit = int(ribbon_top(x)) + 8               # a little under the ribbon edge
-        for y in range(top, min(limit, H0)):
-            if mask[y, x]:
-                out[y, x] = img[max(0, 2 * top - y - 1), x]
-    # blend the seam a touch so the mirror line doesn't show
-    soft = cv2.GaussianBlur(out, (0, 0), 1.0)
-    band = np.zeros(mask.shape, bool)
-    for x in range(TITLE_BOX[0], TITLE_BOX[2]):
-        ys = np.where(mask[:, x] > 0)[0]
-        if len(ys):
-            band[ys[0]:min(int(ribbon_top(x)) + 8, H0), x] = True
-    out[band] = soft[band]
-    return out
-
-
-ref_intl_bg = mirror_above_ribbon(ref_intl_bg, mask_t)
 
 # ── 3. erase the button label (all languages) ─────────────────────────────
 mask_b = np.zeros((H0, W0), np.uint8)
@@ -430,7 +425,7 @@ art = {
     'center': [CX, CY], 'rx': RX, 'ry': RY, 'discR': RC, 'hubR': HUB_R,
     'bg': {'x0': BG_X0, 'w': BG_W, 'topExt': TOP_EXT, 'botExt': BOT_EXT, 'h': TOP_EXT + H0 + BOT_EXT},
     'hubBox': hb, 'pointerBox': pb, 'buttonBox': bb,
-    'titleBox': TITLE_BOX, 'subBox': SUB_BOX,
+    'titleBox': TITLE_BOX, 'subBox': SUB_BOX, 'titleLayer': TITLE_LAYER,
     'sectors': sectors, 'labels': labels, 'bulbs': bulbs,
 }
 with open(GEN, 'w') as f:

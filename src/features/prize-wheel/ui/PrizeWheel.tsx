@@ -8,20 +8,10 @@ import {
   StyleSheet,
   View,
 } from 'react-native';
-import Svg, {
-  Circle,
-  Defs,
-  G,
-  LinearGradient,
-  Path,
-  RadialGradient,
-  Stop,
-  Text as SvgText,
-  TextPath,
-} from 'react-native-svg';
+import Svg, { Circle, Defs, G, RadialGradient, Stop, Text as SvgText } from 'react-native-svg';
 import { CoinStack } from '@/shared/ui/three-d';
 import { usePressPulse } from '@/shared/ui/PressPulse';
-import { GAME_FONT, GAME_FONT_BOLD } from '@/shared/ui/fonts';
+import { GAME_FONT } from '@/shared/ui/fonts';
 import { ART } from '../model/art.generated';
 import { SECTORS, type Lang, type SectorId } from '../model/sectors';
 
@@ -30,13 +20,13 @@ import { SECTORS, type Lang, type SectorId } from '../model/sectors';
  * (scripts/wheel-art/build.py):
  *
  *   background scene (rim, palms, pool — static)
- *   title sign (drawn here along an arc, same in every language)
+ *   title sign (David's lettering, one layer per language)
  *   disc (spins; un-squashed to a circle, squashed back on screen) + labels
  *   lamps on the rim (a running light)   hub   pointer (ticks)   spin button
  *
  * Every layer is placed in reference pixels × one scale factor, so they line
- * up exactly with the artwork on any screen width. All lettering is drawn in
- * code with one font, so switching language never changes the look.
+ * up exactly with the artwork on any screen width. Wedge and button labels are
+ * drawn in code with one font; the title is David's own lettering per language.
  */
 
 const BG = require('../../../../assets/wheel/wheel_bg.jpg');
@@ -44,6 +34,11 @@ const DISC = require('../../../../assets/wheel/wheel_disc.jpg');
 const HUB = require('../../../../assets/wheel/wheel_hub.png');
 const POINTER = require('../../../../assets/wheel/wheel_pointer.png');
 const BUTTON = require('../../../../assets/wheel/wheel_button.png');
+const TITLES: Record<Lang, number> = {
+  ru: require('../../../../assets/wheel/title_ru.png'),
+  uk: require('../../../../assets/wheel/title_uk.png'),
+  en: require('../../../../assets/wheel/title_en.png'),
+};
 
 const [CX, CY] = ART.center;
 const SQUASH = ART.ry / ART.rx;
@@ -182,7 +177,13 @@ export const PrizeWheel = forwardRef<PrizeWheelHandle, Props>(function PrizeWhee
         resizeMode="stretch"
       />
 
-      <TitleSign s={s} X={X} Y={Y} title={title} subtitle={subtitle} />
+      {/* title sign: David's own lettering for this language (build.py cuts it) */}
+      <Image
+        source={TITLES[lang]}
+        style={[styles.abs, box(ART.titleLayer)]}
+        accessibilityRole="header"
+        accessibilityLabel={`${title}. ${subtitle}`}
+      />
 
       {/* disc */}
       <View
@@ -446,179 +447,6 @@ function DiscLabels({ size, lang }: { size: number; lang: Lang }) {
         );
       })}
     </Svg>
-  );
-}
-
-/**
- * Title sign, drawn in code so every language looks the same. It follows the
- * artwork: the title runs along an arc on a curved wooden ribbon that sits
- * exactly where the painted title was (build.py erases that lettering), and
- * the subtitle sits in two lines on the artwork's own wooden board below it.
- * All numbers are reference pixels; the arcs share one centre (642, ARC_C).
- */
-const SIGN = { x0: 196, y0: 18, x1: 1088, y1: 236 };
-const ARC_X = 642;
-const ARC_C = 2598; // centre of the arcs, far below the sign
-// Ribbon top sits under the artwork's crown (crown ends ~y 50), so the crown
-// stays whole; the ribbon ends stay inside the screen (view is 173…1073).
-const R_TOP = ARC_C - 56; // ribbon top: y 56 in the middle
-const R_BOT = ARC_C - 156; // ribbon bottom: y 156 in the middle
-const R_BASE = ARC_C - 133; // title baseline
-const R_SUB = [ARC_C - 185, ARC_C - 213]; // subtitle baselines, above the pointer tip (y 226)
-const RIB_DX = 404; // half-width of the ribbon
-const TITLE_W = 640; // the title never runs wider than this, so it keeps a margin to the frame
-
-/** y of the arc of radius r at horizontal distance dx from the middle. */
-const arcY = (r: number, dx: number) => ARC_C - Math.sqrt(r * r - dx * dx);
-
-/** Split the subtitle into two balanced lines at a space. */
-function twoLines(text: string): [string, string] {
-  const mid = text.length / 2;
-  let best = -1;
-  for (let i = 0; i < text.length; i++) {
-    if (text[i] === ' ' && (best < 0 || Math.abs(i - mid) < Math.abs(best - mid))) best = i;
-  }
-  return best < 0 ? [text, ''] : [text.slice(0, best), text.slice(best + 1)];
-}
-
-function TitleSign({
-  s,
-  X,
-  Y,
-  title,
-  subtitle,
-}: {
-  s: number;
-  X: (x: number) => number;
-  Y: (y: number) => number;
-  title: string;
-  subtitle: string;
-}) {
-  const { x0, y0, x1, y1 } = SIGN;
-  const w = x1 - x0;
-  const h = y1 - y0;
-  // everything below is in reference px, shifted into the sign's own box
-  const px = (x: number) => x - x0;
-  const py = (y: number) => y - y0;
-  const L = ARC_X - RIB_DX;
-  const R = ARC_X + RIB_DX;
-  const yTopEnd = arcY(R_TOP, RIB_DX);
-  const yBotEnd = arcY(R_BOT, RIB_DX);
-  const ribbon =
-    `M ${px(L)} ${py(yTopEnd)} ` +
-    `A ${R_TOP} ${R_TOP} 0 0 1 ${px(R)} ${py(yTopEnd)} ` +
-    `L ${px(R)} ${py(yBotEnd)} ` +
-    `A ${R_BOT} ${R_BOT} 0 0 0 ${px(L)} ${py(yBotEnd)} Z`;
-  const arc = (r: number) => {
-    const dx = 450;
-    const y = py(arcY(r, dx));
-    return `M ${px(ARC_X - dx)} ${y} A ${r} ${r} 0 0 1 ${px(ARC_X + dx)} ${y}`;
-  };
-
-  const text = title.toUpperCase();
-  // Rubik Black capitals run ~0.72 em wide
-  const fs = Math.min(80, TITLE_W / (text.length * 0.72));
-  const [line1, line2] = twoLines(subtitle);
-  const sfs = Math.min(26, 470 / (Math.max(line1.length, line2.length, 1) * 0.56));
-  const cx = px(ARC_X);
-  const titleLayer = (props: object, key: string) => (
-    <SvgText key={key} fontSize={fs} fontFamily={GAME_FONT} {...props}>
-      <TextPath href="#tsBase" startOffset="50%" textAnchor="middle">
-        {text}
-      </TextPath>
-    </SvgText>
-  );
-
-  return (
-    <View
-      style={{ position: 'absolute', left: X(x0), top: Y(y0), width: w * s, height: h * s }}
-      pointerEvents="none">
-      <Svg width={w * s} height={h * s} viewBox={`0 0 ${w} ${h}`}>
-        <Defs>
-          <LinearGradient id="tsFrame" x1="0" y1="0" x2="0" y2="1">
-            <Stop offset="0" stopColor="#FFF1A8" />
-            <Stop offset="0.45" stopColor="#F2B526" />
-            <Stop offset="1" stopColor="#A86A06" />
-          </LinearGradient>
-          <LinearGradient id="tsWood" x1="0" y1="0" x2="0" y2="1">
-            <Stop offset="0" stopColor="#8A4518" />
-            <Stop offset="0.55" stopColor="#6B3010" />
-            <Stop offset="1" stopColor="#4A1E07" />
-          </LinearGradient>
-          <LinearGradient id="tsGold" x1="0" y1="0" x2="0" y2="1">
-            <Stop offset="0" stopColor="#FFF7B8" />
-            <Stop offset="0.45" stopColor="#FFCB2E" />
-            <Stop offset="1" stopColor="#F08C00" />
-          </LinearGradient>
-          <Path id="tsBase" d={arc(R_BASE)} />
-          <Path id="tsSub0" d={arc(R_SUB[0])} />
-          <Path id="tsSub1" d={arc(R_SUB[1])} />
-        </Defs>
-        {/* ribbon: shadow, gold frame, wood */}
-        <Path d={ribbon} fill="#000" opacity={0.35} translateY={10} />
-        <Path
-          d={ribbon}
-          fill="url(#tsWood)"
-          stroke="url(#tsFrame)"
-          strokeWidth={10}
-          strokeLinejoin="round"
-        />
-        <Path
-          d={ribbon}
-          fill="none"
-          stroke="#3A1500"
-          strokeOpacity={0.45}
-          strokeWidth={2}
-          strokeLinejoin="round"
-          scale={0.985}
-          origin={`${cx}, ${py(100)}`}
-        />
-        {/* title: extrusion, outline, gold face — along the arc */}
-        {[9, 6, 3].map((d) =>
-          titleLayer(
-            {
-              fill: '#3A1500',
-              stroke: '#3A1500',
-              strokeWidth: 9,
-              strokeLinejoin: 'round',
-              translateY: d,
-            },
-            `x${d}`
-          )
-        )}
-        {titleLayer(
-          { fill: 'url(#tsGold)', stroke: '#5A2600', strokeWidth: 5, strokeLinejoin: 'round' },
-          'o'
-        )}
-        {titleLayer({ fill: 'url(#tsGold)' }, 'f')}
-        {/* subtitle on the artwork's board, on the same arcs */}
-        {[line1, line2].map((ln, k) => {
-          if (!ln) return null;
-          const along = (props: object, key: string) => (
-            <SvgText key={key} fontSize={sfs} fontFamily={GAME_FONT_BOLD} {...props}>
-              <TextPath href={`#tsSub${k}`} startOffset="50%" textAnchor="middle">
-                {ln}
-              </TextPath>
-            </SvgText>
-          );
-          return (
-            <G key={k}>
-              {along(
-                {
-                  fill: 'none',
-                  stroke: '#2A0E00',
-                  strokeWidth: 4,
-                  strokeLinejoin: 'round',
-                  strokeOpacity: 0.6,
-                },
-                'o'
-              )}
-              {along({ fill: '#FFF6E6' }, 'f')}
-            </G>
-          );
-        })}
-      </Svg>
-    </View>
   );
 }
 
