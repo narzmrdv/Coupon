@@ -304,49 +304,72 @@ export function ArrowBall({ size = 30 }: { size?: number }) {
 /* ───────────────────────────── Megaphone ───────────────────────────────── */
 
 /**
- * Glossy red megaphone for the "your ad here" tile: horn with a white rim,
- * dark back cap, handle, yellow sparks at the mouth. 44×40 box, pointing
- * up-right; `sparks` lets the caller blink them.
+ * Glossy 3D bullhorn for the "your ad in the app" tile: red cone shaded as a
+ * cylinder with a specular stripe, white rim round a deep bell, navy handle
+ * and back cap, yellow sound waves. 52×44 box, pointing up-right.
  */
-export function Megaphone3D({ size = 40, sparks = true }: { size?: number; sparks?: boolean }) {
+export function Megaphone3D({ size = 40, waves = true }: { size?: number; waves?: boolean }) {
   return (
-    <Svg width={size} height={(size * 40) / 44} viewBox="0 0 44 40">
+    <Svg width={size} height={(size * 44) / 52} viewBox="0 0 52 44">
       <Defs>
-        <LinearGradient id="mgHorn" x1="0" y1="0" x2="0" y2="1">
-          <Stop offset="0" stopColor="#FF6B8E" />
-          <Stop offset="0.55" stopColor="#F0164F" />
-          <Stop offset="1" stopColor="#B00838" />
+        <LinearGradient id="mgBody" x1="0" y1="0" x2="0" y2="1">
+          <Stop offset="0" stopColor="#FF8AA0" />
+          <Stop offset="0.35" stopColor="#FF2D55" />
+          <Stop offset="0.75" stopColor="#D1083A" />
+          <Stop offset="1" stopColor="#8E0425" />
+        </LinearGradient>
+        <LinearGradient id="mgNavy" x1="0" y1="0" x2="0" y2="1">
+          <Stop offset="0" stopColor="#4B6CD8" />
+          <Stop offset="0.5" stopColor="#1E3A8A" />
+          <Stop offset="1" stopColor="#0F1F52" />
         </LinearGradient>
         <LinearGradient id="mgRim" x1="0" y1="0" x2="1" y2="1">
           <Stop offset="0" stopColor="#FFFFFF" />
-          <Stop offset="1" stopColor="#D6DEEA" />
+          <Stop offset="0.6" stopColor="#E9EEF6" />
+          <Stop offset="1" stopColor="#B9C4D6" />
         </LinearGradient>
-        <RadialGradient id="mgMouth" cx="0.4" cy="0.4" r="0.7">
-          <Stop offset="0" stopColor="#7A0626" />
-          <Stop offset="1" stopColor="#3A0212" />
+        <RadialGradient id="mgBell" cx="0.62" cy="0.45" r="0.65">
+          <Stop offset="0" stopColor="#2A0010" />
+          <Stop offset="0.6" stopColor="#5C0420" />
+          <Stop offset="1" stopColor="#A10A33" />
         </RadialGradient>
       </Defs>
-      {sparks && (
-        <Path
-          d="M37 6 l3 -4 M40.5 12 l3.5 -1.5 M34 3 l0.5 -3"
-          stroke="#FFD43B"
-          strokeWidth={2.2}
-          strokeLinecap="round"
-        />
-      )}
-      <G transform="rotate(-18 22 22)">
+      {/* soft shadow */}
+      <Ellipse cx={25} cy={41.5} rx={15} ry={2} fill="#0B3B8C" opacity={0.18} />
+      <G transform="rotate(-16 26 22)">
         {/* handle */}
-        <Rect x={15} y={27} width={6} height={10} rx={2.5} fill="#1E3A8A" />
-        {/* back cap */}
-        <Rect x={4} y={17} width={7} height={11} rx={3} fill="#1E3A8A" />
-        <Rect x={5.5} y={18.5} width={2} height={8} rx={1} fill="#FFFFFF" opacity={0.25} />
-        {/* horn */}
-        <Path d="M10 18 L32 8 L32 37 L10 27 Z" fill="url(#mgHorn)" />
-        <Path d="M10 18 L32 8 L32 13 L10 20.5 Z" fill="#FFFFFF" opacity={0.3} />
-        {/* mouth: rim and opening */}
-        <Ellipse cx={32} cy={22.5} rx={5} ry={14.5} fill="url(#mgRim)" />
-        <Ellipse cx={32.6} cy={22.5} rx={3} ry={11.5} fill="url(#mgMouth)" />
+        <Path
+          d="M17 26.5 L23.5 24.5 L25.5 36.5 Q25.8 39 23.4 39.6 L20.6 40.2 Q18.3 40.4 18 38 Z"
+          fill="url(#mgNavy)"
+        />
+        {/* back cap: a short cylinder */}
+        <Rect x={4.5} y={16} width={7} height={12} rx={2} fill="url(#mgNavy)" />
+        <Ellipse cx={4.5} cy={22} rx={2} ry={6} fill="#2B4AB8" />
+        {/* cone */}
+        <Path d="M11 16.2 L35 6.5 L35 37.5 L11 27.8 Z" fill="url(#mgBody)" />
+        <Path d="M12 17.6 L34 9 L34 12.4 L12 19.6 Z" fill="#FFFFFF" opacity={0.5} />
+        <Path d="M12 26.3 L34 34.4 L34 36 L12 27.4 Z" fill="#5A0018" opacity={0.35} />
+        {/* bell: white rim, deep opening, a glint inside */}
+        <Ellipse cx={35} cy={22} rx={5.6} ry={16} fill="url(#mgRim)" />
+        <Ellipse cx={35.9} cy={22} rx={3.8} ry={13.2} fill="url(#mgBell)" />
+        <Ellipse
+          cx={36.4}
+          cy={21}
+          rx={2.6}
+          ry={10.5}
+          fill="none"
+          stroke="#FFFFFF"
+          strokeOpacity={0.28}
+          strokeWidth={0.8}
+        />
+        <Ellipse cx={33.6} cy={10.5} rx={1.2} ry={2.6} fill="#FFFFFF" opacity={0.9} />
       </G>
+      {waves && (
+        <G stroke="#FFD43B" strokeWidth={2.4} strokeLinecap="round" fill="none">
+          <Path d="M41.5 9.5 Q46 15.5 43.5 23" />
+          <Path d="M45.5 5 Q52 14 48.5 25" opacity={0.75} />
+        </G>
+      )}
     </Svg>
   );
 }

@@ -6,11 +6,9 @@ import { Megaphone3D } from '@/shared/ui/three-d';
 import { wp, hp, fontSize } from '@/shared/lib/responsive';
 
 type Props = {
-  /** "Реклама" — small yellow tag. */
-  tag: string;
   /** "Ваша реклама". */
   line1: string;
-  /** "здесь!" — on a pink marker. */
+  /** "в приложении!" — on a pink marker. */
   line2: string;
   onPress: () => void;
   accessibilityLabel?: string;
@@ -19,14 +17,14 @@ type Props = {
 const WIGGLE_EVERY_MS = 3600;
 
 /**
- * "Ваша реклама здесь!" — David's slot for advertisers on the balance card,
- * after his sample: a white tab that grows out of the card's left edge (square
- * on the left, rounded on the right), a big glossy 3D megaphone, a yellow
- * "Реклама" tag and the text on a pink marker. The megaphone gives a short
+ * "Ваша реклама в приложении!" — David's slot for advertisers on the balance
+ * card, after his sample: a white tab that grows out of the card's left edge
+ * (square on the left, rounded on the right), a big glossy 3D bullhorn and
+ * the text with its second line on a pink marker. The megaphone gives a short
  * shake every few seconds. A tap opens a chat with a ready message.
  * The parent places it flush with the card edge (negative left margin).
  */
-export function AdvertiseTile({ tag, line1, line2, onPress, accessibilityLabel }: Props) {
+export function AdvertiseTile({ line1, line2, onPress, accessibilityLabel }: Props) {
   const shake = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
@@ -72,14 +70,9 @@ export function AdvertiseTile({ tag, line1, line2, onPress, accessibilityLabel }
         style={StyleSheet.absoluteFill}
       />
       <Animated.View style={[styles.megaphone, { transform: [{ rotate }, { scale }] }]}>
-        <Megaphone3D size={wp(38)} />
+        <Megaphone3D size={wp(40)} />
       </Animated.View>
       <View style={styles.text}>
-        <View style={styles.tag}>
-          <Text style={styles.tagText} numberOfLines={1}>
-            {tag}
-          </Text>
-        </View>
         <Text style={styles.line1} numberOfLines={1}>
           {line1}
         </Text>
@@ -112,21 +105,14 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 3 },
     elevation: 4,
   },
-  megaphone: { width: wp(36), alignItems: 'center' },
-  text: { flex: 1, alignItems: 'flex-start', gap: hp(2) },
-  tag: {
-    paddingHorizontal: wp(6),
-    paddingVertical: hp(1),
-    borderRadius: wp(6),
-    backgroundColor: '#FFD43B',
-  },
-  tagText: { fontSize: fontSize(9.5), fontWeight: '800', color: '#1E293B' },
+  megaphone: { width: wp(38), alignItems: 'center' },
+  text: { flex: 1, alignItems: 'flex-start', gap: hp(4) },
   line1: { fontSize: fontSize(11.5), fontWeight: '900', color: '#0F2A5C' },
   marker: {
-    paddingHorizontal: wp(6),
-    paddingVertical: hp(1),
+    paddingHorizontal: wp(5),
+    paddingVertical: hp(2),
     borderRadius: wp(6),
     backgroundColor: '#E6007E',
   },
-  line2: { fontSize: fontSize(12.5), fontWeight: '900', color: '#FFFFFF' },
+  line2: { fontSize: fontSize(10.5), fontWeight: '900', color: '#FFFFFF' },
 });
