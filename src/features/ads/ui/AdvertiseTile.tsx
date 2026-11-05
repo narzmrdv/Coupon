@@ -31,8 +31,8 @@ const DEPTH = wp(5);
  * "Ваша реклама в приложении!" — David's slot for advertisers on the balance
  * card. A white 3D tab in the same style as "Купить TWA" (face, darker lip
  * below, inner rim, gloss) that grows out of the card's left edge: square on
- * the left, round on the right. Same height as "Купить TWA", optically
- * equal inner margins. It presses from its left edge, so it never lifts
+ * the left, round on the right. Same height as "Купить TWA"; text on the
+ * left, aligned with the card's text above, the bullhorn on the right. It presses from its left edge, so it never lifts
  * off the card edge. A glossy bullhorn gives a short shake every few seconds.
  * The parent places it flush with the card edge (negative left margin).
  */
@@ -129,9 +129,6 @@ export function AdvertiseTile({ line1, line2, onPress, accessibilityLabel }: Pro
           </Svg>
         )}
         <View style={[styles.row, { paddingBottom: DEPTH }]}>
-          <Animated.View style={[styles.megaphone, { transform: [{ rotate }, { scale }] }]}>
-            <Megaphone3D size={wp(34)} />
-          </Animated.View>
           <View style={styles.text}>
             <Text style={styles.line1} numberOfLines={1}>
               {line1}
@@ -142,16 +139,20 @@ export function AdvertiseTile({ line1, line2, onPress, accessibilityLabel }: Pro
               </Text>
             </View>
           </View>
+          <Animated.View style={[styles.megaphone, { transform: [{ rotate }, { scale }] }]}>
+            <Megaphone3D size={wp(30)} />
+          </Animated.View>
         </View>
       </Animated.View>
     </Pressable>
   );
 }
 
-// Optically equal margins: the right end is a half-circle, so the text needs a
-// little more room there than the megaphone needs at the square left edge.
-const PAD_LEFT = wp(8);
-const PAD_RIGHT = wp(13);
+// Text starts on the same line as "Ваш баланс" and the amount above it (the
+// card's own padding, wp(20), since the tab starts at the card edge); the
+// bullhorn sits in the round right end.
+const PAD_LEFT = wp(20);
+const PAD_RIGHT = wp(6);
 
 const styles = StyleSheet.create({
   tab: {
@@ -162,11 +163,11 @@ const styles = StyleSheet.create({
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: wp(3),
+    gap: wp(2),
     paddingLeft: PAD_LEFT,
     paddingRight: PAD_RIGHT,
   },
-  megaphone: { width: wp(34), alignItems: 'center' },
+  megaphone: { width: wp(30), alignItems: 'center' },
   text: { flex: 1, alignItems: 'flex-start', gap: wp(4) },
   line1: { fontSize: fontSize(11), fontWeight: '900', color: '#0F2A5C' },
   marker: {
