@@ -35,16 +35,17 @@ const DEPTH = wp(5);
 const RADIUS = wp(22);
 /** Room under the tab for its drawn shadow. */
 const SHADOW = wp(12);
+/** Tile width the text sizes are drawn for (393pt phone). */
+const FIT_WIDTH = 124;
 
 /**
  * "Ваша реклама в приложении!" — David's slot for advertisers on the balance
  * card. A white 3D tab in the same style as "Купить TWA" (face, darker lip
- * below, inner rim, gloss, a soft shadow in its own shape) that grows out of the card's left
- * edge: square on the left, rounded on the right. Everything is centred:
- * the bullhorn with the "Реклама" tag on top, then "Ваша реклама" and the
- * pink "в приложении!" marker. It presses from its left edge, so it never
- * lifts off the card edge. The bullhorn gives a short shake every few seconds.
- * The parent places it flush with the card edge (negative left margin).
+ * below, inner rim, gloss, a soft shadow in its own shape), rounded on all
+ * four corners (David, 05.11: "чтобы обрезано не было"). Everything is
+ * centred: the bullhorn with the "Реклама" tag on top, then "Ваша реклама"
+ * and the pink "в приложении!" marker. The bullhorn gives a short shake every
+ * few seconds.
  */
 export function AdvertiseTile({ tag, line1, line2, onPress, accessibilityLabel }: Props) {
   const shake = useRef(new Animated.Value(0)).current;
@@ -89,15 +90,20 @@ export function AdvertiseTile({ tag, line1, line2, onPress, accessibilityLabel }
   const scale = shake.interpolate({ inputRange: [-1, 0, 1], outputRange: [1.08, 1, 1.08] });
   const { w, h } = size;
   const faceH = Math.max(0, h - DEPTH);
-  // square on the left (flush with the card edge), rounded on the right
+  // The tile is ~124pt wide on a 393pt phone; on narrower phones the text
+  // shrinks with it so "Ваша реклама" never gets cut.
+  const k = w > 0 ? Math.min(1, w / FIT_WIDTH) : 1;
+  // rounded rectangle, all four corners
   const tab = (y: number, height: number, inset = 0) => {
+    const x0 = inset;
     const x1 = w - inset;
     const top = y + inset;
     const bottom = y + height - inset;
     const r = Math.max(0, Math.min(RADIUS - inset, (bottom - top) / 2));
     return (
-      `M -1 ${top} H ${x1 - r} A ${r} ${r} 0 0 1 ${x1} ${top + r} ` +
-      `V ${bottom - r} A ${r} ${r} 0 0 1 ${x1 - r} ${bottom} H -1 Z`
+      `M ${x0 + r} ${top} H ${x1 - r} A ${r} ${r} 0 0 1 ${x1} ${top + r} ` +
+      `V ${bottom - r} A ${r} ${r} 0 0 1 ${x1 - r} ${bottom} H ${x0 + r} ` +
+      `A ${r} ${r} 0 0 1 ${x0} ${bottom - r} V ${top + r} A ${r} ${r} 0 0 1 ${x0 + r} ${top} Z`
     );
   };
 
@@ -109,9 +115,7 @@ export function AdvertiseTile({ tag, line1, line2, onPress, accessibilityLabel }
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? `${line1} ${line2}`}
       hitSlop={6}>
-      <Animated.View
-        onLayout={onLayout}
-        style={[styles.tab, { transformOrigin: 'left center', transform: [{ scale: press }] }]}>
+      <Animated.View onLayout={onLayout} style={[styles.tab, { transform: [{ scale: press }] }]}>
         {w > 0 && (
           <Svg width={w} height={h + SHADOW} style={styles.art} pointerEvents="none">
             <Defs>
@@ -145,7 +149,7 @@ export function AdvertiseTile({ tag, line1, line2, onPress, accessibilityLabel }
             {/* inner light rim */}
             <Path d={tab(0, faceH, 3)} fill="none" stroke="#FFFFFF" strokeWidth={1.5} />
             {/* gloss over the top half */}
-            <Path d={tab(3, faceH * 0.4)} fill="url(#atGloss)" opacity={0.7} />
+            <Path d={tab(3, faceH * 0.4, 4)} fill="url(#atGloss)" opacity={0.7} />
           </Svg>
         )}
         <View style={[styles.content, { paddingBottom: DEPTH + wp(7) }]}>
@@ -154,16 +158,16 @@ export function AdvertiseTile({ tag, line1, line2, onPress, accessibilityLabel }
               <Megaphone3D size={wp(30)} />
             </Animated.View>
             <View style={styles.tag}>
-              <Text style={styles.tagText} numberOfLines={1}>
+              <Text style={[styles.tagText, { fontSize: fontSize(10.5) * k }]} numberOfLines={1}>
                 {tag}
               </Text>
             </View>
           </View>
-          <Text style={styles.line1} numberOfLines={1}>
+          <Text style={[styles.line1, { fontSize: fontSize(14) * k }]} numberOfLines={1}>
             {line1}
           </Text>
           <View style={styles.marker}>
-            <Text style={styles.line2} numberOfLines={1}>
+            <Text style={[styles.line2, { fontSize: fontSize(12) * k }]} numberOfLines={1}>
               {line2}
             </Text>
           </View>
