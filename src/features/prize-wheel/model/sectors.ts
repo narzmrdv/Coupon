@@ -45,12 +45,14 @@ export type Sector = {
 
 export const WEIGHT_TOTAL = 1_000_000_000;
 export const SPIN_PRICE = 0.01;
+/** Never more empty slots in a row than this (server rule, David 05.11). */
+export const MAX_EMPTY_STREAK = 2;
 
 export const SECTORS: Sector[] = [
   {
     id: 'hotel7',
     kind: 'promo',
-    weight: 10, // 0.000001%
+    weight: 10_000, // 0.001%
     colors: ['#1E63D6', '#0A2E86'],
     ink: '#FFFFFF',
     label: { ru: ['ОТЕЛЬ', 'НА 7 ДНЕЙ'], uk: ['ГОТЕЛЬ', 'НА 7 ДНІВ'], en: ['HOTEL', '7 DAYS'] },
@@ -60,7 +62,7 @@ export const SECTORS: Sector[] = [
     id: 'twa1',
     kind: 'twa',
     amount: 1,
-    weight: 100_000, // 0.01%
+    weight: 2_000_000, // 0.2%
     colors: ['#9B3CF0', '#5A16B8'],
     ink: '#FFFFFF',
     label: { ru: ['1 TWA'], uk: ['1 TWA'], en: ['1 TWA'] },
@@ -70,7 +72,7 @@ export const SECTORS: Sector[] = [
     id: 'twa001',
     kind: 'twa',
     amount: 0.01,
-    weight: 100_000_000, // 10%
+    weight: 200_000_000, // 20%
     colors: ['#FFD84A', '#F5A300'],
     ink: '#1B1300',
     label: { ru: ['0.01 TWA'], uk: ['0.01 TWA'], en: ['0.01 TWA'] },
@@ -80,7 +82,7 @@ export const SECTORS: Sector[] = [
     id: 'twa5',
     kind: 'twa',
     amount: 5,
-    weight: 5_000, // 0.0005%
+    weight: 500_000, // 0.05%
     colors: ['#3CC43F', '#137A1F'],
     ink: '#FFFFFF',
     label: { ru: ['5 TWA'], uk: ['5 TWA'], en: ['5 TWA'] },
@@ -89,7 +91,7 @@ export const SECTORS: Sector[] = [
   {
     id: 'tour3',
     kind: 'promo',
-    weight: 20_000, // 0.002%
+    weight: 1_000_000, // 0.1%
     colors: ['#1AA39B', '#0B5E63'],
     ink: '#FFFFFF',
     label: {
@@ -102,7 +104,7 @@ export const SECTORS: Sector[] = [
   {
     id: 'excursion',
     kind: 'promo',
-    weight: 5_000, // 0.0005%
+    weight: 300_000, // 0.03%
     colors: ['#F2313B', '#A80F1C'],
     ink: '#FFFFFF',
     label: { ru: ['ЭКСКУРСИЯ'], uk: ['ЕКСКУРСІЯ'], en: ['EXCURSION'] },
@@ -111,7 +113,7 @@ export const SECTORS: Sector[] = [
   {
     id: 'gift',
     kind: 'promo',
-    weight: 100_000, // 0.01%
+    weight: 50_000_000, // 5%
     colors: ['#FF3DBB', '#B5128A'],
     ink: '#FFFFFF',
     label: { ru: ['ПОДАРОК-', 'СЮРПРИЗ'], uk: ['ПОДАРУНОК-', 'СЮРПРИЗ'], en: ['SURPRISE', 'GIFT'] },
@@ -120,7 +122,7 @@ export const SECTORS: Sector[] = [
   {
     id: 'free_spin',
     kind: 'free_spin',
-    weight: 20_000_000, // 2%
+    weight: 70_000_000, // 7%
     colors: ['#8A3FF2', '#4B1BAE'],
     ink: '#FFFFFF',
     label: {
@@ -133,7 +135,7 @@ export const SECTORS: Sector[] = [
   {
     id: 'empty',
     kind: 'empty',
-    weight: 879_769_990, // 87.976999%
+    weight: 676_190_000, // 67.619%
     colors: ['#FFFFFF', '#E6E1D8'],
     ink: '#15204A',
     label: { ru: ['ПУСТОЙ', 'СЛОТ'], uk: ['ПОРОЖНІЙ', 'СЛОТ'], en: ['NO', 'PRIZE'] },
