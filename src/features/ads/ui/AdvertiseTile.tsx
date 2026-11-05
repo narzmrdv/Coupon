@@ -1,26 +1,77 @@
-import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
-import { Megaphone } from 'lucide-react-native';
+import React, { useEffect, useRef } from 'react';
+import { AccessibilityInfo, Animated, Easing, StyleSheet, Text, View } from 'react-native';
 import { PulsePressable } from '@/shared/ui/PressPulse';
+import { Megaphone3D } from '@/shared/ui/three-d';
 import { wp, hp, fontSize } from '@/shared/lib/responsive';
 
 type Props = {
-  /** "Реклама" — the small tag on the top edge. */
-  tag: string;
   /** "Ваша реклама". */
   line1: string;
-  /** "в приложении!" — on a pink marker, as in David's sample. */
+  /** "может быть тут!" — on a pink marker. */
   line2: string;
   onPress: () => void;
   accessibilityLabel?: string;
 };
 
+const WIGGLE_EVERY_MS = 3600;
+
 /**
- * "Ваша реклама в приложении!" — David's slot for advertisers on the balance
- * card, left of "Купить TWA" (his sample, 05.11). A tap opens a chat with a
- * ready message, so a business can ask about placing an ad.
+ * "Ваша реклама может быть тут!" — David's slot for advertisers on the
+ * balance card, left of "Купить TWA". A glossy 3D megaphone hangs over the
+ * tile's left edge and gives a short shake every few seconds, the same way
+ * the "-%" tag hangs over "Купить TWA". A tap opens a chat with a ready
+ * message for the advertiser.
  */
-export function AdvertiseTile({ tag, line1, line2, onPress, accessibilityLabel }: Props) {
+export function AdvertiseTile({ line1, line2, onPress, accessibilityLabel }: Props) {
+  const shake = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    let alive = true;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const run = () => {
+      Animated.sequence([
+        Animated.timing(shake, {
+          toValue: 1,
+          duration: 90,
+          easing: Easing.out(Easing.quad),
+          useNativeDriver: true,
+        }),
+        Animated.timing(shake, {
+          toValue: -1,
+          duration: 140,
+          easing: Easing.inOut(Easing.quad),
+          useNativeDriver: true,
+        }),
+        Animated.timing(shake, {
+          toValue: 0.6,
+          duration: 120,
+          easing: Easing.inOut(Easing.quad),
+          useNativeDriver: true,
+        }),
+        Animated.timing(shake, {
+          toValue: 0,
+          duration: 160,
+          easing: Easing.out(Easing.quad),
+          useNativeDriver: true,
+        }),
+      ]).start(() => {
+        if (alive) timer = setTimeout(run, WIGGLE_EVERY_MS);
+      });
+    };
+    AccessibilityInfo.isReduceMotionEnabled()
+      .then((reduce) => {
+        if (alive && !reduce) timer = setTimeout(run, 1200);
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+      if (timer) clearTimeout(timer);
+    };
+  }, [shake]);
+
+  const rotate = shake.interpolate({ inputRange: [-1, 1], outputRange: ['-12deg', '12deg'] });
+  const scale = shake.interpolate({ inputRange: [-1, 0, 1], outputRange: [1.06, 1, 1.06] });
+
   return (
     <PulsePressable
       onPress={onPress}
@@ -28,28 +79,21 @@ export function AdvertiseTile({ tag, line1, line2, onPress, accessibilityLabel }
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? `${line1} ${line2}`}
       style={styles.tile}>
-      <View style={styles.tag}>
-        <Megaphone size={wp(11)} color="#1E293B" strokeWidth={2.6} />
-        <Text style={styles.tagText} numberOfLines={1}>
-          {tag}
+      <View style={styles.text}>
+        <Text style={styles.line1} numberOfLines={1}>
+          {line1}
         </Text>
-      </View>
-      <View style={styles.row}>
-        <View style={styles.text}>
-          <Text style={styles.line1} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
-            {line1}
+        <View style={styles.marker}>
+          <Text style={styles.line2} numberOfLines={1}>
+            {line2}
           </Text>
-          <View style={styles.marker}>
-            <Text
-              style={styles.line2}
-              numberOfLines={1}
-              adjustsFontSizeToFit
-              minimumFontScale={0.8}>
-              {line2}
-            </Text>
-          </View>
         </View>
       </View>
+      <Animated.View
+        pointerEvents="none"
+        style={[styles.megaphone, { transform: [{ rotate }, { scale }] }]}>
+        <Megaphone3D size={wp(42)} />
+      </Animated.View>
     </PulsePressable>
   );
 }
@@ -57,10 +101,10 @@ export function AdvertiseTile({ tag, line1, line2, onPress, accessibilityLabel }
 const styles = StyleSheet.create({
   tile: {
     justifyContent: 'center',
-    minHeight: hp(58),
-    paddingHorizontal: wp(6),
-    paddingTop: hp(11),
-    paddingBottom: hp(7),
+    minHeight: hp(56),
+    paddingLeft: wp(22),
+    paddingRight: wp(4),
+    paddingVertical: hp(7),
     borderRadius: wp(16),
     backgroundColor: '#FFFFFF',
     borderWidth: 1.5,
@@ -71,28 +115,15 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 3 },
     elevation: 4,
   },
-  tag: {
-    position: 'absolute',
-    top: -hp(9),
-    alignSelf: 'center',
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: wp(3),
-    paddingHorizontal: wp(8),
-    paddingVertical: hp(2),
-    borderRadius: wp(8),
-    backgroundColor: '#FFD43B',
-  },
-  tagText: { fontSize: fontSize(10), fontWeight: '800', color: '#1E293B' },
-  row: { alignItems: 'center' },
+  // hangs over the left edge, like the "-%" tag on "Купить TWA"
+  megaphone: { position: 'absolute', left: -wp(17), top: hp(6) },
   text: { alignItems: 'center', gap: hp(3) },
-  line1: { fontSize: fontSize(13), fontWeight: '800', color: '#0F2A5C' },
+  line1: { fontSize: fontSize(11.5), fontWeight: '800', color: '#0F2A5C' },
   marker: {
-    maxWidth: '100%',
     paddingHorizontal: wp(5),
     paddingVertical: hp(1),
     borderRadius: wp(5),
     backgroundColor: '#E6007E',
   },
-  line2: { fontSize: fontSize(11.5), fontWeight: '800', color: '#FFFFFF' },
+  line2: { fontSize: fontSize(10.5), fontWeight: '800', color: '#FFFFFF' },
 });

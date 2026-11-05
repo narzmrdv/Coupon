@@ -300,3 +300,53 @@ export function ArrowBall({ size = 30 }: { size?: number }) {
     </Svg>
   );
 }
+
+/* ───────────────────────────── Megaphone ───────────────────────────────── */
+
+/**
+ * Glossy red megaphone for the "your ad here" tile: horn with a white rim,
+ * dark back cap, handle, yellow sparks at the mouth. 44×40 box, pointing
+ * up-right; `sparks` lets the caller blink them.
+ */
+export function Megaphone3D({ size = 40, sparks = true }: { size?: number; sparks?: boolean }) {
+  return (
+    <Svg width={size} height={(size * 40) / 44} viewBox="0 0 44 40">
+      <Defs>
+        <LinearGradient id="mgHorn" x1="0" y1="0" x2="0" y2="1">
+          <Stop offset="0" stopColor="#FF6B8E" />
+          <Stop offset="0.55" stopColor="#F0164F" />
+          <Stop offset="1" stopColor="#B00838" />
+        </LinearGradient>
+        <LinearGradient id="mgRim" x1="0" y1="0" x2="1" y2="1">
+          <Stop offset="0" stopColor="#FFFFFF" />
+          <Stop offset="1" stopColor="#D6DEEA" />
+        </LinearGradient>
+        <RadialGradient id="mgMouth" cx="0.4" cy="0.4" r="0.7">
+          <Stop offset="0" stopColor="#7A0626" />
+          <Stop offset="1" stopColor="#3A0212" />
+        </RadialGradient>
+      </Defs>
+      {sparks && (
+        <Path
+          d="M37 6 l3 -4 M40.5 12 l3.5 -1.5 M34 3 l0.5 -3"
+          stroke="#FFD43B"
+          strokeWidth={2.2}
+          strokeLinecap="round"
+        />
+      )}
+      <G transform="rotate(-18 22 22)">
+        {/* handle */}
+        <Rect x={15} y={27} width={6} height={10} rx={2.5} fill="#1E3A8A" />
+        {/* back cap */}
+        <Rect x={4} y={17} width={7} height={11} rx={3} fill="#1E3A8A" />
+        <Rect x={5.5} y={18.5} width={2} height={8} rx={1} fill="#FFFFFF" opacity={0.25} />
+        {/* horn */}
+        <Path d="M10 18 L32 8 L32 37 L10 27 Z" fill="url(#mgHorn)" />
+        <Path d="M10 18 L32 8 L32 13 L10 20.5 Z" fill="#FFFFFF" opacity={0.3} />
+        {/* mouth: rim and opening */}
+        <Ellipse cx={32} cy={22.5} rx={5} ry={14.5} fill="url(#mgRim)" />
+        <Ellipse cx={32.6} cy={22.5} rx={3} ry={11.5} fill="url(#mgMouth)" />
+      </G>
+    </Svg>
+  );
+}

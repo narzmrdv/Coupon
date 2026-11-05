@@ -407,7 +407,6 @@ export const HomePage = () => {
               <View style={styles.balanceButtonsRow}>
                 <View style={styles.advertiseSlot}>
                   <AdvertiseTile
-                    tag={t.main.home.advertiseTag}
                     line1={t.main.home.advertiseLine1}
                     line2={t.main.home.advertiseLine2}
                     onPress={handleAdvertise}
