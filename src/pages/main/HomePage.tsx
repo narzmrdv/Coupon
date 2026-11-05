@@ -41,6 +41,7 @@ import { AirplaneBackground } from '../../shared/ui/AirplaneBackground';
 import { AdBanner } from '@/features/ads/ui/AdBanner';
 import { RewardedAdButton } from '@/features/ads/ui/RewardedAdButton';
 import { BuyTwaButton } from '@/features/twa-rewards/ui/BuyTwaButton';
+import { AdvertiseTile } from '@/features/ads/ui/AdvertiseTile';
 import { WinnersTicker } from '@/features/prize-wheel/ui/WinnersTicker';
 import { wheelApi } from '@/features/prize-wheel/api/wheelApi';
 import { usePressPulse, useBreathe } from '@/shared/ui/PressPulse';
@@ -61,10 +62,16 @@ const WHEEL_TITLE: Record<string, string> = {
 };
 
 const FACEBOOK_PAGE_URL = 'https://www.facebook.com/share/g/1JPvHcmJTq';
+/**
+ * Telegram username (without @) that advertisers write to from the
+ * "Ваша реклама в приложении!" tile. Empty → the in-app chat with the
+ * manager opens instead, with the same ready message.
+ */
+const ADVERTISE_TELEGRAM = '';
 
 type MainTabParamList = {
   Home: undefined;
-  Chat: undefined;
+  Chat: { draftMessage?: string } | undefined;
   Documents: undefined;
 };
 
@@ -271,6 +278,15 @@ export const HomePage = () => {
   // regardless of what language the user picked in-app.
   const formattedBalance = userBalance.toFixed(2).replace('.', language === 'en' ? '.' : ',');
 
+  const handleAdvertise = () => {
+    const draft = t.main.home.advertiseDraft;
+    if (ADVERTISE_TELEGRAM) {
+      void Linking.openURL(`https://t.me/${ADVERTISE_TELEGRAM}?text=${encodeURIComponent(draft)}`);
+      return;
+    }
+    navigation.navigate('Chat', { draftMessage: draft });
+  };
+
   const handleOpenFacebook = () => {
     if (!FACEBOOK_PAGE_URL) {
       Alert.alert(t.common.error, 'Facebook page URL is not configured yet.');
@@ -389,6 +405,14 @@ export const HomePage = () => {
               </View>
               <Text style={styles.balanceBannerHint}>{t.main.home.hint}</Text>
               <View style={styles.balanceButtonsRow}>
+                <View style={styles.advertiseSlot}>
+                  <AdvertiseTile
+                    tag={t.main.home.advertiseTag}
+                    line1={t.main.home.advertiseLine1}
+                    line2={t.main.home.advertiseLine2}
+                    onPress={handleAdvertise}
+                  />
+                </View>
                 <View style={styles.buyButtonSlot}>
                   <BuyTwaButton
                     label={t.main.home.buyTwaBtn}
@@ -726,9 +750,13 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: wp(10),
   },
-  // The ad button moved to the wheel card, so "Купить TWA" takes the row.
+  // Left: David's slot for advertisers; right: "Купить TWA" at its old size.
+  advertiseSlot: {
+    flex: 0.8,
+    justifyContent: 'center',
+  },
   buyButtonSlot: {
-    flex: 1,
+    flex: 1.2,
     justifyContent: 'center',
   },
   shopSection: {
