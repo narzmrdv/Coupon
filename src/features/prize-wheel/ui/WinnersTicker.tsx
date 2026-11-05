@@ -5,6 +5,7 @@ import { SECTORS, type Lang } from '../model/sectors';
 import { WHEEL_COPY } from '../model/copy';
 import type { WheelApi, Winner } from '../api/wheelApi';
 import { TILES } from './PrizeTile';
+import { DEMO_WINNERS, DEMO_WINNERS_ON } from '../model/demoWinners';
 
 const ROTATE_MS = 3200;
 const REFRESH_MS = 20_000;
@@ -34,9 +35,11 @@ export function WinnersTicker({ api, lang, compact, refreshKey }: Props) {
 
   const load = useCallback(async () => {
     try {
-      const w = await api.getWinners();
-      setList(w.filter((x) => x.sectorId !== 'empty'));
+      const w = (await api.getWinners()).filter((x) => x.sectorId !== 'empty');
+      // test builds only (see demoWinners.ts): real wins first, then the list
+      setList(DEMO_WINNERS_ON ? [...w, ...DEMO_WINNERS] : w);
     } catch {
+      if (DEMO_WINNERS_ON) setList(DEMO_WINNERS);
       // feed is decorative — failure just hides it
     }
   }, [api]);
