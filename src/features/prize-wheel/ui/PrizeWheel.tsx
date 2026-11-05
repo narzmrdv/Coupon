@@ -265,11 +265,24 @@ export const PrizeWheel = forwardRef<PrizeWheelHandle, Props>(function PrizeWhee
         style={[styles.abs, box(bb)]}>
         <Animated.View
           style={{
-            flex: 1,
+            width: (bb[2] - bb[0]) * s,
+            height: (bb[3] - bb[1]) * s,
             transform: [{ scale: btn.scale }],
             opacity: buttonDisabled ? 0.85 : 1,
           }}>
-          <Image source={BUTTON} style={StyleSheet.absoluteFill} resizeMode="stretch" />
+          {/* explicit size: on Android an absoluteFill Image drew at the PNG's own
+              size (618×193 dp) and covered the bottom of the screen */}
+          <Image
+            source={BUTTON}
+            style={{
+              position: 'absolute',
+              left: 0,
+              top: 0,
+              width: (bb[2] - bb[0]) * s,
+              height: (bb[3] - bb[1]) * s,
+            }}
+            resizeMode="stretch"
+          />
           <Svg
             style={StyleSheet.absoluteFill}
             width={(bb[2] - bb[0]) * s}
