@@ -32,7 +32,8 @@ const DEPTH = wp(5);
  * card. A white 3D tab in the same style as "Купить TWA" (face, darker lip
  * below, inner rim, gloss) that grows out of the card's left edge: square on
  * the left, round on the right. Same height as "Купить TWA"; text on the
- * left, aligned with the card's text above, the bullhorn on the right. It presses from its left edge, so it never lifts
+ * left, aligned with the card's text above, a big bullhorn leaning out over
+ * the top-right corner. It presses from its left edge, so it never lifts
  * off the card edge. A glossy bullhorn gives a short shake every few seconds.
  * The parent places it flush with the card edge (negative left margin).
  */
@@ -139,20 +140,25 @@ export function AdvertiseTile({ line1, line2, onPress, accessibilityLabel }: Pro
               </Text>
             </View>
           </View>
-          <Animated.View style={[styles.megaphone, { transform: [{ rotate }, { scale }] }]}>
-            <Megaphone3D size={wp(30)} />
-          </Animated.View>
         </View>
+        {/* the bullhorn is bigger than the tab and leans out over its top edge */}
+        <Animated.View
+          pointerEvents="none"
+          style={[styles.megaphone, { transform: [{ rotate }, { scale }] }]}>
+          <Megaphone3D size={MEGA} />
+        </Animated.View>
       </Animated.View>
     </Pressable>
   );
 }
 
 // Text starts on the same line as "Ваш баланс" and the amount above it (the
-// card's own padding, wp(20), since the tab starts at the card edge); the
-// bullhorn sits in the round right end.
+// card's own padding, wp(20), since the tab starts at the card edge). The
+// bullhorn is bigger than the tab and leans out over its top-right corner,
+// like the "-%" tag on "Купить TWA", so the text gets the full width below it.
 const PAD_LEFT = wp(20);
-const PAD_RIGHT = wp(6);
+const MEGA = wp(44);
+const PAD_RIGHT = wp(10);
 
 const styles = StyleSheet.create({
   tab: {
@@ -163,18 +169,22 @@ const styles = StyleSheet.create({
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: wp(2),
+    paddingTop: wp(8),
     paddingLeft: PAD_LEFT,
     paddingRight: PAD_RIGHT,
   },
-  megaphone: { width: wp(30), alignItems: 'center' },
+  megaphone: { position: 'absolute', right: wp(1), top: -wp(18) },
   text: { flex: 1, alignItems: 'flex-start', gap: wp(4) },
-  line1: { fontSize: fontSize(11), fontWeight: '900', color: '#0F2A5C' },
+  line1: { fontSize: fontSize(13), fontWeight: '900', color: '#0F2A5C' },
+  // pink marker with a darker lip, the same 3D language as the buttons
   marker: {
-    paddingHorizontal: wp(4),
-    paddingVertical: wp(2),
+    paddingHorizontal: wp(5),
+    paddingTop: wp(2),
+    paddingBottom: wp(1.5),
     borderRadius: wp(6),
-    backgroundColor: '#E6007E',
+    backgroundColor: '#F0168A',
+    borderBottomWidth: wp(2),
+    borderBottomColor: '#A8005A',
   },
-  line2: { fontSize: fontSize(10), fontWeight: '900', color: '#FFFFFF' },
+  line2: { fontSize: fontSize(11), fontWeight: '900', color: '#FFFFFF' },
 });
