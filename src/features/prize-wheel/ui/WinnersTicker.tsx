@@ -1,11 +1,32 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, Easing, Image, StyleSheet, Text, View } from 'react-native';
 import { GAME_FONT, GAME_FONT_BOLD } from '@/shared/ui/fonts';
-import { SECTORS, type Lang } from '../model/sectors';
+import { SECTORS, type Lang, type SectorId } from '../model/sectors';
 import { WHEEL_COPY } from '../model/copy';
 import type { WheelApi, Winner } from '../api/wheelApi';
 import { TILES } from './PrizeTile';
 import { DEMO_WINNERS, DEMO_WINNERS_ON } from '../model/demoWinners';
+
+/** Below this many real wins, prize lines are mixed into the feed. */
+const FEW_WINS = 8;
+/** Prizes to advertise while the feed is thin, most exciting first. */
+const SHOWCASE: SectorId[] = ['hotel7', 'twa5', 'excursion', 'tour3', 'twa1', 'gift'];
+
+type Item =
+  { kind: 'win'; sectorId: SectorId; win: Winner } | { kind: 'prize'; sectorId: SectorId };
+
+/** Real wins, with a "can win" line after each one while there are few. */
+function withPrizes(wins: Winner[]): Item[] {
+  const real: Item[] = wins.map((w) => ({ kind: 'win', sectorId: w.sectorId, win: w }));
+  if (wins.length >= FEW_WINS) return real;
+  const out: Item[] = [];
+  const n = Math.max(real.length, SHOWCASE.length);
+  for (let k = 0; k < n; k++) {
+    if (k < real.length) out.push(real[k]);
+    if (k < SHOWCASE.length) out.push({ kind: 'prize', sectorId: SHOWCASE[k] });
+  }
+  return out;
+}
 
 const ROTATE_MS = 3200;
 const REFRESH_MS = 20_000;
@@ -22,13 +43,14 @@ type Props = {
 
 /**
  * "Сейчас выигрывают" — David's idea: show other players' wins so people
- * want to spin. Only REAL wins from the server (empty spins excluded); with
- * no wins yet the ticker renders nothing rather than inventing any.
+ * want to spin. Only REAL wins from the server (empty spins excluded). While
+ * there are few of them (fresh launch), "Можно выиграть: <prize>" lines are
+ * mixed in, so the feed is never empty and never invents a winner.
  * One line at a time, the next slides up from below every 3.2s.
  */
 export function WinnersTicker({ api, lang, compact, refreshKey }: Props) {
   const t = WHEEL_COPY[lang];
-  const [list, setList] = useState<Winner[]>([]);
+  const [wins, setWins] = useState<Winner[]>([]);
   const [i, setI] = useState(0);
   const anim = useRef(new Animated.Value(1)).current;
   const reduce = useRef(false);
@@ -37,9 +59,9 @@ export function WinnersTicker({ api, lang, compact, refreshKey }: Props) {
     try {
       const w = (await api.getWinners()).filter((x) => x.sectorId !== 'empty');
       // test builds only (see demoWinners.ts): real wins first, then the list
-      setList(DEMO_WINNERS_ON ? [...w, ...DEMO_WINNERS] : w);
+      setWins(DEMO_WINNERS_ON ? [...w, ...DEMO_WINNERS] : w);
     } catch {
-      if (DEMO_WINNERS_ON) setList(DEMO_WINNERS);
+      if (DEMO_WINNERS_ON) setWins(DEMO_WINNERS);
       // feed is decorative — failure just hides it
     }
   }, [api]);
@@ -55,6 +77,8 @@ export function WinnersTicker({ api, lang, compact, refreshKey }: Props) {
     const id = setInterval(() => void load(), REFRESH_MS);
     return () => clearInterval(id);
   }, [load, refreshKey]);
+
+  const list = useMemo(() => withPrizes(wins), [wins]);
 
   useEffect(() => {
     if (list.length < 2) return;
@@ -82,10 +106,12 @@ export function WinnersTicker({ api, lang, compact, refreshKey }: Props) {
   }, [list.length, anim]);
 
   if (!list.length) return null;
-  const w = list[i % list.length];
-  const sector = SECTORS.find((x) => x.id === w.sectorId);
+  const item = list[i % list.length];
+  const sector = SECTORS.find((x) => x.id === item.sectorId);
   if (!sector) return null;
-  const prize = sector.kind === 'twa' ? `${w.amount ?? sector.amount} TWA` : sector.title[lang];
+  const amount = item.kind === 'win' ? item.win.amount : undefined;
+  const prize = sector.kind === 'twa' ? `${amount ?? sector.amount} TWA` : sector.title[lang];
+  const who = item.kind === 'win' ? item.win.name : `${t.canWin}:`;
 
   const line = (
     <Animated.View
@@ -101,9 +127,9 @@ export function WinnersTicker({ api, lang, compact, refreshKey }: Props) {
       accessibilityLiveRegion="polite">
       <Image source={TILES[sector.id]} style={compact ? styles.thumbSm : styles.thumb} />
       <Text style={[styles.name, compact && styles.nameSm]} numberOfLines={1}>
-        {w.name}
+        {who}
       </Text>
-      <Text style={[styles.dash, compact && styles.nameSm]}>—</Text>
+      {item.kind === 'win' && <Text style={[styles.dash, compact && styles.nameSm]}>—</Text>}
       <Text style={[styles.prize, compact && styles.prizeSm]} numberOfLines={1}>
         {prize}
       </Text>

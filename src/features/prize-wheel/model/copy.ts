@@ -37,6 +37,7 @@ export const WHEEL_COPY: Record<
     again: string;
     chatDraft: string;
     winnersTitle: string;
+    canWin: string;
     myPrizes: string;
     myPrizesEmpty: string;
     credited: string;
@@ -76,6 +77,7 @@ export const WHEEL_COPY: Record<
     again: 'Крутить ещё',
     chatDraft: 'Здравствуйте! Мой выигрыш в Колесе удачи: {prize}.\nПромокод: {code}',
     winnersTitle: 'Сейчас выигрывают',
+    canWin: 'Можно выиграть',
     myPrizes: 'Мои призы',
     myPrizesEmpty: 'Здесь появятся ваши выигрыши. Крутите колесо!',
     credited: 'Зачислено на баланс',
@@ -114,6 +116,7 @@ export const WHEEL_COPY: Record<
     again: 'Крутити ще',
     chatDraft: 'Вітаю! Мій виграш у Колесі удачі: {prize}.\nПромокод: {code}',
     winnersTitle: 'Зараз виграють',
+    canWin: 'Можна виграти',
     myPrizes: 'Мої призи',
     myPrizesEmpty: 'Тут з’являться ваші виграші. Крутіть колесо!',
     credited: 'Зараховано на баланс',
@@ -153,6 +156,7 @@ export const WHEEL_COPY: Record<
     again: 'Spin again',
     chatDraft: 'Hello! My Wheel of Fortune prize: {prize}.\nPromo code: {code}',
     winnersTitle: 'Winning right now',
+    canWin: 'You can win',
     myPrizes: 'My prizes',
     myPrizesEmpty: 'Your wins will show up here. Spin the wheel!',
     credited: 'Added to your balance',
