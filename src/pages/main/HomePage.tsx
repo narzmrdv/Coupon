@@ -63,12 +63,11 @@ const WHEEL_TITLE: Record<string, string> = {
 
 const FACEBOOK_PAGE_URL = 'https://www.facebook.com/share/g/1JPvHcmJTq';
 /**
- * Where advertisers write from the "Ваша реклама в приложении!" tile (David,
- * 05.11: Telegram by phone number). A t.me/+<phone> link only finds the chat if
- * that account lets people find it by number; a username link (t.me/<name>)
- * always works. Empty → the in-app chat with the manager and a ready message.
+ * Telegram username (without @) advertisers write to from the "Ваша реклама в
+ * приложении!" tile — David's, 05.11. The link carries a ready message.
+ * Empty → the in-app chat with the manager opens instead.
  */
-const ADVERTISE_TELEGRAM_URL = 'https://t.me/+380991213825';
+const ADVERTISE_TELEGRAM = 'Bossdavill';
 
 type MainTabParamList = {
   Home: undefined;
@@ -281,8 +280,8 @@ export const HomePage = () => {
 
   const handleAdvertise = () => {
     const draft = t.main.home.advertiseDraft;
-    if (ADVERTISE_TELEGRAM_URL) {
-      void Linking.openURL(ADVERTISE_TELEGRAM_URL);
+    if (ADVERTISE_TELEGRAM) {
+      void Linking.openURL(`https://t.me/${ADVERTISE_TELEGRAM}?text=${encodeURIComponent(draft)}`);
       return;
     }
     navigation.navigate('Chat', { draftMessage: draft });
