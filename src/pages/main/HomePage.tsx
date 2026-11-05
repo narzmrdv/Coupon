@@ -752,11 +752,15 @@ const styles = StyleSheet.create({
     alignItems: 'flex-end',
     gap: wp(10),
   },
-  // Left: David's slot for advertisers, on the card's own padding like the
-  // text above it; right: "Купить TWA" at its old size.
+  // Left: David's slot for advertisers. It reaches wp(10) into the card's
+  // wp(20) padding (still rounded, not cut at the edge) so "Ваша реклама"
+  // fits; flexBasis gives that wp(10) back, so "Купить TWA" keeps its width.
   advertiseSlot: {
-    flex: 0.8,
+    flexGrow: 0.8,
+    flexShrink: 1,
+    flexBasis: wp(10),
     justifyContent: 'center',
+    marginLeft: -wp(10),
   },
   buyButtonSlot: {
     flex: 1.2,
