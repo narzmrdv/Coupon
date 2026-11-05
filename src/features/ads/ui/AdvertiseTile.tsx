@@ -1,13 +1,16 @@
 import React, { useEffect, useRef } from 'react';
 import { AccessibilityInfo, Animated, Easing, StyleSheet, Text, View } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
 import { PulsePressable } from '@/shared/ui/PressPulse';
 import { Megaphone3D } from '@/shared/ui/three-d';
 import { wp, hp, fontSize } from '@/shared/lib/responsive';
 
 type Props = {
+  /** "Реклама" — small yellow tag. */
+  tag: string;
   /** "Ваша реклама". */
   line1: string;
-  /** "может быть тут!" — on a pink marker. */
+  /** "здесь!" — on a pink marker. */
   line2: string;
   onPress: () => void;
   accessibilityLabel?: string;
@@ -16,45 +19,28 @@ type Props = {
 const WIGGLE_EVERY_MS = 3600;
 
 /**
- * "Ваша реклама может быть тут!" — David's slot for advertisers on the
- * balance card, left of "Купить TWA". A round badge with a glossy 3D
- * megaphone sits centred on the top edge and the text is centred under it,
- * so the tile stays symmetric; the megaphone gives a short shake every few
- * seconds. A tap opens a chat with a ready message for the advertiser.
+ * "Ваша реклама здесь!" — David's slot for advertisers on the balance card,
+ * after his sample: a white tab that grows out of the card's left edge (square
+ * on the left, rounded on the right), a big glossy 3D megaphone, a yellow
+ * "Реклама" tag and the text on a pink marker. The megaphone gives a short
+ * shake every few seconds. A tap opens a chat with a ready message.
+ * The parent places it flush with the card edge (negative left margin).
  */
-export function AdvertiseTile({ line1, line2, onPress, accessibilityLabel }: Props) {
+export function AdvertiseTile({ tag, line1, line2, onPress, accessibilityLabel }: Props) {
   const shake = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
     let alive = true;
     let timer: ReturnType<typeof setTimeout> | undefined;
+    const step = (toValue: number, duration: number) =>
+      Animated.timing(shake, {
+        toValue,
+        duration,
+        easing: Easing.inOut(Easing.quad),
+        useNativeDriver: true,
+      });
     const run = () => {
-      Animated.sequence([
-        Animated.timing(shake, {
-          toValue: 1,
-          duration: 90,
-          easing: Easing.out(Easing.quad),
-          useNativeDriver: true,
-        }),
-        Animated.timing(shake, {
-          toValue: -1,
-          duration: 140,
-          easing: Easing.inOut(Easing.quad),
-          useNativeDriver: true,
-        }),
-        Animated.timing(shake, {
-          toValue: 0.6,
-          duration: 120,
-          easing: Easing.inOut(Easing.quad),
-          useNativeDriver: true,
-        }),
-        Animated.timing(shake, {
-          toValue: 0,
-          duration: 160,
-          easing: Easing.out(Easing.quad),
-          useNativeDriver: true,
-        }),
-      ]).start(() => {
+      Animated.sequence([step(1, 90), step(-1, 140), step(0.6, 120), step(0, 160)]).start(() => {
         if (alive) timer = setTimeout(run, WIGGLE_EVERY_MS);
       });
     };
@@ -69,17 +55,31 @@ export function AdvertiseTile({ line1, line2, onPress, accessibilityLabel }: Pro
     };
   }, [shake]);
 
-  const rotate = shake.interpolate({ inputRange: [-1, 1], outputRange: ['-12deg', '12deg'] });
+  const rotate = shake.interpolate({ inputRange: [-1, 1], outputRange: ['-10deg', '10deg'] });
   const scale = shake.interpolate({ inputRange: [-1, 0, 1], outputRange: [1.06, 1, 1.06] });
 
   return (
     <PulsePressable
       onPress={onPress}
-      ringRadius={wp(16)}
+      ringRadius={wp(18)}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? `${line1} ${line2}`}
       style={styles.tile}>
+      <LinearGradient
+        colors={['#FFFFFF', '#EEF5FF']}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 1 }}
+        style={StyleSheet.absoluteFill}
+      />
+      <Animated.View style={[styles.megaphone, { transform: [{ rotate }, { scale }] }]}>
+        <Megaphone3D size={wp(38)} />
+      </Animated.View>
       <View style={styles.text}>
+        <View style={styles.tag}>
+          <Text style={styles.tagText} numberOfLines={1}>
+            {tag}
+          </Text>
+        </View>
         <Text style={styles.line1} numberOfLines={1}>
           {line1}
         </Text>
@@ -89,53 +89,44 @@ export function AdvertiseTile({ line1, line2, onPress, accessibilityLabel }: Pro
           </Text>
         </View>
       </View>
-      <View pointerEvents="none" style={styles.badge}>
-        <Animated.View style={{ transform: [{ rotate }, { scale }] }}>
-          <Megaphone3D size={wp(26)} sparks={false} />
-        </Animated.View>
-      </View>
     </PulsePressable>
   );
 }
 
 const styles = StyleSheet.create({
   tile: {
-    justifyContent: 'center',
-    minHeight: hp(56),
-    paddingHorizontal: wp(6),
-    paddingTop: hp(13),
-    paddingBottom: hp(7),
-    borderRadius: wp(16),
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: wp(3),
+    minHeight: hp(64),
+    paddingLeft: wp(5),
+    paddingRight: wp(5),
+    paddingVertical: hp(7),
+    overflow: 'hidden',
+    borderTopRightRadius: wp(18),
+    borderBottomRightRadius: wp(18),
     backgroundColor: '#FFFFFF',
-    borderWidth: 1.5,
-    borderColor: '#BFDBFE',
     shadowColor: '#0B3B8C',
-    shadowOpacity: 0.18,
+    shadowOpacity: 0.2,
     shadowRadius: 8,
     shadowOffset: { width: 0, height: 3 },
     elevation: 4,
   },
-  // round badge centred on the top edge
-  badge: {
-    position: 'absolute',
-    top: -wp(15),
-    alignSelf: 'center',
-    width: wp(30),
-    height: wp(30),
-    borderRadius: wp(15),
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: '#FFFFFF',
-    borderWidth: 1.5,
-    borderColor: '#BFDBFE',
-  },
-  text: { alignItems: 'center', gap: hp(3) },
-  line1: { fontSize: fontSize(12.5), fontWeight: '800', color: '#0F2A5C' },
-  marker: {
-    paddingHorizontal: wp(5),
+  megaphone: { width: wp(36), alignItems: 'center' },
+  text: { flex: 1, alignItems: 'flex-start', gap: hp(2) },
+  tag: {
+    paddingHorizontal: wp(6),
     paddingVertical: hp(1),
-    borderRadius: wp(5),
+    borderRadius: wp(6),
+    backgroundColor: '#FFD43B',
+  },
+  tagText: { fontSize: fontSize(9.5), fontWeight: '800', color: '#1E293B' },
+  line1: { fontSize: fontSize(11.5), fontWeight: '900', color: '#0F2A5C' },
+  marker: {
+    paddingHorizontal: wp(6),
+    paddingVertical: hp(1),
+    borderRadius: wp(6),
     backgroundColor: '#E6007E',
   },
-  line2: { fontSize: fontSize(11), fontWeight: '800', color: '#FFFFFF' },
+  line2: { fontSize: fontSize(12.5), fontWeight: '900', color: '#FFFFFF' },
 });

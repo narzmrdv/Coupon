@@ -407,6 +407,7 @@ export const HomePage = () => {
               <View style={styles.balanceButtonsRow}>
                 <View style={styles.advertiseSlot}>
                   <AdvertiseTile
+                    tag={t.main.home.advertiseTag}
                     line1={t.main.home.advertiseLine1}
                     line2={t.main.home.advertiseLine2}
                     onPress={handleAdvertise}
@@ -749,10 +750,16 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: wp(10),
   },
-  // Left: David's slot for advertisers; right: "Купить TWA" at its old size.
+  // Left: David's slot for advertisers, flush with the card's left edge
+  // (the card's own padding is wp(20)); right: "Купить TWA" at its old size.
+  // flexBasis gives back the wp(20) the negative margin takes, so the tile is
+  // wider by exactly the card padding and "Купить TWA" keeps its width.
   advertiseSlot: {
-    flex: 0.8,
+    flexGrow: 0.8,
+    flexShrink: 1,
+    flexBasis: wp(20),
     justifyContent: 'center',
+    marginLeft: -wp(20),
   },
   buyButtonSlot: {
     flex: 1.2,
