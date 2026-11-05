@@ -408,6 +408,7 @@ export const HomePage = () => {
               <View style={styles.balanceButtonsRow}>
                 <View style={styles.advertiseSlot}>
                   <AdvertiseTile
+                    tag={t.main.home.advertiseTag}
                     line1={t.main.home.advertiseLine1}
                     line2={t.main.home.advertiseLine2}
                     onPress={handleAdvertise}
@@ -746,8 +747,10 @@ const styles = StyleSheet.create({
     fontWeight: '500',
     marginBottom: hp(18),
   },
+  // bottoms aligned: the taller ad tab grows upwards next to "Купить TWA"
   balanceButtonsRow: {
     flexDirection: 'row',
+    alignItems: 'flex-end',
     gap: wp(10),
   },
   // Left: David's slot for advertisers, flush with the card's left edge

@@ -14,6 +14,8 @@ import { Megaphone3D } from '@/shared/ui/three-d';
 import { wp, fontSize } from '@/shared/lib/responsive';
 
 type Props = {
+  /** "Реклама" — tag next to the bullhorn. */
+  tag: string;
   /** "Ваша реклама". */
   line1: string;
   /** "в приложении!" — on a pink marker. */
@@ -23,21 +25,28 @@ type Props = {
 };
 
 const WIGGLE_EVERY_MS = 3600;
-/** Same height and lip as "Купить TWA" (BuyTwaButton: GoldPill depth wp(5), min wp(64)). */
-const HEIGHT = wp(64);
+/**
+ * A bit taller than "Купить TWA" (wp(64)): the row aligns both buttons at the
+ * bottom, so the tab grows upwards. Same lip depth as the GoldPill (wp(5)).
+ */
+const HEIGHT = wp(84);
 const DEPTH = wp(5);
+/** The right end is rounded, not a half-circle — the tab is tall now. */
+const RADIUS = wp(22);
+/** Room under the tab for its drawn shadow. */
+const SHADOW = wp(12);
 
 /**
  * "Ваша реклама в приложении!" — David's slot for advertisers on the balance
  * card. A white 3D tab in the same style as "Купить TWA" (face, darker lip
- * below, inner rim, gloss) that grows out of the card's left edge: square on
- * the left, round on the right. Same height as "Купить TWA"; text on the
- * left, aligned with the card's text above, a big bullhorn leaning out over
- * the top-right corner. It presses from its left edge, so it never lifts
- * off the card edge. A glossy bullhorn gives a short shake every few seconds.
+ * below, inner rim, gloss, a soft shadow in its own shape) that grows out of the card's left
+ * edge: square on the left, rounded on the right. Everything is centred:
+ * the bullhorn with the "Реклама" tag on top, then "Ваша реклама" and the
+ * pink "в приложении!" marker. It presses from its left edge, so it never
+ * lifts off the card edge. The bullhorn gives a short shake every few seconds.
  * The parent places it flush with the card edge (negative left margin).
  */
-export function AdvertiseTile({ line1, line2, onPress, accessibilityLabel }: Props) {
+export function AdvertiseTile({ tag, line1, line2, onPress, accessibilityLabel }: Props) {
   const shake = useRef(new Animated.Value(0)).current;
   const press = useRef(new Animated.Value(1)).current;
   const [size, setSize] = useState({ w: 0, h: 0 });
@@ -77,17 +86,18 @@ export function AdvertiseTile({ line1, line2, onPress, accessibilityLabel }: Pro
   };
 
   const rotate = shake.interpolate({ inputRange: [-1, 1], outputRange: ['-10deg', '10deg'] });
-  const scale = shake.interpolate({ inputRange: [-1, 0, 1], outputRange: [1.06, 1, 1.06] });
+  const scale = shake.interpolate({ inputRange: [-1, 0, 1], outputRange: [1.08, 1, 1.08] });
   const { w, h } = size;
   const faceH = Math.max(0, h - DEPTH);
-  const r = faceH / 2;
-  // square on the left (flush with the card edge), round on the right
+  // square on the left (flush with the card edge), rounded on the right
   const tab = (y: number, height: number, inset = 0) => {
     const x1 = w - inset;
-    const rr = Math.max(0, r - inset);
+    const top = y + inset;
+    const bottom = y + height - inset;
+    const r = Math.max(0, Math.min(RADIUS - inset, (bottom - top) / 2));
     return (
-      `M ${-1} ${y + inset} H ${x1 - rr} ` +
-      `A ${rr} ${rr} 0 0 1 ${x1 - rr} ${y + height - inset} H ${-1} Z`
+      `M -1 ${top} H ${x1 - r} A ${r} ${r} 0 0 1 ${x1} ${top + r} ` +
+      `V ${bottom - r} A ${r} ${r} 0 0 1 ${x1 - r} ${bottom} H -1 Z`
     );
   };
 
@@ -103,7 +113,7 @@ export function AdvertiseTile({ line1, line2, onPress, accessibilityLabel }: Pro
         onLayout={onLayout}
         style={[styles.tab, { transformOrigin: 'left center', transform: [{ scale: press }] }]}>
         {w > 0 && (
-          <Svg width={w} height={h} style={StyleSheet.absoluteFill} pointerEvents="none">
+          <Svg width={w} height={h + SHADOW} style={styles.art} pointerEvents="none">
             <Defs>
               <LinearGradient id="atLip" x1="0" y1="0" x2="0" y2="1">
                 <Stop offset="0" stopColor="#9FB9E3" />
@@ -119,6 +129,15 @@ export function AdvertiseTile({ line1, line2, onPress, accessibilityLabel }: Pro
                 <Stop offset="1" stopColor="#FFFFFF" stopOpacity="0" />
               </LinearGradient>
             </Defs>
+            {/* soft shadow in the tab's own shape (a view shadow would be a
+                rectangle on Android): a few offset layers fading out */}
+            {[
+              [9, 0.05],
+              [6, 0.08],
+              [3.5, 0.12],
+            ].map(([dy, o]) => (
+              <Path key={dy} d={tab(DEPTH + dy, faceH)} fill="#0B2E73" opacity={o} />
+            ))}
             {/* lip */}
             <Path d={tab(DEPTH, faceH)} fill="url(#atLip)" />
             {/* face */}
@@ -126,65 +145,70 @@ export function AdvertiseTile({ line1, line2, onPress, accessibilityLabel }: Pro
             {/* inner light rim */}
             <Path d={tab(0, faceH, 3)} fill="none" stroke="#FFFFFF" strokeWidth={1.5} />
             {/* gloss over the top half */}
-            <Path d={tab(3, faceH * 0.42, 0)} fill="url(#atGloss)" opacity={0.7} />
+            <Path d={tab(3, faceH * 0.4)} fill="url(#atGloss)" opacity={0.7} />
           </Svg>
         )}
-        <View style={[styles.row, { paddingBottom: DEPTH }]}>
-          <View style={styles.text}>
-            <Text style={styles.line1} numberOfLines={1}>
-              {line1}
-            </Text>
-            <View style={styles.marker}>
-              <Text style={styles.line2} numberOfLines={1}>
-                {line2}
+        <View style={[styles.content, { paddingBottom: DEPTH + wp(7) }]}>
+          <View style={styles.head}>
+            <Animated.View style={{ transform: [{ rotate }, { scale }] }}>
+              <Megaphone3D size={wp(30)} />
+            </Animated.View>
+            <View style={styles.tag}>
+              <Text style={styles.tagText} numberOfLines={1}>
+                {tag}
               </Text>
             </View>
           </View>
+          <Text style={styles.line1} numberOfLines={1}>
+            {line1}
+          </Text>
+          <View style={styles.marker}>
+            <Text style={styles.line2} numberOfLines={1}>
+              {line2}
+            </Text>
+          </View>
         </View>
-        {/* the bullhorn is bigger than the tab and leans out over its top edge */}
-        <Animated.View
-          pointerEvents="none"
-          style={[styles.megaphone, { transform: [{ rotate }, { scale }] }]}>
-          <Megaphone3D size={MEGA} />
-        </Animated.View>
       </Animated.View>
     </Pressable>
   );
 }
-
-// Text starts on the same line as "Ваш баланс" and the amount above it (the
-// card's own padding, wp(20), since the tab starts at the card edge). The
-// bullhorn is bigger than the tab and leans out over its top-right corner,
-// like the "-%" tag on "Купить TWA", so the text gets the full width below it.
-const PAD_LEFT = wp(20);
-const MEGA = wp(44);
-const PAD_RIGHT = wp(10);
 
 const styles = StyleSheet.create({
   tab: {
     minHeight: HEIGHT,
     justifyContent: 'center',
   },
-  row: {
+  art: { position: 'absolute', left: 0, top: 0 },
+  // centred column; equal margins left and right of the white shape
+  content: {
     flex: 1,
-    flexDirection: 'row',
     alignItems: 'center',
-    paddingTop: wp(8),
-    paddingLeft: PAD_LEFT,
-    paddingRight: PAD_RIGHT,
+    justifyContent: 'center',
+    gap: wp(3),
+    paddingTop: wp(6),
+    paddingHorizontal: wp(8),
   },
-  megaphone: { position: 'absolute', right: wp(1), top: -wp(18) },
-  text: { flex: 1, alignItems: 'flex-start', gap: wp(4) },
-  line1: { fontSize: fontSize(13), fontWeight: '900', color: '#0F2A5C' },
+  head: { flexDirection: 'row', alignItems: 'center', gap: wp(3) },
+  tag: {
+    paddingHorizontal: wp(6),
+    paddingTop: wp(1.5),
+    paddingBottom: wp(1),
+    borderRadius: wp(6),
+    backgroundColor: '#FFD43B',
+    borderBottomWidth: wp(2),
+    borderBottomColor: '#D99A00',
+  },
+  tagText: { fontSize: fontSize(10.5), fontWeight: '900', color: '#3A2400' },
+  line1: { fontSize: fontSize(14), fontWeight: '900', color: '#0F2A5C' },
   // pink marker with a darker lip, the same 3D language as the buttons
   marker: {
-    paddingHorizontal: wp(5),
+    paddingHorizontal: wp(6),
     paddingTop: wp(2),
     paddingBottom: wp(1.5),
-    borderRadius: wp(6),
+    borderRadius: wp(7),
     backgroundColor: '#F0168A',
     borderBottomWidth: wp(2),
     borderBottomColor: '#A8005A',
   },
-  line2: { fontSize: fontSize(11), fontWeight: '900', color: '#FFFFFF' },
+  line2: { fontSize: fontSize(12), fontWeight: '900', color: '#FFFFFF' },
 });
