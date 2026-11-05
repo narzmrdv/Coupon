@@ -17,10 +17,10 @@ const WIGGLE_EVERY_MS = 3600;
 
 /**
  * "Ваша реклама может быть тут!" — David's slot for advertisers on the
- * balance card, left of "Купить TWA". A glossy 3D megaphone hangs over the
- * tile's left edge and gives a short shake every few seconds, the same way
- * the "-%" tag hangs over "Купить TWA". A tap opens a chat with a ready
- * message for the advertiser.
+ * balance card, left of "Купить TWA". A round badge with a glossy 3D
+ * megaphone sits centred on the top edge and the text is centred under it,
+ * so the tile stays symmetric; the megaphone gives a short shake every few
+ * seconds. A tap opens a chat with a ready message for the advertiser.
  */
 export function AdvertiseTile({ line1, line2, onPress, accessibilityLabel }: Props) {
   const shake = useRef(new Animated.Value(0)).current;
@@ -89,11 +89,11 @@ export function AdvertiseTile({ line1, line2, onPress, accessibilityLabel }: Pro
           </Text>
         </View>
       </View>
-      <Animated.View
-        pointerEvents="none"
-        style={[styles.megaphone, { transform: [{ rotate }, { scale }] }]}>
-        <Megaphone3D size={wp(42)} />
-      </Animated.View>
+      <View pointerEvents="none" style={styles.badge}>
+        <Animated.View style={{ transform: [{ rotate }, { scale }] }}>
+          <Megaphone3D size={wp(26)} sparks={false} />
+        </Animated.View>
+      </View>
     </PulsePressable>
   );
 }
@@ -102,9 +102,9 @@ const styles = StyleSheet.create({
   tile: {
     justifyContent: 'center',
     minHeight: hp(56),
-    paddingLeft: wp(22),
-    paddingRight: wp(4),
-    paddingVertical: hp(7),
+    paddingHorizontal: wp(6),
+    paddingTop: hp(13),
+    paddingBottom: hp(7),
     borderRadius: wp(16),
     backgroundColor: '#FFFFFF',
     borderWidth: 1.5,
@@ -115,15 +115,27 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 3 },
     elevation: 4,
   },
-  // hangs over the left edge, like the "-%" tag on "Купить TWA"
-  megaphone: { position: 'absolute', left: -wp(17), top: hp(6) },
+  // round badge centred on the top edge
+  badge: {
+    position: 'absolute',
+    top: -wp(15),
+    alignSelf: 'center',
+    width: wp(30),
+    height: wp(30),
+    borderRadius: wp(15),
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1.5,
+    borderColor: '#BFDBFE',
+  },
   text: { alignItems: 'center', gap: hp(3) },
-  line1: { fontSize: fontSize(11.5), fontWeight: '800', color: '#0F2A5C' },
+  line1: { fontSize: fontSize(12.5), fontWeight: '800', color: '#0F2A5C' },
   marker: {
     paddingHorizontal: wp(5),
     paddingVertical: hp(1),
     borderRadius: wp(5),
     backgroundColor: '#E6007E',
   },
-  line2: { fontSize: fontSize(10.5), fontWeight: '800', color: '#FFFFFF' },
+  line2: { fontSize: fontSize(11), fontWeight: '800', color: '#FFFFFF' },
 });
