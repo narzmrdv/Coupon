@@ -1,9 +1,17 @@
-import React, { useEffect, useRef } from 'react';
-import { AccessibilityInfo, Animated, Easing, StyleSheet, Text, View } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
-import { PulsePressable } from '@/shared/ui/PressPulse';
+import React, { useEffect, useRef, useState } from 'react';
+import {
+  AccessibilityInfo,
+  Animated,
+  Easing,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+  type LayoutChangeEvent,
+} from 'react-native';
+import Svg, { Defs, LinearGradient, Path, Stop } from 'react-native-svg';
 import { Megaphone3D } from '@/shared/ui/three-d';
-import { wp, hp, fontSize } from '@/shared/lib/responsive';
+import { wp, fontSize } from '@/shared/lib/responsive';
 
 type Props = {
   /** "Ваша реклама". */
@@ -15,17 +23,23 @@ type Props = {
 };
 
 const WIGGLE_EVERY_MS = 3600;
+/** Same height and lip as "Купить TWA" (BuyTwaButton: GoldPill depth wp(5), min wp(64)). */
+const HEIGHT = wp(64);
+const DEPTH = wp(5);
 
 /**
  * "Ваша реклама в приложении!" — David's slot for advertisers on the balance
- * card, after his sample: a white tab that grows out of the card's left edge
- * (square on the left, rounded on the right), a big glossy 3D bullhorn and
- * the text with its second line on a pink marker. The megaphone gives a short
- * shake every few seconds. A tap opens a chat with a ready message.
+ * card. A white 3D tab in the same style as "Купить TWA" (face, darker lip
+ * below, inner rim, gloss) that grows out of the card's left edge: square on
+ * the left, round on the right. Same height as "Купить TWA", optically
+ * equal inner margins. It presses from its left edge, so it never lifts
+ * off the card edge. A glossy bullhorn gives a short shake every few seconds.
  * The parent places it flush with the card edge (negative left margin).
  */
 export function AdvertiseTile({ line1, line2, onPress, accessibilityLabel }: Props) {
   const shake = useRef(new Animated.Value(0)).current;
+  const press = useRef(new Animated.Value(1)).current;
+  const [size, setSize] = useState({ w: 0, h: 0 });
 
   useEffect(() => {
     let alive = true;
@@ -53,66 +67,113 @@ export function AdvertiseTile({ line1, line2, onPress, accessibilityLabel }: Pro
     };
   }, [shake]);
 
+  const pressTo = (toValue: number) =>
+    Animated.spring(press, { toValue, friction: 6, tension: 220, useNativeDriver: true }).start();
+
+  const onLayout = (e: LayoutChangeEvent) => {
+    const { width, height } = e.nativeEvent.layout;
+    if (width !== size.w || height !== size.h) setSize({ w: width, h: height });
+  };
+
   const rotate = shake.interpolate({ inputRange: [-1, 1], outputRange: ['-10deg', '10deg'] });
   const scale = shake.interpolate({ inputRange: [-1, 0, 1], outputRange: [1.06, 1, 1.06] });
+  const { w, h } = size;
+  const faceH = Math.max(0, h - DEPTH);
+  const r = faceH / 2;
+  // square on the left (flush with the card edge), round on the right
+  const tab = (y: number, height: number, inset = 0) => {
+    const x1 = w - inset;
+    const rr = Math.max(0, r - inset);
+    return (
+      `M ${-1} ${y + inset} H ${x1 - rr} ` +
+      `A ${rr} ${rr} 0 0 1 ${x1 - rr} ${y + height - inset} H ${-1} Z`
+    );
+  };
 
   return (
-    <PulsePressable
+    <Pressable
       onPress={onPress}
-      ringRadius={wp(18)}
+      onPressIn={() => pressTo(0.96)}
+      onPressOut={() => pressTo(1)}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? `${line1} ${line2}`}
-      style={styles.tile}>
-      <LinearGradient
-        colors={['#FFFFFF', '#EEF5FF']}
-        start={{ x: 0, y: 0 }}
-        end={{ x: 1, y: 1 }}
-        style={StyleSheet.absoluteFill}
-      />
-      <Animated.View style={[styles.megaphone, { transform: [{ rotate }, { scale }] }]}>
-        <Megaphone3D size={wp(40)} />
-      </Animated.View>
-      <View style={styles.text}>
-        <Text style={styles.line1} numberOfLines={1}>
-          {line1}
-        </Text>
-        <View style={styles.marker}>
-          <Text style={styles.line2} numberOfLines={1}>
-            {line2}
-          </Text>
+      hitSlop={6}>
+      <Animated.View
+        onLayout={onLayout}
+        style={[styles.tab, { transformOrigin: 'left center', transform: [{ scale: press }] }]}>
+        {w > 0 && (
+          <Svg width={w} height={h} style={StyleSheet.absoluteFill} pointerEvents="none">
+            <Defs>
+              <LinearGradient id="atLip" x1="0" y1="0" x2="0" y2="1">
+                <Stop offset="0" stopColor="#9FB9E3" />
+                <Stop offset="1" stopColor="#6F8FC6" />
+              </LinearGradient>
+              <LinearGradient id="atFace" x1="0" y1="0" x2="0" y2="1">
+                <Stop offset="0" stopColor="#FFFFFF" />
+                <Stop offset="0.55" stopColor="#F6F9FF" />
+                <Stop offset="1" stopColor="#DCE8FB" />
+              </LinearGradient>
+              <LinearGradient id="atGloss" x1="0" y1="0" x2="0" y2="1">
+                <Stop offset="0" stopColor="#FFFFFF" stopOpacity="0.95" />
+                <Stop offset="1" stopColor="#FFFFFF" stopOpacity="0" />
+              </LinearGradient>
+            </Defs>
+            {/* lip */}
+            <Path d={tab(DEPTH, faceH)} fill="url(#atLip)" />
+            {/* face */}
+            <Path d={tab(0, faceH)} fill="url(#atFace)" stroke="#AFC6EA" strokeWidth={1.5} />
+            {/* inner light rim */}
+            <Path d={tab(0, faceH, 3)} fill="none" stroke="#FFFFFF" strokeWidth={1.5} />
+            {/* gloss over the top half */}
+            <Path d={tab(3, faceH * 0.42, 0)} fill="url(#atGloss)" opacity={0.7} />
+          </Svg>
+        )}
+        <View style={[styles.row, { paddingBottom: DEPTH }]}>
+          <Animated.View style={[styles.megaphone, { transform: [{ rotate }, { scale }] }]}>
+            <Megaphone3D size={wp(34)} />
+          </Animated.View>
+          <View style={styles.text}>
+            <Text style={styles.line1} numberOfLines={1}>
+              {line1}
+            </Text>
+            <View style={styles.marker}>
+              <Text style={styles.line2} numberOfLines={1}>
+                {line2}
+              </Text>
+            </View>
+          </View>
         </View>
-      </View>
-    </PulsePressable>
+      </Animated.View>
+    </Pressable>
   );
 }
 
+// Optically equal margins: the right end is a half-circle, so the text needs a
+// little more room there than the megaphone needs at the square left edge.
+const PAD_LEFT = wp(8);
+const PAD_RIGHT = wp(13);
+
 const styles = StyleSheet.create({
-  tile: {
+  tab: {
+    minHeight: HEIGHT,
+    justifyContent: 'center',
+  },
+  row: {
+    flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     gap: wp(3),
-    minHeight: hp(64),
-    paddingLeft: wp(5),
-    paddingRight: wp(5),
-    paddingVertical: hp(7),
-    overflow: 'hidden',
-    borderTopRightRadius: wp(18),
-    borderBottomRightRadius: wp(18),
-    backgroundColor: '#FFFFFF',
-    shadowColor: '#0B3B8C',
-    shadowOpacity: 0.2,
-    shadowRadius: 8,
-    shadowOffset: { width: 0, height: 3 },
-    elevation: 4,
+    paddingLeft: PAD_LEFT,
+    paddingRight: PAD_RIGHT,
   },
-  megaphone: { width: wp(38), alignItems: 'center' },
-  text: { flex: 1, alignItems: 'flex-start', gap: hp(4) },
-  line1: { fontSize: fontSize(11.5), fontWeight: '900', color: '#0F2A5C' },
+  megaphone: { width: wp(34), alignItems: 'center' },
+  text: { flex: 1, alignItems: 'flex-start', gap: wp(4) },
+  line1: { fontSize: fontSize(11), fontWeight: '900', color: '#0F2A5C' },
   marker: {
-    paddingHorizontal: wp(5),
-    paddingVertical: hp(2),
+    paddingHorizontal: wp(4),
+    paddingVertical: wp(2),
     borderRadius: wp(6),
     backgroundColor: '#E6007E',
   },
-  line2: { fontSize: fontSize(10.5), fontWeight: '900', color: '#FFFFFF' },
+  line2: { fontSize: fontSize(10), fontWeight: '900', color: '#FFFFFF' },
 });
