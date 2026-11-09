@@ -13,6 +13,8 @@ import { useFocusEffect } from '@react-navigation/native';
 import { AdCooldownPill } from './AdCooldownPill';
 import { AdWatchButton } from './AdWatchButton';
 import { AdCapsule } from './AdCapsule';
+import { HomeTile } from '@/features/home/ui/HomeCards';
+import { ClockBall, PlayBall } from '@/features/home/ui/icons';
 import { showRewardedAd, preloadRewardedAd } from '@/shared/lib/admob';
 import { useBonus } from '@/shared/lib/hooks/useBonus';
 import { useLanguage } from '@/shared/lib/hooks';
@@ -35,8 +37,9 @@ import { wp, hp, fontSize } from '@/shared/lib/responsive';
 interface RewardedAdButtonProps {
   onSuccess?: () => void;
   onError?: (error: string) => void;
-  /** 'capsule' — the white capsule on the wheel card (David, 04.11). */
-  variant?: 'pill' | 'capsule';
+  /** 'capsule' — the white capsule on the wheel card (David, 04.11).
+   *  'tile' — the first of the three tiles under the balance (David, 09.11). */
+  variant?: 'pill' | 'capsule' | 'tile';
 }
 
 function isAlreadyRewardedMessage(msg: string | undefined): boolean {
@@ -319,6 +322,38 @@ export const RewardedAdButton: React.FC<RewardedAdButtonProps> = ({
   };
 
   const timeLabel = formatSecondsCountdown(secondsLeft);
+
+  if (variant === 'tile') {
+    if (blocked) {
+      return (
+        <HomeTile
+          muted
+          icon={<ClockBall size={wp(32)} />}
+          title={t.main.home.untilAd}
+          subtitle={timeLabel}
+          accessibilityLabel={t.main.home.nextAdIn.replace('{time}', timeLabel)}
+        />
+      );
+    }
+    if (loading) {
+      return (
+        <HomeTile
+          muted
+          icon={<ActivityIndicator color="#1673E6" size="small" />}
+          title={t.main.home.watchAdLoading}
+        />
+      );
+    }
+    return (
+      <HomeTile
+        icon={<PlayBall size={wp(32)} />}
+        title={t.main.home.adWatchTitle}
+        subtitle={formatRewardPerViewLabel(language === 'en' ? 'en-US' : 'ru-RU')}
+        accessibilityLabel={t.main.home.watchAds}
+        onPress={handleWatchAd}
+      />
+    );
+  }
 
   if (variant === 'capsule') {
     if (blocked) {

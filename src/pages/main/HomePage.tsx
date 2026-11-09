@@ -15,18 +15,7 @@ import {
   Pressable,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import {
-  Settings,
-  Languages,
-  Plane,
-  User,
-  Camera,
-  Pencil,
-  ChevronRight,
-  ShoppingBag,
-  Trophy,
-  Facebook,
-} from 'lucide-react-native';
+import { Settings, Languages, User, Camera, Pencil, ChevronRight } from 'lucide-react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as ImagePicker from 'expo-image-picker';
 import { apiClient } from '@/shared/lib/api/apiClient';
@@ -40,8 +29,16 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { AirplaneBackground } from '../../shared/ui/AirplaneBackground';
 import { AdBanner } from '@/features/ads/ui/AdBanner';
 import { RewardedAdButton } from '@/features/ads/ui/RewardedAdButton';
-import { BuyTwaButton } from '@/features/twa-rewards/ui/BuyTwaButton';
-import { AdvertiseTile } from '@/features/ads/ui/AdvertiseTile';
+import {
+  AdvertiseRow,
+  BalanceHero,
+  HomeTile,
+  InstallmentBanner,
+  MarketBanner,
+  QuickActionCard,
+  TourPriceButton,
+} from '@/features/home/ui/HomeCards';
+import { BagOutline, CoinsPlus, FacebookBadge, Trophy3D } from '@/features/home/ui/icons';
 import { WinnersTicker } from '@/features/prize-wheel/ui/WinnersTicker';
 import { wheelApi } from '@/features/prize-wheel/api/wheelApi';
 import { usePressPulse, useBreathe } from '@/shared/ui/PressPulse';
@@ -380,65 +377,44 @@ export const HomePage = () => {
           </View>
         </View>
 
-        {/* Main Banner - Balance Card */}
+        {/* Balance — David's mockup 09.11: sky pill, then three tiles */}
         <View style={styles.bannerSection}>
-          <ImageBackground
-            source={require('../../../assets/header.png')}
-            style={styles.balanceBanner}
-            imageStyle={styles.balanceBannerImage}
-            resizeMode="cover">
-            {/* Padding lives here, not on the ImageBackground's own style —
-                ImageBackground internally gives its <Image> a width equal to
-                this style's width value, and RN resolves that percentage
-                against the parent's content box (i.e. minus its own
-                padding). Padding on the same style you're feeding the image
-                shrinks the image itself, leaving a gap where the card's
-                backgroundColor shows through. */}
-            <View style={styles.balanceBannerContent}>
-              <View style={styles.balanceLabelRow}>
-                <Plane size={18} color="#FFFFFF" strokeWidth={2.5} />
-                <Text style={styles.balanceBannerLabel}>{t.main.home.balance}</Text>
-              </View>
-              <View style={styles.balanceAmountRow}>
-                <Text style={styles.balanceBannerAmount}>{formattedBalance}</Text>
-                <Text style={styles.balanceBannerUnit}>TWA</Text>
-              </View>
-              <Text style={styles.balanceBannerHint}>{t.main.home.hint}</Text>
-              <View style={styles.balanceButtonsRow}>
-                <View style={styles.advertiseSlot}>
-                  <AdvertiseTile
-                    tag={t.main.home.advertiseTag}
-                    line1={t.main.home.advertiseLine1}
-                    line2={t.main.home.advertiseLine2}
-                    onPress={handleAdvertise}
-                  />
-                </View>
-                <View style={styles.buyButtonSlot}>
-                  <BuyTwaButton
-                    label={t.main.home.buyTwaBtn}
-                    onPress={() => navigation.navigate('TopUp')}
-                  />
-                </View>
-              </View>
-            </View>
-          </ImageBackground>
+          <BalanceHero label={t.main.home.balance} amount={formattedBalance} unit="TWA" />
+          <View style={styles.tilesRow}>
+            <RewardedAdButton variant="tile" onSuccess={() => void fetchBalance()} />
+            <HomeTile
+              icon={<CoinsPlus size={wp(36)} />}
+              title={t.main.home.buyTwaTitle}
+              onPress={() => navigation.navigate('TopUp')}
+            />
+            <HomeTile
+              icon={<BagOutline size={wp(30)} />}
+              title={t.main.home.shopTitle}
+              subtitle={t.main.home.shopSubtitle}
+              subtitleTone="grey"
+              onPress={() => navigation.navigate('BonusShop')}
+            />
+          </View>
         </View>
 
-        {/* Shop */}
-        <View style={styles.shopSection}>
-          <TouchableOpacity
-            activeOpacity={0.85}
-            style={styles.shopCard}
-            onPress={() => navigation.navigate('BonusShop')}>
-            <View style={styles.shopIconBox}>
-              <ShoppingBag size={wp(24)} color="#0EA5E9" strokeWidth={2.2} />
-            </View>
-            <View style={styles.shopTextBox}>
-              <Text style={styles.shopTitle}>{t.main.home.shopTitle}</Text>
-              <Text style={styles.shopSubtitle}>{t.main.home.shopSubtitle}</Text>
-            </View>
-            <ChevronRight size={wp(20)} color="#94A3B8" strokeWidth={2} />
-          </TouchableOpacity>
+        {/* TWA Market */}
+        <View style={styles.cardSection}>
+          <MarketBanner
+            line1={t.main.home.marketLine1}
+            line2={t.main.home.marketLine2}
+            onPress={() => navigation.navigate('BonusShop')}
+          />
+        </View>
+
+        {/* Рассрочка на тур */}
+        <View style={styles.cardSection}>
+          <InstallmentBanner
+            title={t.main.home.installTitle}
+            text={t.main.home.installText}
+            badge={t.main.home.installBadge}
+            cta={t.main.home.installCta}
+            onPress={() => navigation.navigate('InstallmentCalculator')}
+          />
         </View>
 
         {/* Wheel of Fortune */}
@@ -473,37 +449,46 @@ export const HomePage = () => {
           </PulseCard>
         </View>
 
-        {/* Quick actions */}
+        {/* Quick actions — two cards side by side (David, 09.11) */}
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>{t.main.home.quickActions}</Text>
-          <View style={styles.gamesContainer}>
-            <TouchableOpacity
-              style={styles.gameItem}
+          <Text style={styles.sectionTitle}>⚡ {t.main.home.quickActions}</Text>
+          <View style={styles.quickRow}>
+            <QuickActionCard
+              tint="blue"
+              icon={<FacebookBadge size={wp(34)} />}
+              title={t.main.home.facebookTitle}
+              subtitle={t.main.home.facebookSubtitle}
               onPress={handleOpenFacebook}
-              activeOpacity={0.82}>
-              <View style={[styles.quickActionIconBox, styles.facebookIconBox]}>
-                <Facebook size={wp(22)} color="#1877F2" strokeWidth={2} fill="#1877F2" />
-              </View>
-              <View style={styles.gameInfo}>
-                <Text style={styles.gameTitle}>{t.main.home.facebookTitle}</Text>
-                <Text style={styles.gameSubtitle}>{t.main.home.facebookSubtitle}</Text>
-              </View>
-              <ChevronRight size={wp(18)} color="#94A3B8" strokeWidth={2} />
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={[styles.gameItem, styles.gameItemLast]}
+            />
+            <QuickActionCard
+              tint="violet"
+              icon={<Trophy3D size={wp(38)} />}
+              title={t.main.home.topsTitle}
+              subtitle={t.main.home.topsSubtitle}
               onPress={handleOpenTops}
-              activeOpacity={0.82}>
-              <View style={[styles.quickActionIconBox, styles.topsIconBox]}>
-                <Trophy size={wp(22)} color="#8B5CF6" strokeWidth={2} />
-              </View>
-              <View style={styles.gameInfo}>
-                <Text style={styles.gameTitle}>{t.main.home.topsTitle}</Text>
-                <Text style={styles.gameSubtitle}>{t.main.home.topsSubtitle}</Text>
-              </View>
-              <ChevronRight size={wp(18)} color="#94A3B8" strokeWidth={2} />
-            </TouchableOpacity>
+            />
           </View>
+        </View>
+
+        {/* Chat with a ready question (David's sample) */}
+        <View style={styles.cardSection}>
+          <TourPriceButton
+            line1={t.main.home.tourPriceLine1}
+            line2={t.main.home.tourPriceLine2}
+            onPress={() =>
+              navigation.navigate('Chat', { draftMessage: t.main.home.tourPriceDraft })
+            }
+          />
+        </View>
+
+        {/* "Ваша реклама в приложении!" — kept from the first task, now its own row */}
+        <View style={styles.cardSection}>
+          <AdvertiseRow
+            tag={t.main.home.advertiseTag}
+            line1={t.main.home.advertiseLine1}
+            line2={t.main.home.advertiseLine2}
+            onPress={handleAdvertise}
+          />
         </View>
 
         {/* Banner Ad — между секциями */}
@@ -695,6 +680,20 @@ const styles = StyleSheet.create({
   bannerSection: {
     paddingHorizontal: wp(16),
     paddingTop: hp(16),
+  },
+  tilesRow: {
+    flexDirection: 'row',
+    gap: wp(8),
+    marginTop: hp(14),
+  },
+  cardSection: {
+    paddingHorizontal: wp(16),
+    paddingTop: hp(14),
+  },
+  quickRow: {
+    flexDirection: 'row',
+    gap: wp(10),
+    paddingHorizontal: wp(16),
   },
   balanceBanner: {
     width: '100%',

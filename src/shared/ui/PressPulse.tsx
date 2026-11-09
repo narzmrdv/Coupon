@@ -99,6 +99,8 @@ type Props = Omit<PressableProps, 'style' | 'children'> & {
   style?: StyleProp<ViewStyle>;
   /** Radius of the pulse ring — match the control's corner radius. */
   ringRadius?: number;
+  /** Style for the outer Pressable — e.g. flex: 1 so the control fills a row cell. */
+  containerStyle?: StyleProp<ViewStyle>;
   /** Extra breathing scale (from useBreathe) multiplied with the press scale. */
   breathe?: Animated.AnimatedInterpolation<number>;
   children: React.ReactNode;
@@ -107,6 +109,7 @@ type Props = Omit<PressableProps, 'style' | 'children'> & {
 /** Pressable with the shared sink + spring + ring pulse. */
 export function PulsePressable({
   style,
+  containerStyle,
   ringRadius,
   breathe,
   children,
@@ -119,6 +122,7 @@ export function PulsePressable({
   return (
     <Pressable
       {...rest}
+      style={containerStyle}
       onPressIn={(e) => {
         p.onPressIn();
         onPressIn?.(e);
