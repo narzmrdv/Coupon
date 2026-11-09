@@ -111,13 +111,16 @@ export const SECTORS: Sector[] = [
     title: { ru: 'Экскурсия', uk: 'Екскурсія', en: 'Excursion' },
   },
   {
+    // id stays 'gift' (server records and promo history use it); since 09.11
+    // this wedge is 0.02 TWA on a gold field, like 0.01 TWA
     id: 'gift',
-    kind: 'promo',
+    kind: 'twa',
+    amount: 0.02,
     weight: 12_903_782, // real ≈ 2% with MAX_EMPTY_STREAK
-    colors: ['#FF3DBB', '#B5128A'],
-    ink: '#FFFFFF',
-    label: { ru: ['ПОДАРОК-', 'СЮРПРИЗ'], uk: ['ПОДАРУНОК-', 'СЮРПРИЗ'], en: ['SURPRISE', 'GIFT'] },
-    title: { ru: 'Подарок-сюрприз', uk: 'Подарунок-сюрприз', en: 'Surprise gift' },
+    colors: ['#FFD54A', '#F59E0B'],
+    ink: '#3A2400',
+    label: { ru: ['0.02 TWA'], uk: ['0.02 TWA'], en: ['0.02 TWA'] },
+    title: { ru: '0.02 TWA', uk: '0.02 TWA', en: '0.02 TWA' },
   },
   {
     id: 'free_spin',
@@ -138,8 +141,8 @@ export const SECTORS: Sector[] = [
     weight: 771_790_166, // real ≈ 64.6% with MAX_EMPTY_STREAK
     colors: ['#FFFFFF', '#E6E1D8'],
     ink: '#15204A',
-    label: { ru: ['ПУСТОЙ', 'СЛОТ'], uk: ['ПОРОЖНІЙ', 'СЛОТ'], en: ['NO', 'PRIZE'] },
-    title: { ru: 'Пустой слот', uk: 'Порожній слот', en: 'No prize' },
+    label: { ru: ['КРУТИ', 'ЕЩЁ'], uk: ['КРУТИ', 'ЩЕ'], en: ['SPIN', 'AGAIN'] },
+    title: { ru: 'Крути ещё', uk: 'Крути ще', en: 'Spin again' },
   },
 ];
 

@@ -52,7 +52,7 @@ LABELS = {  # bbox in reference px, line count
     'twa001': ((800, 598, 965, 637), 1),
     'twa5': ((810, 754, 930, 792), 1),
     'free_spin': ((278, 564, 464, 632), 2),
-    'gift': ((308, 750, 468, 812), 2),
+    'gift': ((294, 688, 459, 727), 1),      # 0.02 TWA since 09.11: where 0.01 TWA has its label
     'excursion': ((432, 882, 606, 920), 1),
     'tour3': ((652, 856, 818, 962), 3),
 }
@@ -194,7 +194,7 @@ def disc_from(img):
 
 
 def recolor_empty(disc):
-    """Grey 'empty' wedge → warm white with a new red cross (friendlier than grey)."""
+    """Grey 'empty' wedge → warm white with a round "again" arrow (Крути ещё)."""
     D = disc.shape[0]
     yy, xx = np.mgrid[0:D, 0:D].astype(np.float32)
     ang = (np.degrees(np.arctan2(xx - RC, -(yy - RC))) + 360) % 360
@@ -219,28 +219,70 @@ def recolor_empty(disc):
     out = disc.astype(np.float32)
     out[grey] = white[grey]
     out = np.clip(out, 0, 255).astype(np.uint8)
-    # new cross, drawn at 4× then scaled down: soft shadow, dark rim, body, highlight
-    S, half, w = 4, 26, 16
+    # 09.11: the wedge reads "Крути ещё" now — a round "again" arrow instead of
+    # the red cross, drawn at 4× then scaled down: soft shadow, dark rim, body
+    S, R0, w = 4, 25, 10
     big = cv2.resize(out, None, fx=S, fy=S, interpolation=cv2.INTER_CUBIC)
-    c = (int(xc * S), int(yc * S))
+    c = (xc * S, yc * S)
 
-    def stroke(img, col, width, off=(0, 0)):
-        for sgn in (1, -1):
-            p1 = (c[0] - half * S + off[0], c[1] - sgn * half * S + off[1])
-            p2 = (c[0] + half * S + off[0], c[1] + sgn * half * S + off[1])
-            cv2.line(img, p1, p2, col, width * S, cv2.LINE_AA)
+    def again(img, col, width, off=(0, 0), head=1.0):
+        cx, cy = c[0] + off[0], c[1] + off[1]
+        r = R0 * S
+        # arc from 300° round to 30° (clockwise, gap at the top right)
+        pts = []
+        for d in np.linspace(-60, 230, 120):
+            t = np.radians(d)
+            pts.append((cx + r * np.cos(t), cy + r * np.sin(t)))
+        cv2.polylines(img, [np.int32(pts)], False, col, int(width * S), cv2.LINE_AA)
+        # arrow head at the 230° end, pointing on clockwise
+        t = np.radians(230)
+        end = np.array([cx + r * np.cos(t), cy + r * np.sin(t)])
+        tang = np.array([-np.sin(t), np.cos(t)])           # direction of travel
+        norm = np.array([np.cos(t), np.sin(t)])
+        L = width * 1.9 * head * S
+        tip = end + tang * L * 0.95
+        p1 = end + norm * L * 0.85
+        p2 = end - norm * L * 0.85
+        cv2.fillPoly(img, [np.int32([p1, tip, p2])], col, cv2.LINE_AA)
 
     sh = big.copy()
-    stroke(sh, (70, 60, 110), w + 3, off=(0, 4 * S))
+    again(sh, (110, 70, 30), w + 3, off=(0, 4 * S))
     sh = cv2.GaussianBlur(sh, (0, 0), 3 * S)
     big = cv2.addWeighted(sh, 0.4, big, 0.6, 0)
-    stroke(big, (24, 16, 150), w + 2)            # dark rim
-    stroke(big, (50, 38, 222), w)                # red body
-    # (no inner highlight stroke: offset, it read as a second white cross)
+    again(big, (140, 60, 10), w + 2, head=1.08)       # dark rim (BGR)
+    again(big, (245, 140, 30), w)                     # blue body
     return cv2.resize(big, (out.shape[1], out.shape[0]), interpolation=cv2.INTER_AREA)
 
 
-DISC_FINAL = recolor_empty(disc_from(ref_intl_disc))
+def gold_gift(disc):
+    """09.11: 'Подарок-сюрприз' became '0.02 TWA' on a gold field like '0.01 TWA'.
+    The 0.01 TWA wedge (coins, gold gradient, label already erased) is warped
+    into the gift wedge in polar coordinates: same radius, angle stretched from
+    one wedge to the other, so the coins and the shading keep their look."""
+    D = disc.shape[0]
+    yy, xx = np.mgrid[0:D, 0:D].astype(np.float32)
+    ang = (np.degrees(np.arctan2(xx - RC, -(yy - RC))) + 360) % 360
+    rad = np.hypot(xx - RC, yy - RC)
+    g0, g1 = SEPS[6], SEPS[7]                       # gift: 223.6 → 264.5
+    s0, s1 = SEPS[2], SEPS[3]                       # 0.01 TWA: 61.0 → 96.7
+
+    def dist_to_ray(deg):
+        t = np.radians(deg)
+        ux, uy = np.sin(t), -np.cos(t)
+        return np.abs((xx - RC) * uy - (yy - RC) * ux)
+
+    m = (ang > g0) & (ang < g1) & (rad > HUB_R - 6) & (rad < RC)
+    m &= (dist_to_ray(g0) > 4.5) & (dist_to_ray(g1) > 4.5)
+    src_ang = np.radians(s0 + (ang - g0) / (g1 - g0) * (s1 - s0))
+    mx = (RC + rad * np.sin(src_ang)).astype(np.float32)
+    my = (RC - rad * np.cos(src_ang)).astype(np.float32)
+    warped = cv2.remap(disc, mx, my, cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE)
+    out = disc.copy()
+    out[m] = warped[m]
+    return out
+
+
+DISC_FINAL = gold_gift(recolor_empty(disc_from(ref_intl_disc)))
 cv2.imwrite(os.path.join(OUT, 'wheel_disc.jpg'), DISC_FINAL, [cv2.IMWRITE_JPEG_QUALITY, 92])
 
 
@@ -248,7 +290,7 @@ cv2.imwrite(os.path.join(OUT, 'wheel_disc.jpg'), DISC_FINAL, [cv2.IMWRITE_JPEG_Q
 TILES = {
     'hotel7': (627, 350, 64), 'twa1': (818, 413, 58), 'twa001': (882, 557, 56),
     'twa5': (862, 718, 56), 'tour3': (712, 826, 60), 'excursion': (527, 836, 60),
-    'gift': (391, 712, 54), 'free_spin': (360, 530, 54), 'empty': (447, 393, 46),
+    'gift': (395, 772, 56), 'free_spin': (360, 530, 54), 'empty': (447, 393, 46),
 }
 D = RC * 2
 _yy, _xx = np.mgrid[0:D, 0:D].astype(np.float32)

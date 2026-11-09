@@ -1,6 +1,6 @@
 import React from 'react';
 import { Image } from 'react-native';
-import Svg, { Defs, G, LinearGradient, Line, Rect, Stop } from 'react-native-svg';
+import Svg, { Defs, G, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 import type { SectorId } from '../model/sectors';
 
 /** Prize art cut from the wheel itself (scripts/wheel-art/build.py). */
@@ -23,17 +23,38 @@ export function PrizeTile({ id, size, radius }: { id: SectorId; size: number; ra
 }
 
 /**
- * "Empty slot" tile, drawn as vectors: a raster crop of the wheel blurred when
- * enlarged and its highlight read as a second, off-centre cross. Both strokes
- * share one centre, so the cross sits exactly in the middle at any size.
+ * "Крути ещё" tile (the empty wedge since 09.11), drawn as vectors so it stays
+ * sharp at any size: a round "again" arrow, the same mark as on the wheel.
  */
 function EmptyTile({ size, radius }: { size: number; radius: number }) {
   const c = 66;
-  const a = 34; // half-length of each arm along the diagonal
-  const arms = (props: object) => (
-    <G {...props}>
-      <Line x1={c - a} y1={c - a} x2={c + a} y2={c + a} strokeLinecap="round" />
-      <Line x1={c - a} y1={c + a} x2={c + a} y2={c - a} strokeLinecap="round" />
+  const r = 32;
+  const at = (deg: number) => {
+    const t = (deg * Math.PI) / 180;
+    return [c + r * Math.cos(t), c + r * Math.sin(t)];
+  };
+  // arc clockwise from -60° to 230°, arrow head at the 230° end
+  const [sx, sy] = at(-60);
+  const [ex, ey] = at(230);
+  const arc = `M ${sx} ${sy} A ${r} ${r} 0 1 1 ${ex} ${ey}`;
+  const t = (230 * Math.PI) / 180;
+  const tang = [-Math.sin(t), Math.cos(t)];
+  const norm = [Math.cos(t), Math.sin(t)];
+  const L = 17;
+  const head =
+    `M ${ex + norm[0] * L} ${ey + norm[1] * L} ` +
+    `L ${ex + tang[0] * L * 1.05} ${ey + tang[1] * L * 1.05} ` +
+    `L ${ex - norm[0] * L} ${ey - norm[1] * L} Z`;
+  const mark = (stroke: string, width: number, dy = 0, opacity = 1) => (
+    <G translateY={dy} opacity={opacity}>
+      <Path d={arc} stroke={stroke} strokeWidth={width} strokeLinecap="round" fill="none" />
+      <Path
+        d={head}
+        fill={stroke}
+        stroke={stroke}
+        strokeWidth={width - 14}
+        strokeLinejoin="round"
+      />
     </G>
   );
   return (
@@ -43,15 +64,11 @@ function EmptyTile({ size, radius }: { size: number; radius: number }) {
           <Stop offset="0" stopColor="#FFFDF8" />
           <Stop offset="1" stopColor="#EFE8DC" />
         </LinearGradient>
-        <LinearGradient id="etRed" x1="0" y1="0" x2="0" y2="1">
-          <Stop offset="0" stopColor="#FF5A64" />
-          <Stop offset="1" stopColor="#D3192B" />
-        </LinearGradient>
       </Defs>
       <Rect x={0} y={0} width={132} height={132} rx={21} fill="url(#etBg)" />
-      {arms({ stroke: '#5A0A12', strokeOpacity: 0.18, strokeWidth: 28, translateY: 4 })}
-      {arms({ stroke: '#8E0E1B', strokeWidth: 27 })}
-      {arms({ stroke: 'url(#etRed)', strokeWidth: 21 })}
+      {mark('#0B3E8C', 20, 4, 0.18)}
+      {mark('#0B4FB3', 19)}
+      {mark('#1E8BFF', 14)}
     </Svg>
   );
 }

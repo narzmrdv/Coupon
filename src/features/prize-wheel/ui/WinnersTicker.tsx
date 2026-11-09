@@ -10,7 +10,7 @@ import { DEMO_WINNERS, DEMO_WINNERS_ON } from '../model/demoWinners';
 /** Below this many real wins, prize lines are mixed into the feed. */
 const FEW_WINS = 8;
 /** Prizes to advertise while the feed is thin, most exciting first. */
-const SHOWCASE: SectorId[] = ['hotel7', 'twa5', 'excursion', 'tour3', 'twa1', 'gift'];
+const SHOWCASE: SectorId[] = ['hotel7', 'twa5', 'excursion', 'tour3', 'twa1', 'free_spin'];
 
 type Item =
   { kind: 'win'; sectorId: SectorId; win: Winner } | { kind: 'prize'; sectorId: SectorId };

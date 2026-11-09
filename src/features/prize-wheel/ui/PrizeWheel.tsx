@@ -407,7 +407,7 @@ function DiscLabels({ size, lang }: { size: number; lang: Lang }) {
         const sizes = lines.map((l) => (/^\d+%$/.test(l) ? fs * 1.45 : fs));
         const total = sizes.reduce((a, b) => a + b * 1.04, 0);
         let y = ART.discR + L.cy - total / 2;
-        const dark = sec.id === 'twa001' || sec.id === 'empty';
+        const dark = sec.id === 'twa001' || sec.id === 'gift' || sec.id === 'empty';
         return (
           <G key={sec.id}>
             {lines.map((line, k) => {
