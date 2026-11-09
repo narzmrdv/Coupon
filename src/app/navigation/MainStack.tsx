@@ -25,6 +25,7 @@ import { TourPaymentScreen } from '../../pages/main/TourPaymentScreen';
 import { InstallmentScheduleScreen } from '../../pages/main/InstallmentScheduleScreen';
 import { InstallmentPaymentDetailsScreen } from '../../pages/main/InstallmentPaymentDetailsScreen';
 import { InstallmentsListScreen } from '../../pages/main/InstallmentsListScreen';
+import { TopPlayersScreen } from '../../pages/main/TopPlayersScreen';
 import { withScreenErrorBoundary } from '../../shared/ui/ScreenErrorBoundary';
 
 const SafeHomePage = withScreenErrorBoundary(HomePage);
@@ -35,6 +36,7 @@ const SafeMyPurchasesScreen = withScreenErrorBoundary(MyPurchasesScreen);
 const SafeSettingsScreen = withScreenErrorBoundary(SettingsScreen);
 const SafeLuckyTicketScreen = withScreenErrorBoundary(LuckyTicketScreen);
 const SafeWheelOfFortuneScreen = withScreenErrorBoundary(PrizeWheelScreen);
+const SafeTopPlayersScreen = withScreenErrorBoundary(TopPlayersScreen);
 const SafeMysteryBoxScreen = withScreenErrorBoundary(MysteryBoxScreen);
 const SafeTopUpScreen = withScreenErrorBoundary(TopUpScreen);
 const SafePaymentWebViewScreen = withScreenErrorBoundary(PaymentWebViewScreen);
@@ -72,6 +74,7 @@ export type RootStackParamList = {
   InstallmentSchedule: { installmentId: string };
   InstallmentPaymentDetails: { installmentId: string; paymentId: string };
   InstallmentsList: undefined;
+  TopPlayers: undefined;
 };
 
 const Tab = createBottomTabNavigator<MainTabParamList>();
@@ -198,6 +201,7 @@ export default function MainStack() {
         component={SafeInstallmentPaymentDetailsScreen}
       />
       <Stack.Screen name="InstallmentsList" component={SafeInstallmentsListScreen} />
+      <Stack.Screen name="TopPlayers" component={SafeTopPlayersScreen} />
     </Stack.Navigator>
   );
 }

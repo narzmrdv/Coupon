@@ -82,6 +82,7 @@ type RootStackParamList = {
   TopUp: undefined;
   InstallmentCalculator: { tourId?: number; amount?: number } | undefined;
   InstallmentsList: undefined;
+  TopPlayers: undefined;
 };
 
 type NavigationProp = CompositeNavigationProp<
@@ -292,13 +293,7 @@ export const HomePage = () => {
     void Linking.openURL(FACEBOOK_PAGE_URL);
   };
 
-  const handleOpenTops = () => {
-    // No leaderboard screen/backend yet — placeholder until that feature exists.
-    Alert.alert(
-      t.main.home.topsTitle,
-      language === 'en' ? 'Coming soon' : language === 'uk' ? 'Скоро' : 'Скоро'
-    );
-  };
+  const handleOpenTops = () => navigation.navigate('TopPlayers');
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
