@@ -13,7 +13,7 @@ import {
   KeyboardAvoidingView,
   Platform,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ArrowLeft, HelpCircle, CreditCard, Check } from 'lucide-react-native';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -98,6 +98,8 @@ const LABELS = {
 } as const;
 
 export const TopUpScreen: React.FC = () => {
+  // keep the bottom button above Android's nav bar (same fix as TourPayment)
+  const insets = useSafeAreaInsets();
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const { language } = useLanguage();
   const { balance } = useBonus();
@@ -311,7 +313,7 @@ export const TopUpScreen: React.FC = () => {
       </Modal>
 
       {/* ── Bottom Button ── */}
-      <View style={styles.bottomBar}>
+      <View style={[styles.bottomBar, { paddingBottom: hp(16) + insets.bottom }]}>
         <TouchableOpacity
           style={[styles.topUpBtn, paying && styles.topUpBtnDisabled]}
           activeOpacity={0.85}

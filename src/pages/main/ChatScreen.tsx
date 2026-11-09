@@ -11,7 +11,7 @@ import {
   ActivityIndicator,
   Alert,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Send, Paperclip } from 'lucide-react-native';
 import { useState, useRef, useEffect, useMemo } from 'react';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -47,9 +47,12 @@ type ChatRouteProp = RouteProp<MainTabParamList, 'Chat'>;
 
 export const ChatScreen = () => {
   const { t, language } = useLanguage();
+  // The tab bar grows by the system nav bar (MainStack), and that strip sat
+  // over the composer on Android (David, 09.11): lift it by the same amount.
+  const insets = useSafeAreaInsets();
   const dateLabels = useMemo(
     () => ({ today: t.common.today, yesterday: t.common.yesterday }),
-    [t.common.today, t.common.yesterday],
+    [t.common.today, t.common.yesterday]
   );
   const route = useRoute<ChatRouteProp>();
   const navigation = useNavigation();
@@ -186,7 +189,8 @@ export const ChatScreen = () => {
       for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
         if (cancelled) return;
         try {
-          if (__DEV__) console.log(`[ChatScreen] 🔌 Connecting to WebSocket... (attempt ${attempt + 1})`);
+          if (__DEV__)
+            console.log(`[ChatScreen] 🔌 Connecting to WebSocket... (attempt ${attempt + 1})`);
           await socketService.connect();
           if (cancelled) return;
           if (__DEV__) console.log('[ChatScreen] ✅ Connected! Now subscribing to events...');
@@ -197,7 +201,8 @@ export const ChatScreen = () => {
           if (__DEV__) console.log('[ChatScreen] ✅ Successfully subscribed to events');
           return;
         } catch (error) {
-          if (__DEV__) console.error(`[ChatScreen] ❌ Connect attempt ${attempt + 1} failed:`, error);
+          if (__DEV__)
+            console.error(`[ChatScreen] ❌ Connect attempt ${attempt + 1} failed:`, error);
           if (attempt < MAX_ATTEMPTS - 1 && !cancelled) {
             await new Promise((resolve) => setTimeout(resolve, 1000 * (attempt + 1)));
           }
@@ -267,7 +272,7 @@ export const ChatScreen = () => {
       setInputText((current) => current || messageText);
       Alert.alert(
         t.main.chat.error || 'Error',
-        t.main.chat.sendError || 'Failed to send the message. Please try again.',
+        t.main.chat.sendError || 'Failed to send the message. Please try again.'
       );
     }
   };
@@ -280,7 +285,8 @@ export const ChatScreen = () => {
       if (!permissionResult.granted) {
         Alert.alert(
           t.main.chat.permissionRequired || 'Permission required',
-          t.main.chat.galleryPermission || 'Please allow access to your photo library to send images.',
+          t.main.chat.galleryPermission ||
+            'Please allow access to your photo library to send images.'
         );
         return;
       }
@@ -310,13 +316,11 @@ export const ChatScreen = () => {
       } as any);
 
       // Загружаем на сервер
-      const uploadResponse = await apiClient.getInstance().post<{ imageUrl: string }>(
-        API_CONFIG.ENDPOINTS.MESSAGES.UPLOAD_IMAGE,
-        formData,
-        {
+      const uploadResponse = await apiClient
+        .getInstance()
+        .post<{ imageUrl: string }>(API_CONFIG.ENDPOINTS.MESSAGES.UPLOAD_IMAGE, formData, {
           headers: { 'Content-Type': 'multipart/form-data' },
-        },
-      );
+        });
 
       const imageUrl = uploadResponse.data.imageUrl;
 
@@ -339,7 +343,7 @@ export const ChatScreen = () => {
       const detail = [error?.message, error?.requestUrl].filter(Boolean).join(' — ');
       Alert.alert(
         t.main.chat.error || 'Error',
-        detail || t.main.chat.imageSendError || 'Failed to send image. Please try again.',
+        detail || t.main.chat.imageSendError || 'Failed to send image. Please try again.'
       );
     } finally {
       setIsUploading(false);
@@ -474,73 +478,74 @@ export const ChatScreen = () => {
                     <Text style={styles.dateText}>{item.label}</Text>
                   </View>
                 ) : (
-                <View
-                  key={item.id}
-                  style={[
-                    styles.messageWrapper,
-                    item.isUser ? styles.userMessageWrapper : styles.supportMessageWrapper,
-                  ]}>
-                  {/* Аватар поддержки с логотипом */}
-                  {!item.isUser && (
-                    <View style={styles.messageAvatarContainer}>
-                      <View style={styles.messageAvatar}>
-                        <Image
-                          source={require('../../../assets/logo.png')}
-                          style={styles.messageLogoImage}
-                        />
+                  <View
+                    key={item.id}
+                    style={[
+                      styles.messageWrapper,
+                      item.isUser ? styles.userMessageWrapper : styles.supportMessageWrapper,
+                    ]}>
+                    {/* Аватар поддержки с логотипом */}
+                    {!item.isUser && (
+                      <View style={styles.messageAvatarContainer}>
+                        <View style={styles.messageAvatar}>
+                          <Image
+                            source={require('../../../assets/logo.png')}
+                            style={styles.messageLogoImage}
+                          />
+                        </View>
                       </View>
-                    </View>
-                  )}
+                    )}
 
-                  {item.isUser ? (
-                    <LinearGradient
-                      colors={['#0EA5E9', '#0284C7']}
-                      start={{ x: 0, y: 0 }}
-                      end={{ x: 1, y: 1 }}
-                      style={[styles.messageBubble, styles.userMessage]}>
-                      {item.imageUrl && (
-                        <Image
-                          source={{ uri: getImageFullUrl(item.imageUrl) }}
-                          style={styles.messageImage}
-                          resizeMode="cover"
-                        />
-                      )}
-                      {item.text ? (
-                        <LinkifiedText
-                          text={item.text}
-                          style={[styles.messageText, styles.userMessageText]}
-                          linkStyle={styles.userMessageLink}
-                        />
-                      ) : null}
-                      <View style={styles.messageFooter}>
-                        <Text style={[styles.messageTime, styles.userMessageTime]}>
+                    {item.isUser ? (
+                      <LinearGradient
+                        colors={['#0EA5E9', '#0284C7']}
+                        start={{ x: 0, y: 0 }}
+                        end={{ x: 1, y: 1 }}
+                        style={[styles.messageBubble, styles.userMessage]}>
+                        {item.imageUrl && (
+                          <Image
+                            source={{ uri: getImageFullUrl(item.imageUrl) }}
+                            style={styles.messageImage}
+                            resizeMode="cover"
+                          />
+                        )}
+                        {item.text ? (
+                          <LinkifiedText
+                            text={item.text}
+                            style={[styles.messageText, styles.userMessageText]}
+                            linkStyle={styles.userMessageLink}
+                          />
+                        ) : null}
+                        <View style={styles.messageFooter}>
+                          <Text style={[styles.messageTime, styles.userMessageTime]}>
+                            {item.time}
+                          </Text>
+                          <Text style={styles.readStatus}>{item.isRead ? '✓✓' : '✓'}</Text>
+                        </View>
+                      </LinearGradient>
+                    ) : (
+                      <View style={[styles.messageBubble, styles.supportMessage]}>
+                        {item.imageUrl && (
+                          <Image
+                            source={{ uri: getImageFullUrl(item.imageUrl) }}
+                            style={styles.messageImage}
+                            resizeMode="cover"
+                          />
+                        )}
+                        {item.text ? (
+                          <LinkifiedText
+                            text={item.text}
+                            style={[styles.messageText, styles.supportMessageText]}
+                          />
+                        ) : null}
+                        <Text style={[styles.messageTime, styles.supportMessageTime]}>
                           {item.time}
                         </Text>
-                        <Text style={styles.readStatus}>{item.isRead ? '✓✓' : '✓'}</Text>
                       </View>
-                    </LinearGradient>
-                  ) : (
-                    <View style={[styles.messageBubble, styles.supportMessage]}>
-                      {item.imageUrl && (
-                        <Image
-                          source={{ uri: getImageFullUrl(item.imageUrl) }}
-                          style={styles.messageImage}
-                          resizeMode="cover"
-                        />
-                      )}
-                      {item.text ? (
-                        <LinkifiedText
-                          text={item.text}
-                          style={[styles.messageText, styles.supportMessageText]}
-                        />
-                      ) : null}
-                      <Text style={[styles.messageTime, styles.supportMessageTime]}>
-                        {item.time}
-                      </Text>
-                    </View>
-                  )}
-                </View>
-              ))}
+                    )}
+                  </View>
+                )
+              )}
 
               {/* Индикатор печати админа */}
               {isTyping && (
@@ -563,7 +568,7 @@ export const ChatScreen = () => {
         </ScrollView>
 
         {/* Input */}
-        <View style={styles.inputContainer}>
+        <View style={[styles.inputContainer, { paddingBottom: hp(12) + insets.bottom }]}>
           <TouchableOpacity
             style={[styles.attachButton, isUploading && styles.attachButtonDisabled]}
             activeOpacity={0.7}

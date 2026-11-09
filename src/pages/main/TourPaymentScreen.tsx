@@ -10,7 +10,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ArrowLeft, Check, CreditCard, Plane, ShieldCheck, Wallet } from 'lucide-react-native';
 import { PhotoHero, PrimaryButton, SectionLabel, SkyBackground } from '@/features/payments-ui/ui';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
@@ -30,6 +30,8 @@ type NavigationProp = NativeStackNavigationProp<RootStackParamList, 'TourPayment
 type ScreenRouteProp = RouteProp<RootStackParamList, 'TourPayment'>;
 
 export const TourPaymentScreen = () => {
+  // keep the pay button above Android's nav bar (David, 09.11: it was cut off)
+  const insets = useSafeAreaInsets();
   const navigation = useNavigation<NavigationProp>();
   const route = useRoute<ScreenRouteProp>();
   const { t } = useLanguage();
@@ -88,7 +90,7 @@ export const TourPaymentScreen = () => {
         <ScrollView
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
-          contentContainerStyle={styles.content}>
+          contentContainerStyle={[styles.content, { paddingBottom: hp(140) + insets.bottom }]}>
           {/* Hero */}
           <PhotoHero
             source={require('../../../assets/home/tour_hero.jpg')}
@@ -145,7 +147,7 @@ export const TourPaymentScreen = () => {
         </ScrollView>
       </KeyboardAvoidingView>
 
-      <View style={styles.bottomBar}>
+      <View style={[styles.bottomBar, { paddingBottom: hp(16) + insets.bottom }]}>
         <PrimaryButton
           label={copy.payTourButton}
           icon={<Plane size={wp(24)} color="#FFFFFF" strokeWidth={2.2} />}
