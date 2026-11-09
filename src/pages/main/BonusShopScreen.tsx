@@ -1,17 +1,14 @@
-import { useCallback } from 'react';
+import { useCallback, useState } from 'react';
 import {
   View,
   Text,
   StyleSheet,
   ScrollView,
   TouchableOpacity,
-  Image,
   ActivityIndicator,
   Dimensions,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { ArrowLeft, Star } from 'lucide-react-native';
-import { LinearGradient } from 'expo-linear-gradient';
 import { useLanguage, useBonus } from '@/shared/lib/hooks';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -19,16 +16,51 @@ import type { RootStackParamList } from '@/app/navigation/MainStack';
 import { AirplaneBackground } from '@/shared/ui/AirplaneBackground';
 import { ScreenErrorBoundary } from '@/shared/ui/ScreenErrorBoundary';
 import { TwaRewardsGrid } from '@/features/twa-rewards/ui/TwaRewardsGrid';
+import { MerchShowcase } from '@/features/twa-rewards/ui/MerchShowcase';
+import { PhotoHero, SkyBackground } from '@/features/payments-ui/ui';
+import { ArrowLeft, Gift, Map as MapIcon } from 'lucide-react-native';
 import { AdBanner } from '@/features/ads/ui/AdBanner';
 import { formatTwaAmount } from '@/shared/constants/adRewards';
 import { wp, hp, fontSize } from '@/shared/lib/responsive';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 
-const HERO_LABELS: Record<string, { title: string; subtitle: string }> = {
-  ru: { title: 'Потратьте бонусы', subtitle: 'Выберите награду по душе' },
-  en: { title: 'Spend bonuses',    subtitle: 'Choose a reward for your soul' },
-  uk: { title: 'Витратьте бонуси', subtitle: 'Оберіть нагороду до душі' },
+// David's mockups 07.11 / 09.11: photo hero, two categories, merch teaser
+const HERO_LABELS: Record<
+  string,
+  {
+    title: string;
+    highlight: string;
+    subtitle: string;
+    tours: string;
+    souvenirs: string;
+    rewards: string;
+  }
+> = {
+  ru: {
+    title: 'Обменивайте бонусы TWA',
+    highlight: 'на путешествия',
+    subtitle: 'Выберите награду по душе',
+    tours: 'Экскурсии',
+    souvenirs: 'Сувениры',
+    rewards: 'Доступные награды',
+  },
+  en: {
+    title: 'Exchange TWA bonuses',
+    highlight: 'for travel',
+    subtitle: 'Choose a reward you love',
+    tours: 'Excursions',
+    souvenirs: 'Souvenirs',
+    rewards: 'Available rewards',
+  },
+  uk: {
+    title: 'Обмінюйте бонуси TWA',
+    highlight: 'на подорожі',
+    subtitle: 'Оберіть нагороду до душі',
+    tours: 'Екскурсії',
+    souvenirs: 'Сувеніри',
+    rewards: 'Доступні нагороди',
+  },
 };
 
 export const BonusShopScreen = () => (
@@ -46,10 +78,12 @@ const BonusShopScreenBody = () => {
   useFocusEffect(
     useCallback(() => {
       void fetchBalance();
-    }, [fetchBalance]),
+    }, [fetchBalance])
   );
 
   const hero = HERO_LABELS[language] ?? HERO_LABELS.ru;
+  const merchLang = language === 'en' || language === 'uk' ? language : 'ru';
+  const [tab, setTab] = useState<'tours' | 'souvenirs'>('tours');
 
   if (loading && !balance) {
     return (
@@ -64,7 +98,7 @@ const BonusShopScreenBody = () => {
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
-      <AirplaneBackground />
+      <SkyBackground />
 
       {/* ── Header ── */}
       <View style={styles.header}>
@@ -85,42 +119,58 @@ const BonusShopScreenBody = () => {
         showsVerticalScrollIndicator={false}
         nestedScrollEnabled
         contentContainerStyle={styles.scroll}>
+        {/* ── Hero ── */}
+        <PhotoHero
+          source={require('../../../assets/excursions/paradise.jpg')}
+          icon={<Gift size={wp(24)} color="#FFFFFF" strokeWidth={2.2} />}
+          title={hero.title}
+          highlight={hero.highlight}
+          text={hero.subtitle}
+          style={styles.hero}
+        />
 
-        {/* ── Hero Card ── */}
-        <LinearGradient
-          colors={['#EFF6FF', '#DBEAFE', '#BFDBFE']}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 1 }}
-          style={styles.heroCard}>
+        {/* ── Categories ── */}
+        <View style={styles.tabs}>
+          {(['tours', 'souvenirs'] as const).map((k) => {
+            const on = tab === k;
+            return (
+              <TouchableOpacity
+                key={k}
+                activeOpacity={0.85}
+                onPress={() => setTab(k)}
+                accessibilityRole="tab"
+                accessibilityState={{ selected: on }}
+                style={[styles.tab, on && styles.tabOn]}>
+                {k === 'tours' ? (
+                  <MapIcon size={wp(18)} color={on ? '#FFFFFF' : '#1673E6'} strokeWidth={2.2} />
+                ) : (
+                  <Gift size={wp(18)} color={on ? '#FFFFFF' : '#1673E6'} strokeWidth={2.2} />
+                )}
+                <Text style={[styles.tabText, on && styles.tabTextOn]}>{hero[k]}</Text>
+              </TouchableOpacity>
+            );
+          })}
+        </View>
 
-          {/* Logo circle */}
-          <View style={styles.logoCircleOuter}>
-            <View style={styles.logoCircleInner}>
-              <Image
-                source={require('../../../assets/logo.png')}
-                style={styles.logoImage}
-                resizeMode="contain"
+        {tab === 'tours' ? (
+          <>
+            <Text style={styles.sectionTitle}>{hero.rewards}</Text>
+            <View style={styles.gridSection}>
+              <TwaRewardsGrid
+                balance={userBalance}
+                showTitle={false}
+                onBalanceChange={() => void fetchBalance()}
               />
             </View>
+            <View style={styles.merchSlot}>
+              <MerchShowcase lang={merchLang} />
+            </View>
+          </>
+        ) : (
+          <View style={styles.merchSlot}>
+            <MerchShowcase lang={merchLang} />
           </View>
-
-          {/* Text */}
-          <View style={styles.heroText}>
-            <Text style={styles.heroTitle}>{hero.title}</Text>
-            <Text style={styles.heroSubtitle}>{hero.subtitle}</Text>
-          </View>
-
-          {/* Star */}
-          <Star size={wp(32)} color="#0EA5E9" fill="#0EA5E9" strokeWidth={0} />
-        </LinearGradient>
-
-        {/* ── Rewards Grid ── */}
-        <View style={styles.gridSection}>
-          <TwaRewardsGrid
-            balance={userBalance}
-            onBalanceChange={() => void fetchBalance()}
-          />
-        </View>
+        )}
 
         {/* ── Banner Ad ── */}
         <View style={styles.adSlot}>
@@ -198,6 +248,30 @@ const styles = StyleSheet.create({
   // Without flex:1 here, the ScrollView sizes to its content instead of
   // being bounded by the remaining screen height — that's what made
   // scrolling unreliable ("works sometimes, not others").
+  hero: { marginBottom: hp(14) },
+  tabs: { flexDirection: 'row', gap: wp(10), marginBottom: hp(14) },
+  tab: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: wp(8),
+    paddingVertical: hp(11),
+    borderRadius: 999,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: '#D6E6FF',
+  },
+  tabOn: { backgroundColor: '#1673E6', borderColor: '#1673E6' },
+  tabText: { fontSize: fontSize(14), fontWeight: '800', color: '#1673E6' },
+  tabTextOn: { color: '#FFFFFF' },
+  sectionTitle: {
+    fontSize: fontSize(20),
+    fontWeight: '900',
+    color: '#0B2A6B',
+    marginBottom: hp(10),
+  },
+  merchSlot: { marginTop: hp(16) },
   scrollView: {
     flex: 1,
   },
