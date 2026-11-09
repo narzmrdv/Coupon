@@ -1,5 +1,6 @@
 import React, { useCallback, useState } from 'react';
 import {
+  ImageBackground,
   ActivityIndicator,
   ScrollView,
   StyleSheet,
@@ -8,7 +9,13 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { ArrowLeft, CalendarClock, ChevronRight, CreditCard } from 'lucide-react-native';
+import {
+  ArrowLeft,
+  CalendarClock,
+  ChevronRight,
+  CreditCard,
+  PencilLine,
+} from 'lucide-react-native';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 
@@ -17,8 +24,10 @@ import { installmentService } from '@/entities/installment/model/installmentServ
 import { formatMoney } from '@/features/installment/lib/money';
 import { useLanguage } from '@/shared/lib/hooks';
 import type { Installment } from '@/shared/types/installment';
-import { AirplaneBackground } from '@/shared/ui/AirplaneBackground';
-import { Button } from '@/shared/ui/Button';
+import { PrimaryButton, SecondaryButton, SkyBackground } from '@/features/payments-ui/ui';
+import { CalendarPercent3D } from '@/features/home/ui/icons';
+import { PLANE_PATH } from '@/shared/ui/three-d';
+import Svg, { Path } from 'react-native-svg';
 import { fontSize, hp, wp } from '@/shared/lib/responsive';
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList, 'InstallmentsList'>;
@@ -50,7 +59,7 @@ export const InstallmentsListScreen = () => {
       return () => {
         active = false;
       };
-    }, []),
+    }, [])
   );
 
   const locale = language === 'ru' ? 'ru-RU' : language === 'uk' ? 'uk-UA' : 'en-US';
@@ -63,7 +72,7 @@ export const InstallmentsListScreen = () => {
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
-      <AirplaneBackground />
+      <SkyBackground />
       <View style={styles.header}>
         <TouchableOpacity
           accessibilityRole="button"
@@ -76,13 +85,18 @@ export const InstallmentsListScreen = () => {
       </View>
 
       <View style={styles.addButtonContainer}>
-        <Button
-          title={copy.payTourButton}
+        <PrimaryButton
+          label={copy.payTourButton}
+          icon={
+            <Svg width={wp(28)} height={wp(28)} viewBox="0 0 24 24">
+              <Path d={PLANE_PATH} fill="#FFFFFF" />
+            </Svg>
+          }
           onPress={() => navigation.navigate('TourPayment')}
         />
-        <Button
-          title={copy.addInstallment}
-          variant="secondary"
+        <SecondaryButton
+          label={copy.addInstallment}
+          icon={<PencilLine size={wp(24)} color="#1673E6" strokeWidth={2.2} />}
           onPress={() => navigation.navigate('InstallmentCalculator')}
         />
       </View>
@@ -92,23 +106,33 @@ export const InstallmentsListScreen = () => {
           <ActivityIndicator size="large" color="#0EA5E9" />
         </View>
       ) : installments.length === 0 ? (
-        <View style={styles.emptyState}>
-          <View style={styles.emptyIcon}>
-            <CalendarClock size={40} color="#0EA5E9" strokeWidth={1.8} />
+        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.emptyScroll}>
+          {/* David's mockup 07.11: a travel picture and a card under it */}
+          <ImageBackground
+            source={require('../../../assets/home/pay_empty.jpg')}
+            style={styles.emptyArt}
+            imageStyle={styles.emptyArtImage}
+            resizeMode="cover">
+            <View style={styles.emptyArtBadge}>
+              <CalendarPercent3D size={wp(86)} />
+            </View>
+          </ImageBackground>
+          <View style={styles.emptyState}>
+            <View style={styles.emptyIcon}>
+              <CalendarClock size={36} color="#1673E6" strokeWidth={1.9} />
+            </View>
+            <Text style={styles.emptyTitle}>{copy.noInstallments}</Text>
+            <Text style={styles.emptyText}>{copy.emptyInstallmentsDescription}</Text>
           </View>
-          <Text style={styles.emptyTitle}>{copy.noInstallments}</Text>
-          <Text style={styles.emptyText}>{copy.emptyInstallmentsDescription}</Text>
-        </View>
+        </ScrollView>
       ) : (
-        <ScrollView
-          showsVerticalScrollIndicator={false}
-          contentContainerStyle={styles.content}>
+        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.content}>
           {installments.map((installment) => {
             const paidCount = installment.payments.filter(
-              (payment) => payment.status === 'paid',
+              (payment) => payment.status === 'paid'
             ).length;
             const nextPayment = installment.payments.find(
-              (payment) => payment.status === 'overdue' || payment.status === 'pending',
+              (payment) => payment.status === 'overdue' || payment.status === 'pending'
             );
 
             return (
@@ -180,9 +204,7 @@ export const InstallmentsListScreen = () => {
                   <View style={styles.nextPayment}>
                     <CalendarClock size={18} color="#0284C7" strokeWidth={2} />
                     <Text style={styles.nextPaymentLabel}>{copy.nextPayment}</Text>
-                    <Text style={styles.nextPaymentValue}>
-                      {formatDate(nextPayment.dueDate)}
-                    </Text>
+                    <Text style={styles.nextPaymentValue}>{formatDate(nextPayment.dueDate)}</Text>
                   </View>
                 )}
               </TouchableOpacity>
@@ -195,15 +217,12 @@ export const InstallmentsListScreen = () => {
 };
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F8FAFC' },
+  container: { flex: 1, backgroundColor: '#EEF7FF' },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: wp(16),
     paddingVertical: hp(12),
-    backgroundColor: '#FFFFFF',
-    borderBottomWidth: 1,
-    borderBottomColor: '#E2E8F0',
   },
   backButton: {
     width: wp(40),
@@ -277,27 +296,52 @@ const styles = StyleSheet.create({
   },
   nextPaymentLabel: { flex: 1, fontSize: fontSize(12), fontWeight: '600', color: '#0369A1' },
   nextPaymentValue: { fontSize: fontSize(12), fontWeight: '700', color: '#0C4A6E' },
-  emptyState: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: wp(28) },
+  emptyScroll: { paddingHorizontal: wp(16), paddingTop: hp(14), paddingBottom: hp(130) },
+  emptyArt: { height: hp(200), justifyContent: 'center', alignItems: 'center' },
+  emptyArtImage: { borderRadius: wp(24) },
+  emptyArtBadge: {
+    padding: wp(14),
+    borderRadius: wp(28),
+    backgroundColor: 'rgba(255, 255, 255, 0.55)',
+    borderWidth: 1.5,
+    borderColor: 'rgba(255, 255, 255, 0.9)',
+  },
+  emptyState: {
+    marginTop: -hp(26),
+    alignItems: 'center',
+    paddingHorizontal: wp(20),
+    paddingTop: hp(16),
+    paddingBottom: hp(22),
+    borderRadius: wp(24),
+    backgroundColor: 'rgba(255, 255, 255, 0.92)',
+    borderWidth: 1,
+    borderColor: '#FFFFFF',
+    shadowColor: '#1D6FE0',
+    shadowOpacity: 0.12,
+    shadowRadius: 14,
+    shadowOffset: { width: 0, height: 6 },
+    elevation: 3,
+  },
   emptyIcon: {
-    width: wp(80),
-    height: wp(80),
-    borderRadius: wp(26),
+    width: wp(64),
+    height: wp(64),
+    borderRadius: wp(20),
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#E0F2FE',
+    backgroundColor: '#E1EFFF',
   },
   emptyTitle: {
-    marginTop: hp(18),
+    marginTop: hp(12),
     textAlign: 'center',
-    fontSize: fontSize(20),
-    fontWeight: '700',
-    color: '#1E293B',
+    fontSize: fontSize(19),
+    fontWeight: '800',
+    color: '#0B2A6B',
   },
   emptyText: {
-    marginTop: hp(7),
+    marginTop: hp(6),
     textAlign: 'center',
     fontSize: fontSize(14),
     lineHeight: fontSize(20),
-    color: '#64748B',
+    color: '#475569',
   },
 });

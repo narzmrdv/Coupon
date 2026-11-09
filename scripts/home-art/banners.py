@@ -75,3 +75,14 @@ m = blend_right(bg, palms, 0.56, 0.74)
 cv2.imwrite(os.path.join(OUT, 'install_bg.jpg'), np.clip(m, 0, 255).astype(np.uint8),
             [cv2.IMWRITE_JPEG_QUALITY, 86])
 print('ok')
+
+# ── Hero photos for the payment screens (text and gradient are drawn in code) ─
+for name, crop, out in (
+    ('unsplash-1519046904884-53103b34b206.jpg', (0.0, 0.05, 0.56, 0.95), 'tour_hero.jpg'),
+    ('unsplash-1544550581-5f7ceaf7f992.jpg', (0.0, 0.18, 1.0, 0.62), 'install_hero.jpg'),
+    ('unsplash-1506953823976-52e1fdc0149a.jpg', (0.0, 0.25, 1.0, 0.80), 'pay_empty.jpg'),
+):
+    im = photo(name, crop, (1200, int(1200 * (crop[3] - crop[1]) / (crop[2] - crop[0]) *
+                                    (cv2.imread(os.path.join(HERE, 'src', name)).shape[0] /
+                                     cv2.imread(os.path.join(HERE, 'src', name)).shape[1]))))
+    cv2.imwrite(os.path.join(OUT, out), np.clip(im, 0, 255).astype(np.uint8), [cv2.IMWRITE_JPEG_QUALITY, 82])
