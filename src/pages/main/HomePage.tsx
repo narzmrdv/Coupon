@@ -446,7 +446,7 @@ export const HomePage = () => {
           <PulseCard onPress={() => navigation.navigate('WheelOfFortune')}>
             {(pulse) => (
               <ImageBackground
-                source={require('../../../assets/koleso.png')}
+                source={require('../../../assets/koleso_prizes.png')}
                 style={styles.wheelBanner}
                 imageStyle={styles.wheelBannerImage}
                 resizeMode="cover">
