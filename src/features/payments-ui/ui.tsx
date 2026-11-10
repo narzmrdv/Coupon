@@ -13,6 +13,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import Svg, { Defs, LinearGradient as SvgGradient, Path, Stop } from 'react-native-svg';
 import { ChevronRight } from 'lucide-react-native';
 import { PulsePressable } from '@/shared/ui/PressPulse';
+import { UI_BOLD, UI_HEAVY, UI_SEMI } from '@/shared/ui/fonts';
 import { wp, hp, fontSize } from '@/shared/lib/responsive';
 
 /**
@@ -205,6 +206,23 @@ export function SectionLabel({ icon, children }: { icon: React.ReactNode; childr
 
 const styles = StyleSheet.create({
   waves: { position: 'absolute', left: 0, right: 0, bottom: 0, height: hp(120) },
+  artTitle: {
+    fontFamily: UI_HEAVY,
+    color: '#FFFFFF',
+    textShadowColor: 'rgba(0, 30, 90, 0.35)',
+    textShadowOffset: { width: 0, height: 2 },
+    textShadowRadius: 4,
+  },
+  artText: { fontFamily: UI_SEMI, color: '#FFFFFF' },
+  artMark: {
+    alignSelf: 'flex-start',
+    backgroundColor: '#FFD60A',
+    transform: [{ rotate: '-4deg' }],
+  },
+  artMarkText: { fontFamily: UI_HEAVY, color: '#0B1E5B' },
+  artChip: { position: 'absolute', fontFamily: UI_BOLD, color: '#FFFFFF' },
+  artShopTitle: { fontFamily: UI_HEAVY, color: '#0B2A8C' },
+  artShopText: { fontFamily: UI_SEMI, color: '#0B2A8C' },
 
   heroShadow: {
     borderRadius: wp(24),
@@ -356,3 +374,194 @@ const styles = StyleSheet.create({
   },
   sectionText: { fontSize: fontSize(16), fontWeight: '800', color: '#0B2A6B' },
 });
+
+/* ───────────── Heroes cut from David's mockups (Alex, 10.11) ───────────── */
+
+export const HERO_ART = {
+  tour: { src: require('../../../assets/mockup/tour_hero.png'), ar: 1164 / 652 },
+  installment: { src: require('../../../assets/mockup/install_hero.png'), ar: 1174 / 584 },
+  shop: { src: require('../../../assets/mockup/shop_hero.png'), ar: 1136 / 272 },
+} as const;
+
+function YellowSwash({ w, h }: { w: number; h: number }) {
+  return (
+    <Svg width={w} height={h} viewBox="0 0 100 10" preserveAspectRatio="none">
+      <Path d="M2 7 Q 50 1 98 5 Q 50 4 2 9 Z" fill="#FFD60A" />
+    </Svg>
+  );
+}
+
+/** "Оплатить / полностью" hero of the tour payment screen. */
+export function TourHeroArt({
+  title,
+  highlight,
+  text,
+}: {
+  title: string;
+  highlight?: string;
+  text: string;
+}) {
+  const [w, setW] = React.useState(0);
+  const h = w / HERO_ART.tour.ar;
+  return (
+    <View style={styles.heroShadow} onLayout={(e) => setW(e.nativeEvent.layout.width)}>
+      {w > 0 && (
+        <ImageBackground
+          source={HERO_ART.tour.src}
+          style={{ width: w, height: h }}
+          resizeMode="stretch">
+          <View style={{ position: 'absolute', left: 0.072 * w, top: 0.425 * h, width: 0.52 * w }}>
+            <Text
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              style={[styles.artTitle, { fontSize: 0.11 * h, lineHeight: 0.13 * h }]}>
+              {title}
+            </Text>
+            {highlight ? (
+              <>
+                <Text
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                  style={[
+                    styles.artTitle,
+                    { color: '#FFD60A', fontSize: 0.11 * h, lineHeight: 0.13 * h },
+                  ]}>
+                  {highlight}
+                </Text>
+                <YellowSwash w={0.44 * w} h={0.035 * h} />
+              </>
+            ) : null}
+            <Text
+              numberOfLines={3}
+              style={[
+                styles.artText,
+                { marginTop: 0.035 * h, fontSize: 0.05 * h, lineHeight: 0.072 * h },
+              ]}>
+              {text}
+            </Text>
+          </View>
+        </ImageBackground>
+      )}
+    </View>
+  );
+}
+
+/** "Планируйте свой отдых / в рассрочку" hero with the three promises. */
+export function InstallmentHeroArt({
+  title,
+  highlight,
+  chips,
+}: {
+  title: string;
+  highlight: string;
+  chips: [string, string, string];
+}) {
+  const [w, setW] = React.useState(0);
+  const h = w / HERO_ART.installment.ar;
+  // two title lines, broken before the last word, as drawn
+  const words = title.split(' ');
+  const last = words.length > 1 ? words.pop()! : '';
+  const lines = last ? [words.join(' '), last] : [title];
+  if (lines.length === 2 && lines[0].split(' ').length > 1) {
+    // "Планируйте свой отдых" → "Планируйте" / "свой отдых"
+    const ws = title.split(' ');
+    lines[0] = ws[0];
+    lines[1] = ws.slice(1).join(' ');
+  }
+  const chipX = [0.175, 0.462, 0.792];
+  return (
+    <View style={styles.heroShadow} onLayout={(e) => setW(e.nativeEvent.layout.width)}>
+      {w > 0 && (
+        <ImageBackground
+          source={HERO_ART.installment.src}
+          style={{ width: w, height: h }}
+          resizeMode="stretch">
+          <View style={{ position: 'absolute', left: 0.078 * w, top: 0.225 * h, width: 0.5 * w }}>
+            {lines.map((l) => (
+              <Text
+                key={l}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                style={[styles.artTitle, { fontSize: 0.108 * h, lineHeight: 0.13 * h }]}>
+                {l}
+              </Text>
+            ))}
+            <View
+              style={[
+                styles.artMark,
+                { marginTop: 0.02 * h, paddingHorizontal: 0.025 * w, borderRadius: 0.025 * h },
+              ]}>
+              <Text
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                style={[styles.artMarkText, { fontSize: 0.105 * h, lineHeight: 0.15 * h }]}>
+                {highlight}
+              </Text>
+            </View>
+          </View>
+          {chips.map((c, i) => (
+            <Text
+              key={c}
+              numberOfLines={2}
+              style={[
+                styles.artChip,
+                {
+                  left: chipX[i] * w,
+                  top: 0.815 * h,
+                  width: (i === 2 ? 0.2 : 0.18) * w,
+                  fontSize: 0.044 * h,
+                  lineHeight: 0.056 * h,
+                },
+              ]}>
+              {c}
+            </Text>
+          ))}
+        </ImageBackground>
+      )}
+    </View>
+  );
+}
+
+/** "Применить бонусы TWA / Выберите награду по душе" hero of the bonus shop. */
+export function ShopHeroArt({ title, subtitle }: { title: string; subtitle: string }) {
+  const [w, setW] = React.useState(0);
+  const h = w / HERO_ART.shop.ar;
+  return (
+    <View style={styles.heroShadow} onLayout={(e) => setW(e.nativeEvent.layout.width)}>
+      {w > 0 && (
+        <ImageBackground
+          source={HERO_ART.shop.src}
+          style={{ width: w, height: h }}
+          resizeMode="stretch">
+          <View
+            style={{
+              position: 'absolute',
+              left: 0.35 * w,
+              right: 0.1 * w,
+              top: 0.22 * h,
+              alignItems: 'center',
+            }}>
+            <Text
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              style={[styles.artShopTitle, { fontSize: 0.15 * h, lineHeight: 0.2 * h }]}>
+              {title}
+            </Text>
+            <Text
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              style={[styles.artShopText, { fontSize: 0.1 * h, lineHeight: 0.15 * h }]}>
+              {subtitle} ♡
+            </Text>
+          </View>
+        </ImageBackground>
+      )}
+    </View>
+  );
+}
+
+/** The travel illustration of the empty "Оплата" screen, cut from the mockup. */
+export const PAY_EMPTY_ART = {
+  src: require('../../../assets/mockup/pay_empty_art.png'),
+  ar: 1182 / 800,
+};

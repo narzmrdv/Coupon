@@ -13,8 +13,7 @@ import { useFocusEffect } from '@react-navigation/native';
 import { AdCooldownPill } from './AdCooldownPill';
 import { AdWatchButton } from './AdWatchButton';
 import { AdCapsule } from './AdCapsule';
-import { HomeTile } from '@/features/home/ui/HomeCards';
-import { ClockBall, PlayBall } from '@/features/home/ui/icons';
+import { ArtTile } from '@/features/home/ui/ArtCards';
 import { showRewardedAd, preloadRewardedAd } from '@/shared/lib/admob';
 import { useBonus } from '@/shared/lib/hooks/useBonus';
 import { useLanguage } from '@/shared/lib/hooks';
@@ -324,31 +323,27 @@ export const RewardedAdButton: React.FC<RewardedAdButtonProps> = ({
   const timeLabel = formatSecondsCountdown(secondsLeft);
 
   if (variant === 'tile') {
+    // David's mockup tile (play icon cut from it); two words → two lines
+    const twoLines = (t: string) => t.replace(' ', '\n');
     if (blocked) {
       return (
-        <HomeTile
-          muted
-          icon={<ClockBall size={wp(32)} />}
+        <ArtTile
+          kind="ad"
+          dim
           title={t.main.home.untilAd}
-          subtitle={timeLabel}
+          sub={timeLabel}
           accessibilityLabel={t.main.home.nextAdIn.replace('{time}', timeLabel)}
         />
       );
     }
     if (loading) {
-      return (
-        <HomeTile
-          muted
-          icon={<ActivityIndicator color="#1673E6" size="small" />}
-          title={t.main.home.watchAdLoading}
-        />
-      );
+      return <ArtTile kind="ad" dim title={twoLines(t.main.home.watchAdLoading)} />;
     }
     return (
-      <HomeTile
-        icon={<PlayBall size={wp(32)} />}
-        title={t.main.home.adWatchTitle}
-        subtitle={formatRewardPerViewLabel(language === 'en' ? 'en-US' : 'ru-RU')}
+      <ArtTile
+        kind="ad"
+        title={twoLines(t.main.home.adWatchTitle)}
+        sub={formatRewardPerViewLabel(language === 'en' ? 'en-US' : 'ru-RU')}
         accessibilityLabel={t.main.home.watchAds}
         onPress={handleWatchAd}
       />

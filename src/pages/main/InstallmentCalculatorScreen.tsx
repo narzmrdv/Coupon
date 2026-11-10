@@ -11,15 +11,8 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import {
-  ArrowLeft,
-  Calculator,
-  CalendarDays,
-  CalendarRange,
-  Percent,
-  Zap,
-} from 'lucide-react-native';
-import { PhotoHero, PrimaryButton, SkyBackground } from '@/features/payments-ui/ui';
+import { ArrowLeft, Calculator, CalendarDays } from 'lucide-react-native';
+import { InstallmentHeroArt, PrimaryButton, SkyBackground } from '@/features/payments-ui/ui';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 
@@ -180,26 +173,13 @@ export const InstallmentCalculatorScreen = () => {
           showsVerticalScrollIndicator={false}
           contentContainerStyle={styles.content}>
           {/* David's mockup 07.11: photo hero with three promises */}
-          <PhotoHero
-            source={require('../../../assets/home/install_hero.jpg')}
-            title={copy.calcHeroTitle}
-            highlight={copy.calcHeroHighlight}
-            chips={[
-              {
-                icon: <CalendarRange size={wp(16)} color="#1673E6" strokeWidth={2.4} />,
-                label: copy.calcChipSchedule,
-              },
-              {
-                icon: <Percent size={wp(16)} color="#1673E6" strokeWidth={2.6} />,
-                label: copy.calcChipFirst,
-              },
-              {
-                icon: <Zap size={wp(16)} color="#F59E0B" fill="#FACC15" strokeWidth={2.2} />,
-                label: copy.calcChipFast,
-              },
-            ]}
-            style={styles.hero}
-          />
+          <View style={styles.hero}>
+            <InstallmentHeroArt
+              title={copy.calcHeroTitle}
+              highlight={copy.calcHeroHighlight}
+              chips={[copy.calcChipSchedule, copy.calcChipFirst, copy.calcChipFast]}
+            />
+          </View>
 
           <View style={styles.card}>
             <Input

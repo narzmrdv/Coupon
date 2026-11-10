@@ -29,16 +29,15 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { AirplaneBackground } from '../../shared/ui/AirplaneBackground';
 import { AdBanner } from '@/features/ads/ui/AdBanner';
 import { RewardedAdButton } from '@/features/ads/ui/RewardedAdButton';
+import { AdvertiseRow } from '@/features/home/ui/HomeCards';
 import {
-  AdvertiseRow,
-  BalanceHero,
-  HomeTile,
-  InstallmentBanner,
-  MarketBanner,
-  QuickActionCard,
-  TourPriceButton,
-} from '@/features/home/ui/HomeCards';
-import { BagOutline, CoinsPlus, FacebookBadge, Trophy3D } from '@/features/home/ui/icons';
+  ArtTile,
+  BalanceArt,
+  InstallmentArt,
+  MarketArt,
+  QuickArt,
+  TourPriceArt,
+} from '@/features/home/ui/ArtCards';
 import { WinnersTicker } from '@/features/prize-wheel/ui/WinnersTicker';
 import { wheelApi } from '@/features/prize-wheel/api/wheelApi';
 import { usePressPulse, useBreathe } from '@/shared/ui/PressPulse';
@@ -372,21 +371,21 @@ export const HomePage = () => {
           </View>
         </View>
 
-        {/* Balance — David's mockup 09.11: sky pill, then three tiles */}
+        {/* Balance — David's mockup 09.11, art cut from it, text live */}
         <View style={styles.bannerSection}>
-          <BalanceHero label={t.main.home.balance} amount={formattedBalance} unit="TWA" />
+          <BalanceArt label={t.main.home.balance} amount={formattedBalance} unit="TWA" />
           <View style={styles.tilesRow}>
             <RewardedAdButton variant="tile" onSuccess={() => void fetchBalance()} />
-            <HomeTile
-              icon={<CoinsPlus size={wp(36)} />}
-              title={t.main.home.buyTwaTitle}
+            <ArtTile
+              kind="buy"
+              title={t.main.home.buyTwaTitle.replace(/ (?=\S+$)/, '\n')}
               onPress={() => navigation.navigate('TopUp')}
             />
-            <HomeTile
-              icon={<BagOutline size={wp(30)} />}
+            <ArtTile
+              kind="shop"
               title={t.main.home.shopTitle}
-              subtitle={t.main.home.shopSubtitle}
-              subtitleTone="grey"
+              sub={t.main.home.shopSubtitle}
+              subTone="navy"
               onPress={() => navigation.navigate('BonusShop')}
             />
           </View>
@@ -394,7 +393,7 @@ export const HomePage = () => {
 
         {/* TWA Market */}
         <View style={styles.cardSection}>
-          <MarketBanner
+          <MarketArt
             line1={t.main.home.marketLine1}
             line2={t.main.home.marketLine2}
             onPress={() => navigation.navigate('BonusShop')}
@@ -403,7 +402,7 @@ export const HomePage = () => {
 
         {/* Рассрочка на тур */}
         <View style={styles.cardSection}>
-          <InstallmentBanner
+          <InstallmentArt
             title={t.main.home.installTitle}
             text={t.main.home.installText}
             badge={t.main.home.installBadge}
@@ -448,16 +447,14 @@ export const HomePage = () => {
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>⚡ {t.main.home.quickActions}</Text>
           <View style={styles.quickRow}>
-            <QuickActionCard
-              tint="blue"
-              icon={<FacebookBadge size={wp(34)} />}
+            <QuickArt
+              kind="fb"
               title={t.main.home.facebookTitle}
               subtitle={t.main.home.facebookSubtitle}
               onPress={handleOpenFacebook}
             />
-            <QuickActionCard
-              tint="violet"
-              icon={<Trophy3D size={wp(38)} />}
+            <QuickArt
+              kind="tops"
               title={t.main.home.topsTitle}
               subtitle={t.main.home.topsSubtitle}
               onPress={handleOpenTops}
@@ -467,7 +464,8 @@ export const HomePage = () => {
 
         {/* Chat with a ready question (David's sample) */}
         <View style={styles.cardSection}>
-          <TourPriceButton
+          <TourPriceArt
+            lang={language}
             line1={t.main.home.tourPriceLine1}
             line2={t.main.home.tourPriceLine2}
             onPress={() =>
@@ -676,10 +674,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: wp(16),
     paddingTop: hp(16),
   },
+  // the tile art carries its own glow margin, so no gap and a hair of overhang
   tilesRow: {
     flexDirection: 'row',
-    gap: wp(8),
-    marginTop: hp(14),
+    marginTop: hp(10),
+    marginHorizontal: -wp(4),
   },
   cardSection: {
     paddingHorizontal: wp(16),
@@ -687,8 +686,7 @@ const styles = StyleSheet.create({
   },
   quickRow: {
     flexDirection: 'row',
-    gap: wp(10),
-    paddingHorizontal: wp(16),
+    paddingHorizontal: wp(12),
   },
   balanceBanner: {
     width: '100%',

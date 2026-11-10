@@ -1,6 +1,6 @@
 import React, { useCallback, useState } from 'react';
 import {
-  ImageBackground,
+  Image,
   ActivityIndicator,
   ScrollView,
   StyleSheet,
@@ -24,8 +24,12 @@ import { installmentService } from '@/entities/installment/model/installmentServ
 import { formatMoney } from '@/features/installment/lib/money';
 import { useLanguage } from '@/shared/lib/hooks';
 import type { Installment } from '@/shared/types/installment';
-import { PrimaryButton, SecondaryButton, SkyBackground } from '@/features/payments-ui/ui';
-import { CalendarPercent3D } from '@/features/home/ui/icons';
+import {
+  PAY_EMPTY_ART,
+  PrimaryButton,
+  SecondaryButton,
+  SkyBackground,
+} from '@/features/payments-ui/ui';
 import { PLANE_PATH } from '@/shared/ui/three-d';
 import Svg, { Path } from 'react-native-svg';
 import { fontSize, hp, wp } from '@/shared/lib/responsive';
@@ -108,15 +112,11 @@ export const InstallmentsListScreen = () => {
       ) : installments.length === 0 ? (
         <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.emptyScroll}>
           {/* David's mockup 07.11: a travel picture and a card under it */}
-          <ImageBackground
-            source={require('../../../assets/home/pay_empty.jpg')}
-            style={styles.emptyArt}
-            imageStyle={styles.emptyArtImage}
-            resizeMode="cover">
-            <View style={styles.emptyArtBadge}>
-              <CalendarPercent3D size={wp(86)} />
-            </View>
-          </ImageBackground>
+          <Image
+            source={PAY_EMPTY_ART.src}
+            style={[styles.emptyArt, { aspectRatio: PAY_EMPTY_ART.ar }]}
+            resizeMode="contain"
+          />
           <View style={styles.emptyState}>
             <View style={styles.emptyIcon}>
               <CalendarClock size={36} color="#1673E6" strokeWidth={1.9} />
@@ -297,7 +297,7 @@ const styles = StyleSheet.create({
   nextPaymentLabel: { flex: 1, fontSize: fontSize(12), fontWeight: '600', color: '#0369A1' },
   nextPaymentValue: { fontSize: fontSize(12), fontWeight: '700', color: '#0C4A6E' },
   emptyScroll: { paddingHorizontal: wp(16), paddingTop: hp(14), paddingBottom: hp(130) },
-  emptyArt: { height: hp(200), justifyContent: 'center', alignItems: 'center' },
+  emptyArt: { width: '100%', height: undefined },
   emptyArtImage: { borderRadius: wp(24) },
   emptyArtBadge: {
     padding: wp(14),
@@ -307,7 +307,7 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(255, 255, 255, 0.9)',
   },
   emptyState: {
-    marginTop: -hp(26),
+    marginTop: -hp(18),
     alignItems: 'center',
     paddingHorizontal: wp(20),
     paddingTop: hp(16),

@@ -17,7 +17,7 @@ import { AirplaneBackground } from '@/shared/ui/AirplaneBackground';
 import { ScreenErrorBoundary } from '@/shared/ui/ScreenErrorBoundary';
 import { TwaRewardsGrid } from '@/features/twa-rewards/ui/TwaRewardsGrid';
 import { MerchShowcase } from '@/features/twa-rewards/ui/MerchShowcase';
-import { PhotoHero, SkyBackground } from '@/features/payments-ui/ui';
+import { ShopHeroArt, SkyBackground } from '@/features/payments-ui/ui';
 import { ArrowLeft, Gift, Map as MapIcon } from 'lucide-react-native';
 import { AdBanner } from '@/features/ads/ui/AdBanner';
 import { formatTwaAmount } from '@/shared/constants/adRewards';
@@ -38,7 +38,7 @@ const HERO_LABELS: Record<
   }
 > = {
   ru: {
-    title: 'Обменивайте бонусы TWA',
+    title: 'Применить бонусы TWA',
     highlight: 'на путешествия',
     subtitle: 'Выберите награду по душе',
     tours: 'Экскурсии',
@@ -46,7 +46,7 @@ const HERO_LABELS: Record<
     rewards: 'Доступные награды',
   },
   en: {
-    title: 'Exchange TWA bonuses',
+    title: 'Use TWA bonuses',
     highlight: 'for travel',
     subtitle: 'Choose a reward you love',
     tours: 'Excursions',
@@ -54,7 +54,7 @@ const HERO_LABELS: Record<
     rewards: 'Available rewards',
   },
   uk: {
-    title: 'Обмінюйте бонуси TWA',
+    title: 'Застосувати бонуси TWA',
     highlight: 'на подорожі',
     subtitle: 'Оберіть нагороду до душі',
     tours: 'Екскурсії',
@@ -120,14 +120,9 @@ const BonusShopScreenBody = () => {
         nestedScrollEnabled
         contentContainerStyle={styles.scroll}>
         {/* ── Hero ── */}
-        <PhotoHero
-          source={require('../../../assets/excursions/paradise.jpg')}
-          icon={<Gift size={wp(24)} color="#FFFFFF" strokeWidth={2.2} />}
-          title={hero.title}
-          highlight={hero.highlight}
-          text={hero.subtitle}
-          style={styles.hero}
-        />
+        <View style={styles.hero}>
+          <ShopHeroArt title={hero.title} subtitle={hero.subtitle} />
+        </View>
 
         {/* ── Categories ── */}
         <View style={styles.tabs}>

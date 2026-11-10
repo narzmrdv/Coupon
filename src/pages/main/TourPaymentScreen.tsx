@@ -12,7 +12,7 @@ import {
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ArrowLeft, Check, CreditCard, Plane, ShieldCheck, Wallet } from 'lucide-react-native';
-import { PhotoHero, PrimaryButton, SectionLabel, SkyBackground } from '@/features/payments-ui/ui';
+import { PrimaryButton, SectionLabel, SkyBackground, TourHeroArt } from '@/features/payments-ui/ui';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 
@@ -92,14 +92,9 @@ export const TourPaymentScreen = () => {
           showsVerticalScrollIndicator={false}
           contentContainerStyle={[styles.content, { paddingBottom: hp(140) + insets.bottom }]}>
           {/* Hero */}
-          <PhotoHero
-            source={require('../../../assets/home/tour_hero.jpg')}
-            icon={<Plane size={wp(24)} color="#FFFFFF" strokeWidth={2.2} />}
-            title={heroTitle}
-            highlight={heroHighlight}
-            text={copy.payTourIntroText}
-            style={styles.hero}
-          />
+          <View style={styles.hero}>
+            <TourHeroArt title={heroTitle} highlight={heroHighlight} text={copy.payTourIntroText} />
+          </View>
 
           {/* Amount input */}
           <SectionLabel icon={<Wallet size={wp(18)} color="#1673E6" strokeWidth={2.2} />}>

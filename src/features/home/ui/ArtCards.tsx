@@ -1,0 +1,539 @@
+import React, { useState } from 'react';
+import {
+  ImageBackground,
+  StyleSheet,
+  Text,
+  View,
+  type ImageSourcePropType,
+  type LayoutChangeEvent,
+  type StyleProp,
+  type TextStyle,
+  type ViewStyle,
+} from 'react-native';
+import { PulsePressable, useBreathe } from '@/shared/ui/PressPulse';
+import { UI_BOLD, UI_HEAVY, UI_SEMI } from '@/shared/ui/fonts';
+
+/**
+ * Home cards cut straight from David's mockups (Alex, 10.11: "в точности так,
+ * как он прислал"). The art in assets/mockup is the mockup itself with its
+ * words painted out (scripts/mockup-art/cut.py); the words are drawn here as
+ * real text at the mockup's own place and size, so they translate. Every size
+ * below is a fraction of the card's height, measured on the mockup.
+ */
+
+export const ART = {
+  balance: { src: require('../../../../assets/mockup/balance.png'), ar: 1644 / 354 },
+  tileAd: { src: require('../../../../assets/mockup/tile_ad.png'), ar: 556 / 276 },
+  tileBuy: { src: require('../../../../assets/mockup/tile_buy.png'), ar: 538 / 276 },
+  tileShop: { src: require('../../../../assets/mockup/tile_shop.png'), ar: 552 / 276 },
+  market: { src: require('../../../../assets/mockup/market.png'), ar: 1504 / 336 },
+  installment: { src: require('../../../../assets/mockup/installment.png'), ar: 1225 / 387 },
+  quickFb: { src: require('../../../../assets/mockup/quick_fb.png'), ar: 584 / 188 },
+  quickTops: { src: require('../../../../assets/mockup/quick_tops.png'), ar: 574 / 188 },
+  tourRu: { src: require('../../../../assets/mockup/tour_button_ru.png'), ar: 1157 / 167 },
+  tour: { src: require('../../../../assets/mockup/tour_button.png'), ar: 1157 / 167 },
+} as const;
+
+type Art = { src: ImageSourcePropType; ar: number };
+
+/** A line of text: size is a fraction of the card's height. */
+export type ArtLine = {
+  text: string;
+  size: number;
+  color: string;
+  font?: string;
+  /** Line height as a fraction of the card's height (default 1.18 × size). */
+  lh?: number;
+  style?: StyleProp<TextStyle>;
+};
+
+/** Text block placed by fractions of the card: left/top/right of the box. */
+export type ArtBox = {
+  left: number;
+  top: number;
+  right: number;
+  bottom?: number;
+  center?: boolean;
+};
+
+function useSize(): [number, (e: LayoutChangeEvent) => void] {
+  const [w, setW] = useState(0);
+  return [w, (e) => setW(e.nativeEvent.layout.width)];
+}
+
+function Lines({ lines, h }: { lines: ArtLine[]; h: number }) {
+  return (
+    <>
+      {lines.map((l, i) => (
+        <Text
+          key={i}
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          minimumFontScale={0.6}
+          style={[
+            {
+              fontFamily: l.font ?? UI_BOLD,
+              fontSize: l.size * h,
+              lineHeight: (l.lh ?? l.size * 1.18) * h,
+              color: l.color,
+              includeFontPadding: false,
+            },
+            l.style,
+          ]}>
+          {l.text}
+        </Text>
+      ))}
+    </>
+  );
+}
+
+/** Mockup art with live text on top; pressable when onPress is given. */
+export function ArtCard({
+  art,
+  box,
+  lines,
+  onPress,
+  children,
+  style,
+  accessibilityLabel,
+  dim,
+  breathe,
+}: {
+  art: Art;
+  box?: ArtBox;
+  lines?: ArtLine[];
+  onPress?: () => void;
+  children?: (size: { w: number; h: number }) => React.ReactNode;
+  style?: StyleProp<ViewStyle>;
+  accessibilityLabel?: string;
+  dim?: boolean;
+  breathe?: boolean;
+}) {
+  const [w, onLayout] = useSize();
+  const h = w / art.ar;
+  const breath = useBreathe(!!breathe, 3600);
+  const body =
+    w > 0 ? (
+      <ImageBackground
+        source={art.src}
+        style={{ width: w, height: h, opacity: dim ? 0.75 : 1 }}
+        resizeMode="stretch">
+        {box && lines ? (
+          <View
+            pointerEvents="none"
+            style={[
+              styles.box,
+              {
+                left: box.left * w,
+                right: (1 - box.right) * w,
+                top: box.top * h,
+                bottom: box.bottom !== undefined ? (1 - box.bottom) * h : undefined,
+                alignItems: box.center ? 'center' : 'flex-start',
+                justifyContent: box.bottom !== undefined ? 'center' : 'flex-start',
+              },
+            ]}>
+            <Lines lines={lines} h={h} />
+          </View>
+        ) : null}
+        {children?.({ w, h })}
+      </ImageBackground>
+    ) : null;
+  const label = accessibilityLabel ?? lines?.map((l) => l.text).join(' ');
+  return (
+    <View style={style} onLayout={onLayout}>
+      {onPress ? (
+        <PulsePressable
+          onPress={onPress}
+          ringRadius={h / 2}
+          breathe={breathe ? breath : undefined}
+          accessibilityRole="button"
+          accessibilityLabel={label}
+          style={{ height: h || undefined }}>
+          {body}
+        </PulsePressable>
+      ) : (
+        <View accessibilityLabel={label} style={{ height: h || undefined }}>
+          {body}
+        </View>
+      )}
+    </View>
+  );
+}
+
+const NAVY = '#0B2A8C';
+const BLUE = '#1673E6';
+
+/* ───────────────────────────── Balance ──────────────────────────────────── */
+
+export function BalanceArt({
+  label,
+  amount,
+  unit,
+}: {
+  label: string;
+  amount: string;
+  unit: string;
+}) {
+  return (
+    <ArtCard
+      art={ART.balance}
+      accessibilityLabel={`${label}: ${amount} ${unit}`}
+      box={{ left: 0.249, top: 0.17, right: 0.535 }}
+      lines={[{ text: label, size: 0.125, color: '#FFFFFF', font: UI_SEMI, lh: 0.17 }]}>
+      {({ w, h }) => (
+        <>
+          {/* "TWA" sits on the number's baseline, smaller, as in the mockup */}
+          <BalanceUnit amount={amount} unit={unit} w={w} h={h} />
+          <View
+            style={[
+              styles.divider,
+              { left: 0.544 * w, top: 0.2 * h, height: 0.56 * h, width: Math.max(1.5, 0.0025 * w) },
+            ]}
+          />
+        </>
+      )}
+    </ArtCard>
+  );
+}
+
+function BalanceUnit({
+  amount,
+  unit,
+  w,
+  h,
+}: {
+  amount: string;
+  unit: string;
+  w: number;
+  h: number;
+}) {
+  // "1,83" big, "TWA" smaller on the same baseline, as in the mockup
+  return (
+    <View
+      pointerEvents="none"
+      style={[styles.box, { left: 0.249 * w, right: 0.465 * w, top: 0.36 * h, height: 0.42 * h }]}>
+      <Text
+        numberOfLines={1}
+        adjustsFontSizeToFit
+        minimumFontScale={0.5}
+        style={[
+          styles.balanceShadow,
+          { fontFamily: UI_HEAVY, fontSize: 0.34 * h, color: '#FFFFFF' },
+        ]}>
+        {amount}
+        <Text style={{ fontSize: 0.22 * h }}> {unit}</Text>
+      </Text>
+    </View>
+  );
+}
+
+/* ────────────────────────────── Tiles ───────────────────────────────────── */
+
+export type TileKind = 'ad' | 'buy' | 'shop';
+
+const TILE_ART = { ad: ART.tileAd, buy: ART.tileBuy, shop: ART.tileShop };
+const TILE_BOX: Record<TileKind, ArtBox> = {
+  ad: { left: 0.415, top: 0.18, right: 0.86, bottom: 0.84 },
+  buy: { left: 0.47, top: 0.18, right: 0.9, bottom: 0.84 },
+  shop: { left: 0.385, top: 0.18, right: 0.92, bottom: 0.84 },
+};
+
+/** One of the three tiles under the balance; `title` may hold a line break. */
+export function ArtTile({
+  kind,
+  title,
+  sub,
+  subTone = 'blue',
+  onPress,
+  dim,
+  accessibilityLabel,
+}: {
+  kind: TileKind;
+  title: string;
+  sub?: string;
+  subTone?: 'blue' | 'navy';
+  onPress?: () => void;
+  dim?: boolean;
+  accessibilityLabel?: string;
+}) {
+  const art = TILE_ART[kind];
+  const big = kind !== 'ad';
+  const titleLines = title.split('\n');
+  const lines: ArtLine[] = [
+    ...titleLines.map((t) => ({
+      text: t,
+      size: big ? 0.2 : 0.155,
+      lh: big ? 0.225 : 0.175,
+      color: NAVY,
+      font: UI_HEAVY,
+    })),
+    ...(sub
+      ? [
+          {
+            text: sub,
+            size: subTone === 'blue' ? 0.15 : 0.095,
+            lh: subTone === 'blue' ? 0.175 : 0.13,
+            color: subTone === 'blue' ? BLUE : NAVY,
+            font: subTone === 'blue' ? UI_HEAVY : UI_SEMI,
+          },
+        ]
+      : []),
+  ];
+  return (
+    <ArtCard
+      art={art}
+      style={{ flex: art.ar }}
+      box={TILE_BOX[kind]}
+      lines={lines}
+      onPress={onPress}
+      dim={dim}
+      accessibilityLabel={accessibilityLabel}
+    />
+  );
+}
+
+/* ───────────────────────────── TWA Market ───────────────────────────────── */
+
+export function MarketArt({
+  line1,
+  line2,
+  onPress,
+}: {
+  line1: string;
+  line2: string;
+  onPress: () => void;
+}) {
+  return (
+    <ArtCard
+      art={ART.market}
+      onPress={onPress}
+      accessibilityLabel={`TWA Market. ${line1}. ${line2}`}>
+      {({ w, h }) => (
+        <View
+          pointerEvents="none"
+          style={[
+            styles.marketPill,
+            {
+              left: 0.2 * w,
+              top: 0.5 * h,
+              paddingHorizontal: 0.025 * w,
+              paddingVertical: 0.035 * h,
+              borderRadius: 0.12 * h,
+            },
+          ]}>
+          <Lines
+            h={h}
+            lines={[
+              { text: line1, size: 0.15, lh: 0.19, color: '#FFFFFF', font: UI_BOLD },
+              { text: line2, size: 0.15, lh: 0.19, color: '#FFFFFF', font: UI_BOLD },
+            ]}
+          />
+        </View>
+      )}
+    </ArtCard>
+  );
+}
+
+/* ─────────────────────────── Рассрочка на тур ───────────────────────────── */
+
+export function InstallmentArt({
+  title,
+  text,
+  badge,
+  cta,
+  onPress,
+}: {
+  title: string;
+  text: string;
+  badge: string;
+  cta: string;
+  onPress: () => void;
+}) {
+  return (
+    <ArtCard
+      art={ART.installment}
+      onPress={onPress}
+      accessibilityLabel={`${title}. ${text} ${badge}. ${cta}`}>
+      {({ w, h }) => {
+        // "Оплатите путешествие частями" breaks before the last word, as drawn
+        const words = text.split(' ');
+        const second = words.length > 1 ? words.pop()! : '';
+        const first = words.join(' ');
+        return (
+          <>
+            <View
+              pointerEvents="none"
+              style={[styles.box, { left: 0.2 * w, right: 0.33 * w, top: 0.105 * h }]}>
+              <Lines
+                h={h}
+                lines={[{ text: title, size: 0.135, lh: 0.17, color: NAVY, font: UI_HEAVY }]}
+              />
+            </View>
+            <View
+              pointerEvents="none"
+              style={[styles.box, { left: 0.215 * w, right: 0.38 * w, top: 0.29 * h }]}>
+              <Lines
+                h={h}
+                lines={[{ text: first, size: 0.098, lh: 0.13, color: NAVY, font: UI_SEMI }]}
+              />
+              <View style={styles.row}>
+                <Text
+                  style={{
+                    fontFamily: UI_SEMI,
+                    fontSize: 0.098 * h,
+                    lineHeight: 0.13 * h,
+                    color: NAVY,
+                  }}>
+                  {second} -{' '}
+                </Text>
+                <View
+                  style={[
+                    styles.badge,
+                    {
+                      paddingHorizontal: 0.022 * w,
+                      paddingVertical: 0.012 * h,
+                      borderRadius: 0.07 * h,
+                    },
+                  ]}>
+                  <Text style={{ fontFamily: UI_HEAVY, fontSize: 0.092 * h, color: '#FFFFFF' }}>
+                    {badge}
+                  </Text>
+                </View>
+              </View>
+            </View>
+            <View
+              pointerEvents="none"
+              style={[
+                styles.box,
+                {
+                  left: 0.333 * w,
+                  right: 0.27 * w,
+                  top: 0.64 * h,
+                  height: 0.16 * h,
+                  justifyContent: 'center',
+                },
+              ]}>
+              <Lines
+                h={h}
+                lines={[
+                  {
+                    text: cta,
+                    size: 0.088,
+                    lh: 0.12,
+                    color: NAVY,
+                    font: UI_HEAVY,
+                    style: { letterSpacing: -0.2 },
+                  },
+                ]}
+              />
+            </View>
+          </>
+        );
+      }}
+    </ArtCard>
+  );
+}
+
+/* ───────────────────────────── Quick actions ────────────────────────────── */
+
+export function QuickArt({
+  kind,
+  title,
+  subtitle,
+  onPress,
+}: {
+  kind: 'fb' | 'tops';
+  title: string;
+  subtitle: string;
+  onPress: () => void;
+}) {
+  const art = kind === 'fb' ? ART.quickFb : ART.quickTops;
+  // subtitle wraps onto two lines like the mockup ("Подписывайтесь на нашу / официальную страницу")
+  return (
+    <ArtCard
+      art={art}
+      style={{ flex: art.ar }}
+      onPress={onPress}
+      accessibilityLabel={`${title}. ${subtitle}`}>
+      {({ w, h }) => (
+        <View
+          pointerEvents="none"
+          style={[
+            styles.box,
+            { left: (kind === 'fb' ? 0.345 : 0.375) * w, right: 0.1 * w, top: 0.18 * h },
+          ]}>
+          <Text
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.7}
+            style={{
+              fontFamily: UI_HEAVY,
+              fontSize: 0.18 * h,
+              lineHeight: 0.23 * h,
+              color: '#0F172A',
+            }}>
+            {title}
+          </Text>
+          <Text
+            numberOfLines={3}
+            style={{
+              marginTop: 0.03 * h,
+              fontFamily: UI_SEMI,
+              fontSize: 0.108 * h,
+              lineHeight: 0.145 * h,
+              color: '#475569',
+            }}>
+            {subtitle}
+          </Text>
+        </View>
+      )}
+    </ArtCard>
+  );
+}
+
+/* ───────────────────── ХОЧУ УЗНАТЬ СТОИМОСТЬ ТУРА ───────────────────────── */
+
+export function TourPriceArt({
+  lang,
+  line1,
+  line2,
+  onPress,
+}: {
+  lang: string;
+  line1: string;
+  line2: string;
+  onPress: () => void;
+}) {
+  // Russian: David's own button, lettering included. Others: same art, live text.
+  const ru = lang === 'ru';
+  return (
+    <ArtCard
+      art={ru ? ART.tourRu : ART.tour}
+      onPress={onPress}
+      breathe
+      accessibilityLabel={`${line1} ${line2}`}
+      box={ru ? undefined : { left: 0.12, top: 0.1, right: 0.88, bottom: 0.9, center: true }}
+      lines={
+        ru
+          ? undefined
+          : [
+              { text: line1, size: 0.3, lh: 0.36, color: '#FFFFFF', font: UI_HEAVY },
+              { text: line2, size: 0.34, lh: 0.4, color: '#FFD60A', font: UI_HEAVY },
+            ]
+      }
+    />
+  );
+}
+
+const styles = StyleSheet.create({
+  box: { position: 'absolute' },
+  row: { flexDirection: 'row', alignItems: 'center' },
+  divider: { position: 'absolute', backgroundColor: 'rgba(255, 255, 255, 0.75)', borderRadius: 1 },
+  balanceShadow: {
+    textShadowColor: 'rgba(8, 40, 110, 0.35)',
+    textShadowOffset: { width: 0, height: 1 },
+    textShadowRadius: 4,
+  },
+  marketPill: { position: 'absolute', backgroundColor: 'rgba(70, 10, 130, 0.5)' },
+  badge: { backgroundColor: '#1673E6' },
+});
