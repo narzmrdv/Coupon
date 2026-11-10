@@ -1,4 +1,5 @@
 import type { ImageSourcePropType } from 'react-native';
+import { ITEM_PHOTOS } from './excursionItemPhotos.generated';
 
 /**
  * Bright fallback photos for TWA Market excursions (David, 09.11). The server
@@ -61,12 +62,16 @@ const RULES: [RegExp, Theme][] = [
 
 /** Photo for a catalog item: the uploaded one, else the matching theme. */
 export function excursionPhoto(item: {
+  id?: string;
   imageUrl?: string;
   title?: string;
   description?: string;
   rawName?: string;
 }): ImageSourcePropType {
   if (item.imageUrl) return { uri: item.imageUrl };
+  // a photo generated for this very excursion (scripts/excursion-art/generate.py)
+  const id = Number(String(item.id ?? '').replace(/^api-/, ''));
+  if (ITEM_PHOTOS[id]) return ITEM_PHOTOS[id];
   // the name decides; the description (which mentions everything) only breaks ties
   const name = `${item.rawName ?? ''} ${item.title ?? ''}`.toLowerCase();
   const desc = (item.description ?? '').toLowerCase();
