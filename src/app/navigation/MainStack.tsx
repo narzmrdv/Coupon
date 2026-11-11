@@ -3,7 +3,6 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import type { NavigatorScreenParams } from '@react-navigation/native';
 import React from 'react';
 import { View, StyleSheet } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Home, FileText, MessageCircle, CalendarClock, Plane } from 'lucide-react-native';
 import { useLanguage } from '../../shared/lib/hooks';
 
@@ -27,6 +26,7 @@ import { InstallmentPaymentDetailsScreen } from '../../pages/main/InstallmentPay
 import { InstallmentsListScreen } from '../../pages/main/InstallmentsListScreen';
 import { TopPlayersScreen } from '../../pages/main/TopPlayersScreen';
 import { withScreenErrorBoundary } from '../../shared/ui/ScreenErrorBoundary';
+import { FloatingTabButton, useFloatingBarStyle } from '../../shared/ui/TabBar/FloatingTab';
 
 const SafeHomePage = withScreenErrorBoundary(HomePage);
 const SafeChatScreen = withScreenErrorBoundary(ChatScreen);
@@ -99,12 +99,9 @@ function TabNavigator() {
   // and getting covered by the phone's own nav bar (3-button or gesture).
   // Real insets from safe-area-context report the actual system bar height
   // on both platforms, so the tab bar can reserve space above it instead.
-  const insets = useSafeAreaInsets();
-  const tabBarStyle = {
-    ...styles.tabBar,
-    height: hp(72) + insets.bottom - 5,
-    paddingBottom: hp(8) + insets.bottom,
-  };
+  // Floating island (Alex, 11.11): hovers above the system bar instead of
+  // being glued to the bottom edge; each tab animates on touch.
+  const tabBarStyle = useFloatingBarStyle();
 
   return (
     <Tab.Navigator
@@ -115,6 +112,7 @@ function TabNavigator() {
         tabBarInactiveTintColor: '#94A3B8',
         tabBarShowLabel: true,
         tabBarLabelStyle: styles.tabBarLabel,
+        tabBarButton: (props) => <FloatingTabButton {...(props as any)} />,
       }}>
       <Tab.Screen
         name="Home"

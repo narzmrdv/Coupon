@@ -380,7 +380,7 @@ const styles = StyleSheet.create({
 export const HERO_ART = {
   tour: { src: require('../../../assets/mockup/tour_hero.png'), ar: 1164 / 652 },
   installment: { src: require('../../../assets/mockup/install_hero.png'), ar: 1174 / 584 },
-  shop: { src: require('../../../assets/mockup/shop_hero.png'), ar: 1136 / 272 },
+  shop: { src: require('../../../assets/mockup/shop_hero.png'), ar: 1118 / 254 },
 } as const;
 
 function YellowSwash({ w, h }: { w: number; h: number }) {

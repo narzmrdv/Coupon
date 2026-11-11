@@ -22,19 +22,49 @@ import { UI_BOLD, UI_HEAVY, UI_SEMI } from '@/shared/ui/fonts';
  */
 
 export const ART = {
-  balance: { src: require('../../../../assets/mockup/balance.png'), ar: 1644 / 354 },
-  tileAd: { src: require('../../../../assets/mockup/tile_ad.png'), ar: 556 / 276 },
-  tileBuy: { src: require('../../../../assets/mockup/tile_buy.png'), ar: 538 / 276 },
-  tileShop: { src: require('../../../../assets/mockup/tile_shop.png'), ar: 552 / 276 },
-  market: { src: require('../../../../assets/mockup/market.png'), ar: 1504 / 336 },
-  installment: { src: require('../../../../assets/mockup/installment.png'), ar: 1225 / 387 },
-  quickFb: { src: require('../../../../assets/mockup/quick_fb.png'), ar: 584 / 188 },
-  quickTops: { src: require('../../../../assets/mockup/quick_tops.png'), ar: 574 / 188 },
-  tourRu: { src: require('../../../../assets/mockup/tour_button_ru.png'), ar: 1157 / 167 },
-  tour: { src: require('../../../../assets/mockup/tour_button.png'), ar: 1157 / 167 },
+  balance: { src: require('../../../../assets/mockup/balance.png'), ar: 1644 / 354, r: 0.37 },
+  tileAd: {
+    src: require('../../../../assets/mockup/tile_ad.png'),
+    ar: 556 / 276,
+    r: 0.42,
+    inset: 0.045,
+  },
+  tileBuy: {
+    src: require('../../../../assets/mockup/tile_buy.png'),
+    ar: 538 / 276,
+    r: 0.42,
+    inset: 0.045,
+  },
+  tileShop: {
+    src: require('../../../../assets/mockup/tile_shop.png'),
+    ar: 552 / 276,
+    r: 0.42,
+    inset: 0.045,
+  },
+  market: { src: require('../../../../assets/mockup/market.png'), ar: 1504 / 336, r: 0.167 },
+  installment: {
+    src: require('../../../../assets/mockup/installment.png'),
+    ar: 1225 / 387,
+    r: 0.134,
+  },
+  quickFb: {
+    src: require('../../../../assets/mockup/quick_fb.png'),
+    ar: 584 / 188,
+    r: 0.2,
+    inset: 0.035,
+  },
+  quickTops: {
+    src: require('../../../../assets/mockup/quick_tops.png'),
+    ar: 574 / 188,
+    r: 0.2,
+    inset: 0.035,
+  },
+  tourRu: { src: require('../../../../assets/mockup/tour_button_ru.png'), ar: 1157 / 167, r: 0.24 },
+  tour: { src: require('../../../../assets/mockup/tour_button.png'), ar: 1157 / 167, r: 0.24 },
 } as const;
 
-type Art = { src: ImageSourcePropType; ar: number };
+/** r: corner radius and inset: glow margin around the card, both × height. */
+type Art = { src: ImageSourcePropType; ar: number; r: number; inset?: number };
 
 /** A line of text: size is a fraction of the card's height. */
 export type ArtLine = {
@@ -144,7 +174,10 @@ export function ArtCard({
       {onPress ? (
         <PulsePressable
           onPress={onPress}
-          ringRadius={h / 2}
+          // the ring follows the card's own corners and only just grows out
+          // (Alex, 11.11: a rounder ring than the TWA Market card looked off)
+          ringRadius={art.r * h}
+          ringGrow={w > 0 ? 1 + 16 / w : 1.04}
           breathe={breathe ? breath : undefined}
           accessibilityRole="button"
           accessibilityLabel={label}

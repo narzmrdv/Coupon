@@ -11,7 +11,8 @@ import {
   ActivityIndicator,
   Alert,
 } from 'react-native';
-import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { useTabBarSpace } from '@/shared/ui/TabBar/FloatingTab';
 import { Send, Paperclip } from 'lucide-react-native';
 import { useState, useRef, useEffect, useMemo } from 'react';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -47,9 +48,8 @@ type ChatRouteProp = RouteProp<MainTabParamList, 'Chat'>;
 
 export const ChatScreen = () => {
   const { t, language } = useLanguage();
-  // The tab bar grows by the system nav bar (MainStack), and that strip sat
-  // over the composer on Android (David, 09.11): lift it by the same amount.
-  const insets = useSafeAreaInsets();
+  // The tab bar floats above the bottom edge (MainStack): keep the composer clear of it.
+  const barSpace = useTabBarSpace();
   const dateLabels = useMemo(
     () => ({ today: t.common.today, yesterday: t.common.yesterday }),
     [t.common.today, t.common.yesterday]
@@ -568,7 +568,7 @@ export const ChatScreen = () => {
         </ScrollView>
 
         {/* Input */}
-        <View style={[styles.inputContainer, { paddingBottom: hp(12) + insets.bottom }]}>
+        <View style={[styles.inputContainer, { paddingBottom: hp(12) + barSpace }]}>
           <TouchableOpacity
             style={[styles.attachButton, isUploading && styles.attachButtonDisabled]}
             activeOpacity={0.7}

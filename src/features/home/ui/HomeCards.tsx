@@ -397,9 +397,17 @@ export function AdvertiseRow({
         <View style={styles.adRowTag}>
           <Text style={styles.adRowTagText}>{tag}</Text>
         </View>
-        <Text style={styles.adRowLine} numberOfLines={1} adjustsFontSizeToFit>
-          {line1} <Text style={styles.adRowMark}>{` ${line2} `}</Text>
-        </Text>
+        {/* "в приложении!" on a rounded pink pill (Alex, 11.11), not a flat marker */}
+        <View style={styles.adRowLineRow}>
+          <Text style={styles.adRowLine} numberOfLines={1}>
+            {line1}
+          </Text>
+          <View style={styles.adRowPill}>
+            <Text style={styles.adRowPillText} numberOfLines={1}>
+              {line2}
+            </Text>
+          </View>
+        </View>
       </View>
       <ChevronRight size={wp(18)} color="#94A3B8" strokeWidth={2.4} />
     </PulsePressable>
@@ -434,7 +442,14 @@ const styles = StyleSheet.create({
   },
   adRowTagText: { fontSize: fontSize(11), fontWeight: '800', color: '#3A2400' },
   adRowLine: { fontSize: fontSize(15), fontWeight: '800', color: '#0B2A6B' },
-  adRowMark: { color: '#FFFFFF', backgroundColor: '#E6177A' },
+  adRowLineRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: wp(6) },
+  adRowPill: {
+    paddingHorizontal: wp(12),
+    paddingVertical: hp(3),
+    borderRadius: 999,
+    backgroundColor: '#E6177A',
+  },
+  adRowPillText: { fontSize: fontSize(14), fontWeight: '800', color: '#FFFFFF' },
 
   /* balance */
   balanceShadow: {

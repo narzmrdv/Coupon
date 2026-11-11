@@ -15,7 +15,10 @@ import {
  * back with a small overshoot on release, and a thin light ring pulses out
  * from its edge. Everything runs on the native driver.
  */
-export function usePressPulse({ ringRadius = 999 }: { ringRadius?: number } = {}) {
+export function usePressPulse({
+  ringRadius = 999,
+  ringGrow = 1.35,
+}: { ringRadius?: number; ringGrow?: number } = {}) {
   const scale = useRef(new Animated.Value(1)).current;
   const ring = useRef(new Animated.Value(0)).current;
 
@@ -51,7 +54,7 @@ export function usePressPulse({ ringRadius = 999 }: { ringRadius?: number } = {}
     borderWidth: 2,
     borderColor: 'rgba(255, 236, 160, 0.9)',
     opacity: ring.interpolate({ inputRange: [0, 0.1, 1], outputRange: [0, 0.9, 0] }),
-    transform: [{ scale: ring.interpolate({ inputRange: [0, 1], outputRange: [1, 1.35] }) }],
+    transform: [{ scale: ring.interpolate({ inputRange: [0, 1], outputRange: [1, ringGrow] }) }],
   };
 
   return { scale, onPressIn, onPressOut, ringStyle };
@@ -99,6 +102,8 @@ type Props = Omit<PressableProps, 'style' | 'children'> & {
   style?: StyleProp<ViewStyle>;
   /** Radius of the pulse ring — match the control's corner radius. */
   ringRadius?: number;
+  /** How far the ring grows (scale); wide banners want a small value. */
+  ringGrow?: number;
   /** Style for the outer Pressable — e.g. flex: 1 so the control fills a row cell. */
   containerStyle?: StyleProp<ViewStyle>;
   /** Extra breathing scale (from useBreathe) multiplied with the press scale. */
@@ -111,13 +116,14 @@ export function PulsePressable({
   style,
   containerStyle,
   ringRadius,
+  ringGrow,
   breathe,
   children,
   onPressIn,
   onPressOut,
   ...rest
 }: Props) {
-  const p = usePressPulse({ ringRadius });
+  const p = usePressPulse({ ringRadius, ringGrow });
   const transform = breathe ? [{ scale: p.scale }, { scale: breathe }] : [{ scale: p.scale }];
   return (
     <Pressable

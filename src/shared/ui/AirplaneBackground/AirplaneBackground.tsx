@@ -4,8 +4,17 @@ import { Plane } from 'lucide-react-native';
 
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
 
+// Fixed pseudo-random numbers: the planes keep their places on every screen
+// (Alex, 11.11: with Math.random they jumped to new spots on each mount).
+let seed = 7;
+const rand = () => {
+  seed = (seed * 16807) % 2147483647;
+  return (seed - 1) / 2147483646;
+};
+
 // Генерируем позиции для самолётиков по сетке (чтобы не накладывались)
 const generateAirplanes = () => {
+  seed = 7;
   const airplanes = [];
   const cols = 4; // Колонки
   const rows = 8; // Ряды
@@ -16,17 +25,17 @@ const generateAirplanes = () => {
   for (let row = 0; row < rows; row++) {
     for (let col = 0; col < cols; col++) {
       // Небольшое случайное смещение внутри ячейки
-      const offsetX = (Math.random() - 0.5) * (cellWidth * 0.4);
-      const offsetY = (Math.random() - 0.5) * (cellHeight * 0.4);
+      const offsetX = (rand() - 0.5) * (cellWidth * 0.4);
+      const offsetY = (rand() - 0.5) * (cellHeight * 0.4);
 
       airplanes.push({
         id: id++,
         x: col * cellWidth + cellWidth / 2 + offsetX - 12,
         y: row * cellHeight + cellHeight / 2 + offsetY,
-        rotation: Math.random() * 360,
-        scale: 0.8 + Math.random() * 0.4,
-        opacity: 0.08 + Math.random() * 0.06,
-        animationDelay: Math.random() * 2000,
+        rotation: rand() * 360,
+        scale: 0.8 + rand() * 0.4,
+        opacity: 0.08 + rand() * 0.06,
+        animationDelay: rand() * 2000,
       });
     }
   }
@@ -44,9 +53,11 @@ export const AirplaneBackground: React.FC<AirplaneBackgroundProps> = ({
 }) => {
   const airplanes = useRef(generateAirplanes()).current;
   const animatedValues = useRef(
+    // start at the loop's own start point: Animated.loop resets to the
+    // initial value each round, so starting at 0 made every plane jump
     airplanes.map(() => ({
-      translateY: new Animated.Value(0),
-      rotate: new Animated.Value(0),
+      translateY: new Animated.Value(-10),
+      rotate: new Animated.Value(-5),
     }))
   ).current;
 

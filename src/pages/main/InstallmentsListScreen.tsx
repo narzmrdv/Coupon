@@ -33,6 +33,7 @@ import {
 import { PLANE_PATH } from '@/shared/ui/three-d';
 import Svg, { Path } from 'react-native-svg';
 import { fontSize, hp, wp } from '@/shared/lib/responsive';
+import { useTabBarSpace } from '@/shared/ui/TabBar/FloatingTab';
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList, 'InstallmentsList'>;
 
@@ -40,6 +41,7 @@ export const InstallmentsListScreen = () => {
   const navigation = useNavigation<NavigationProp>();
   const { t, language } = useLanguage();
   const copy = t.main.installment;
+  const barSpace = useTabBarSpace(); // this screen is a tab: clear the floating bar
   const [installments, setInstallments] = useState<Installment[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -110,7 +112,9 @@ export const InstallmentsListScreen = () => {
           <ActivityIndicator size="large" color="#0EA5E9" />
         </View>
       ) : installments.length === 0 ? (
-        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.emptyScroll}>
+        <ScrollView
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={[styles.emptyScroll, { paddingBottom: barSpace + hp(16) }]}>
           {/* David's mockup 07.11: a travel picture and a card under it */}
           <Image
             source={PAY_EMPTY_ART.src}
@@ -126,7 +130,9 @@ export const InstallmentsListScreen = () => {
           </View>
         </ScrollView>
       ) : (
-        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.content}>
+        <ScrollView
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={[styles.content, { paddingBottom: barSpace + hp(16) }]}>
           {installments.map((installment) => {
             const paidCount = installment.payments.filter(
               (payment) => payment.status === 'paid'

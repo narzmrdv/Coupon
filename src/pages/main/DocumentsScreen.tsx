@@ -22,13 +22,13 @@ import { AirplaneBackground } from '../../shared/ui/AirplaneBackground';
 import { DocumentViewer } from '../../shared/ui/DocumentViewer';
 import { downloadDocumentToDevice } from '../../shared/lib/utils/downloadDocument';
 import { wp, hp, fontSize } from '../../shared/lib/responsive';
+import { useTabBarSpace } from '@/shared/ui/TabBar/FloatingTab';
 
 const getFullUrl = (url: string) =>
-  url.startsWith('http')
-    ? url
-    : `https://twaio.net${url.startsWith('/') ? '' : '/'}${url}`;
+  url.startsWith('http') ? url : `https://twaio.net${url.startsWith('/') ? '' : '/'}${url}`;
 
 export const DocumentsScreen = () => {
+  const barSpace = useTabBarSpace(); // keep the last document clear of the floating bar
   const { t } = useLanguage();
   const [searchQuery, setSearchQuery] = useState('');
   const [refreshing, setRefreshing] = useState(false);
@@ -69,7 +69,10 @@ export const DocumentsScreen = () => {
         mimeType: doc.mimetype,
       });
       if (outcome === 'saved') {
-        Alert.alert(t.main.documents.downloadedTitle, t.main.documents.downloadedToDownloadsMessage);
+        Alert.alert(
+          t.main.documents.downloadedTitle,
+          t.main.documents.downloadedToDownloadsMessage
+        );
       } else if (outcome === 'shared') {
         Alert.alert(t.main.documents.downloadedTitle, t.main.documents.downloadedMessage);
       }
@@ -107,7 +110,7 @@ export const DocumentsScreen = () => {
 
       <ScrollView
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={styles.scrollContent}
+        contentContainerStyle={[styles.scrollContent, { paddingBottom: barSpace + hp(16) }]}
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
@@ -148,7 +151,6 @@ export const DocumentsScreen = () => {
                         isFirst && styles.documentCardFirst,
                         isLast && styles.documentCardLast,
                       ]}>
-
                       <TouchableOpacity
                         style={styles.cardPressArea}
                         onPress={() => handleOpenDocument(doc)}
@@ -182,11 +184,8 @@ export const DocumentsScreen = () => {
                           <Download size={wp(22)} color="#FFFFFF" strokeWidth={2} />
                         )}
                       </TouchableOpacity>
-
                     </LinearGradient>
-                    {index < filteredDocuments.length - 1 && (
-                      <View style={styles.cardSeparator} />
-                    )}
+                    {index < filteredDocuments.length - 1 && <View style={styles.cardSeparator} />}
                   </React.Fragment>
                 );
               })}

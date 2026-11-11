@@ -247,7 +247,7 @@ def payment_heroes():
     save('pay_empty_art.png', upscale(soft_edges(im, (0, 300, 591, 700), 46), 2))
 
     im = load('shop_0911.jpg')
-    box = (18, 112, 586, 248)
+    box = (14, 114, 573, 241)  # measured: the card ends at 574 x 242
     m = rects(im, [(214, 136, 536, 206)])
     im = soften(erase(im, m, 9), m, 6)
     save('shop_hero.png', upscale(rounded(im, box, 26), 2))
