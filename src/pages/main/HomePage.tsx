@@ -1,4 +1,5 @@
 import {
+  ImageBackground,
   View,
   Text,
   StyleSheet,
@@ -33,13 +34,13 @@ import {
   ArtTile,
   BalanceArt,
   InstallmentArt,
-  MarketArt,
   QuickArt,
   TourPriceArt,
 } from '@/features/home/ui/ArtCards';
 import { WinnersTicker } from '@/features/prize-wheel/ui/WinnersTicker';
 import { wheelApi } from '@/features/prize-wheel/api/wheelApi';
 import { usePressPulse, useBreathe } from '@/shared/ui/PressPulse';
+import { UI_SEMI, UI_HEAVY } from '@/shared/ui/fonts';
 import {
   wp,
   hp,
@@ -56,6 +57,8 @@ const WHEEL_TITLE: Record<string, string> = {
   uk: 'Колесо удачі',
 };
 
+/** Ink of David's home mockup (name, greeting, header icons). */
+const NAVY = '#13117E';
 const FACEBOOK_PAGE_URL = 'https://www.facebook.com/share/g/1JPvHcmJTq';
 /**
  * Telegram username (without @) advertisers write to from the "Ваша реклама в
@@ -237,9 +240,9 @@ export const HomePage = () => {
       case 'en':
         return 'EN';
       case 'ru':
-        return 'РУ';
+        return 'RU';
       case 'uk':
-        return 'УК';
+        return 'UA';
       default:
         return 'EN';
     }
@@ -293,6 +296,10 @@ export const HomePage = () => {
 
   const handleOpenTops = () => navigation.navigate('TopPlayers');
 
+  const greetingParts = t.main.home.greeting
+    .replace(/\s*\p{Extended_Pictographic}\uFE0F?/gu, '')
+    .split('TWA');
+
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
       <AirplaneBackground />
@@ -336,7 +343,9 @@ export const HomePage = () => {
                     maxLength={30}
                   />
                 ) : (
-                  <Text style={styles.nicknameText}>{nickname}</Text>
+                  <Text style={styles.nicknameText} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
+                    {nickname}
+                  </Text>
                 )}
                 {!editingNickname && (
                   <TouchableOpacity
@@ -345,11 +354,16 @@ export const HomePage = () => {
                       setEditingNickname(true);
                     }}
                     hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
-                    <Pencil size={13} color="#64748B" strokeWidth={2} />
+                    <Pencil size={wp(16)} color={NAVY} strokeWidth={2.2} />
                   </TouchableOpacity>
                 )}
               </View>
-              <Text style={styles.welcomeText}>{t.main.home.greeting}</Text>
+              {/* David, 11.11: lettering as in his mockup, «TWA» bold, no emoji */}
+              <Text style={styles.welcomeText} numberOfLines={2}>
+                {greetingParts[0]}
+                {greetingParts.length > 1 && <Text style={styles.welcomeBrand}>TWA</Text>}
+                {greetingParts[1]}
+              </Text>
             </View>
           </View>
 
@@ -358,13 +372,13 @@ export const HomePage = () => {
               style={styles.settingsIconButton}
               onPress={handleOpenSettings}
               activeOpacity={0.7}>
-              <Settings size={sizes.iconMD} color="#0EA5E9" strokeWidth={2} />
+              <Settings size={wp(21)} color={NAVY} strokeWidth={2.2} />
             </TouchableOpacity>
             <TouchableOpacity
               style={styles.languageButton}
               onPress={toggleLanguage}
               activeOpacity={0.7}>
-              <Languages size={sizes.iconMD} color="#0EA5E9" strokeWidth={2} />
+              <Languages size={wp(19)} color={NAVY} strokeWidth={2.2} />
               <Text style={styles.languageText}>{getLanguageLabel()}</Text>
             </TouchableOpacity>
           </View>
@@ -390,39 +404,17 @@ export const HomePage = () => {
           </View>
         </View>
 
-        {/* TWA Market */}
-        <View style={styles.cardSection}>
-          <MarketArt
-            line1={t.main.home.marketLine1}
-            line2={t.main.home.marketLine2}
-            onPress={() => navigation.navigate('BonusShop')}
-          />
-        </View>
-
-        {/* Рассрочка на тур */}
-        <View style={styles.cardSection}>
-          <InstallmentArt
-            title={t.main.home.installTitle}
-            text={t.main.home.installText}
-            badge={t.main.home.installBadge}
-            cta={t.main.home.installCta}
-            onPress={() => navigation.navigate('InstallmentCalculator')}
-          />
-        </View>
-
         {/* Wheel of Fortune */}
         <View style={styles.wheelSection}>
           <PulseCard onPress={() => navigation.navigate('WheelOfFortune')}>
             {(pulse) => (
-              <View style={styles.wheelBanner}>
-                {/* Alex's card (11.11): the art keeps its own shape and sits on the
-                    right at full height, so the wheel is never cropped; the plain
-                    purple on its left continues in the card's own colour */}
-                <Image
-                  source={require('../../../assets/mockup/wheel_card_v2.png')}
-                  style={styles.wheelArt}
-                  resizeMode="stretch"
-                />
+              // David, 11.11: the card as it was in the app (koleso), only its
+              // slots now show the prizes of the game wheel
+              <ImageBackground
+                source={require('../../../assets/koleso_prizes.png')}
+                style={styles.wheelBanner}
+                imageStyle={styles.wheelBannerImage}
+                resizeMode="cover">
                 <View style={styles.wheelBannerContent}>
                   <Text style={styles.wheelTitle}>{WHEEL_TITLE[language] ?? WHEEL_TITLE.ru}</Text>
                   {/* ad button lives on the wheel card now (David, 04.11): one ad = one spin */}
@@ -441,9 +433,20 @@ export const HomePage = () => {
                   {/* Real recent wins — "others win, so can I" (David's idea). */}
                   <WinnersTicker api={wheelApi} lang={wheelLang} compact />
                 </View>
-              </View>
+              </ImageBackground>
             )}
           </PulseCard>
+        </View>
+
+        {/* Рассрочка на тур — under the wheel (David, 11.11) */}
+        <View style={styles.cardSection}>
+          <InstallmentArt
+            title={t.main.home.installTitle}
+            text={t.main.home.installText}
+            badge={t.main.home.installBadge}
+            cta={t.main.home.installCta}
+            onPress={() => navigation.navigate('InstallmentCalculator')}
+          />
         </View>
 
         {/* Quick actions — two cards side by side (David, 09.11) */}
@@ -546,24 +549,26 @@ const styles = StyleSheet.create({
   profileRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: wp(12),
+    gap: wp(10),
+    flex: 1,
+    marginRight: wp(8),
   },
   avatarWrapper: {
-    width: wp(52),
-    height: wp(52),
-    borderRadius: wp(26),
+    width: wp(46),
+    height: wp(46),
+    borderRadius: wp(23),
     position: 'relative',
   },
   avatarImage: {
-    width: wp(52),
-    height: wp(52),
-    borderRadius: wp(26),
+    width: wp(46),
+    height: wp(46),
+    borderRadius: wp(23),
     resizeMode: 'cover',
   },
   avatarPlaceholder: {
-    width: wp(52),
-    height: wp(52),
-    borderRadius: wp(26),
+    width: wp(46),
+    height: wp(46),
+    borderRadius: wp(23),
     backgroundColor: '#E0F2FE',
     justifyContent: 'center',
     alignItems: 'center',
@@ -585,6 +590,7 @@ const styles = StyleSheet.create({
   },
   profileTextColumn: {
     justifyContent: 'center',
+    flex: 1,
   },
   nicknameRow: {
     flexDirection: 'row',
@@ -592,20 +598,24 @@ const styles = StyleSheet.create({
     gap: wp(6),
   },
   welcomeText: {
-    fontSize: fontSize(13),
-    color: '#64748B',
-    fontWeight: '500',
-    marginTop: hp(2),
+    fontFamily: UI_SEMI,
+    fontSize: wp(12.5), // header scales with the width, like the mockup
+    color: NAVY,
+    marginTop: hp(3),
+  },
+  welcomeBrand: {
+    fontFamily: UI_HEAVY,
   },
   nicknameText: {
-    fontSize: fontSize(18),
-    fontWeight: '700',
-    color: '#1E293B',
+    fontFamily: UI_HEAVY,
+    fontSize: wp(18),
+    color: NAVY,
+    flexShrink: 1,
   },
   nicknameInput: {
-    fontSize: fontSize(18),
-    fontWeight: '700',
-    color: '#1E293B',
+    fontFamily: UI_HEAVY,
+    fontSize: wp(18),
+    color: NAVY,
     borderBottomWidth: 1.5,
     borderBottomColor: '#0EA5E9',
     minWidth: wp(100),
@@ -617,37 +627,43 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: wp(8),
   },
+  // round white buttons with a soft blue glow (David's mockup 09.11)
   settingsIconButton: {
-    width: wp(42),
-    height: wp(42),
-    borderRadius: wp(14),
+    width: wp(44),
+    height: wp(44),
+    borderRadius: wp(22),
     backgroundColor: '#FFFFFF',
     justifyContent: 'center',
     alignItems: 'center',
-    shadowColor: '#0EA5E9',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 8,
-    elevation: 3,
+    borderWidth: 1,
+    borderColor: '#E4EEFF',
+    shadowColor: '#2F7BFF',
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.32,
+    shadowRadius: 10,
+    elevation: 6,
   },
   languageButton: {
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'center',
     backgroundColor: '#FFFFFF',
-    paddingHorizontal: wp(12),
-    paddingVertical: hp(8),
-    borderRadius: wp(16),
-    gap: wp(6),
-    shadowColor: '#0EA5E9',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 8,
-    elevation: 3,
+    height: wp(44),
+    paddingHorizontal: wp(11),
+    borderRadius: wp(22),
+    gap: wp(5),
+    borderWidth: 1,
+    borderColor: '#E4EEFF',
+    shadowColor: '#2F7BFF',
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.32,
+    shadowRadius: 10,
+    elevation: 6,
   },
   languageText: {
-    fontSize: fontSize(14),
-    fontWeight: '700',
-    color: '#0EA5E9',
+    fontFamily: UI_HEAVY,
+    fontSize: wp(14),
+    color: NAVY,
   },
   balanceCard: {
     backgroundColor: '#FFFFFF',
@@ -805,18 +821,10 @@ const styles = StyleSheet.create({
   wheelBanner: {
     width: '100%',
     minHeight: hp(150),
-    borderRadius: wp(22),
+    borderRadius: wp(20),
     justifyContent: 'center',
     overflow: 'hidden',
-    backgroundColor: '#4A08CC',
-  },
-  wheelArt: {
-    position: 'absolute',
-    right: 0,
-    top: 0,
-    bottom: 0,
-    aspectRatio: 1400 / 740,
-    borderRadius: wp(22),
+    backgroundColor: '#7C3AED',
   },
   wheelBannerContent: {
     padding: wp(20),

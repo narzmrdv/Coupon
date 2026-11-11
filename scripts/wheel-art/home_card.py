@@ -17,7 +17,18 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, '..', '..'))
 card = cv2.imread(os.path.join(ROOT, 'assets', 'koleso.png'), cv2.IMREAD_UNCHANGED)
-disc = cv2.imread(os.path.join(ROOT, 'assets', 'wheel', 'wheel_disc.jpg'))
+disc = cv2.imread(os.path.join(ROOT, 'assets', 'wheel', 'wheel_disc_ru.jpg'))
+# David, 11.11: the card stays the original one; its slots show the prizes of
+# the game wheel (Alex's art). Icons cut from that disc: (x0, y0, x1, y1).
+ICONS = {
+    'empty': (338, 76, 408, 146), 'hotel7': (468, 52, 642, 152), 'twa1': (578, 262, 698, 348),
+    'twa001': (552, 428, 668, 502), 'twa5': (412, 528, 522, 612), 'tour3': (228, 522, 378, 602),
+    'excursion': (42, 422, 244, 500), 'gift': (58, 276, 182, 342), 'free_spin': (138, 76, 252, 162),
+}
+_t = open(os.path.join(ROOT, 'src', 'features', 'prize-wheel', 'model', 'art.generated.ts')).read()
+import json as _json
+_art = _json.loads(_t[_t.index('{'):_t.rindex('}') + 1])
+SEPS_NEW = [(s_['center'] - s_['width'] / 2) % 360 for s_ in _art['sectors']]
 
 # ── Alex 11.11: on the card every prize sits in the middle of its sector ────
 # Each wedge is refilled with its own colours (sampled near its edges, by
@@ -61,21 +72,25 @@ def centred(disc):
         ri = np.clip(rad.astype(int), 0, len(prof) - 1)
         out[fill] = prof[ri[fill]].astype(np.uint8)
         # the prize, upright, in the middle of the wedge
-        tile = cv2.imread(os.path.join(ROOT, 'assets', 'wheel', f'prize_{sid}.jpg'))
-        size = int(RC * (0.42 if sid in ('hotel7', 'tour3', 'excursion') else 0.36))
-        tile = cv2.resize(tile, (size, size), interpolation=cv2.INTER_AREA)
+        x0_, y0_, x1_, y1_ = ICONS[sid]
+        tile = disc_src[y0_:y1_, x0_:x1_]
+        tw = int(RC * (0.5 if sid in ('hotel7', 'tour3', 'excursion') else 0.38))
+        th = int(round(tw * (y1_ - y0_) / (x1_ - x0_)))
+        tile = cv2.resize(tile, (tw, th), interpolation=cv2.INTER_AREA)
         mid = np.radians(a0 + span / 2)
         r = RC * 0.6
         cx, cy = RC + r * np.sin(mid), RC - r * np.cos(mid)
-        x0, y0 = int(round(cx - size / 2)), int(round(cy - size / 2))
-        ty, tx = np.mgrid[0:size, 0:size].astype(np.float32)
-        d = np.hypot(tx - size / 2, ty - size / 2) / (size / 2)
-        a = np.clip((1 - d) / 0.22, 0, 1)[..., None]
-        reg = out[y0:y0 + size, x0:x0 + size].astype(np.float32)
-        out[y0:y0 + size, x0:x0 + size] = (reg * (1 - a) + tile * a).astype(np.uint8)
+        x0, y0 = int(round(cx - tw / 2)), int(round(cy - th / 2))
+        ty, tx = np.mgrid[0:th, 0:tw].astype(np.float32)
+        d = np.hypot((tx - tw / 2) / (tw / 2), (ty - th / 2) / (th / 2))
+        a = np.clip((1 - d) / 0.25, 0, 1)[..., None]
+        reg = out[y0:y0 + th, x0:x0 + tw].astype(np.float32)
+        out[y0:y0 + th, x0:x0 + tw] = (reg * (1 - a) + tile * a).astype(np.uint8)
     return out
 
 
+disc_src = disc.copy()
+SEPS = SEPS_NEW
 disc = centred(disc)
 H, W = card.shape[:2]
 bgr = card[..., :3].copy()

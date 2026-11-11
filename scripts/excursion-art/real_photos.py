@@ -64,10 +64,30 @@ def save(item_id, data):
         nh = int(w * th / tw)
         im = im.crop((0, (h - nh) // 2, w, (h - nh) // 2 + nh))
     im = im.resize((tw, th), Image.LANCZOS)
-    im = ImageEnhance.Color(im).enhance(1.15)        # "яркими" (Alex)
-    im = ImageEnhance.Contrast(im).enhance(1.05)
-    im.save(os.path.join(OUT, f'item_{item_id}.jpg'), quality=82)
+    grade(im).save(os.path.join(OUT, f'item_{item_id}.jpg'), quality=86)
 
+
+def grade(im):
+    """David, 11.11: «вот так ярко» - the sunny, saturated look of his shop
+    mockup. Sea and sky get the most (cyan-blue, brighter), warm sand and
+    rock only a little so they stay golden, not orange; mids lifted;
+    a touch of crispness."""
+    import cv2
+    import numpy as np
+    from PIL import ImageFilter
+    bgr = cv2.cvtColor(np.asarray(im.convert('RGB')), cv2.COLOR_RGB2BGR)
+    hsv = cv2.cvtColor(bgr, cv2.COLOR_BGR2HSV).astype(np.float32)
+    h, s, v = hsv[..., 0] * 2, hsv[..., 1] / 255, hsv[..., 2] / 255
+    cool = np.clip(1 - np.abs(h - 200) / 45, 0, 1)          # cyan .. blue
+    warm = np.clip(1 - np.abs(((h + 180) % 360) - 180 - 30) / 30, 0, 1)
+    gain = 1 + (0.38 * (1 - s) + 0.12) * (1 - 0.6 * warm) + 0.18 * cool
+    s = np.clip(s * gain, 0, 1)
+    v = np.power(np.clip(v, 0, 1), 0.8) * (1 + 0.06 * cool)  # lift the mids
+    hsv[..., 1], hsv[..., 2] = s * 255, np.clip(v, 0, 1) * 255
+    out = cv2.cvtColor(hsv.astype(np.uint8), cv2.COLOR_HSV2RGB)
+    im = Image.fromarray(out)
+    im = ImageEnhance.Contrast(im).enhance(1.05)
+    return im.filter(ImageFilter.UnsharpMask(radius=1.6, percent=55, threshold=2))
 
 CRED = os.path.join(HERE, 'credits.json')
 cred = json.load(open(CRED)) if os.path.exists(CRED) else {}

@@ -17,7 +17,7 @@ import { AirplaneBackground } from '@/shared/ui/AirplaneBackground';
 import { ScreenErrorBoundary } from '@/shared/ui/ScreenErrorBoundary';
 import { TwaRewardsGrid } from '@/features/twa-rewards/ui/TwaRewardsGrid';
 import { MerchShowcase } from '@/features/twa-rewards/ui/MerchShowcase';
-import { ShopHeroArt, SkyBackground } from '@/features/payments-ui/ui';
+import { BeachBackground, ShopHeroArt } from '@/features/payments-ui/ui';
 import { ArrowLeft, Gift, Map as MapIcon } from 'lucide-react-native';
 import { AdBanner } from '@/features/ads/ui/AdBanner';
 import { formatTwaAmount } from '@/shared/constants/adRewards';
@@ -98,7 +98,7 @@ const BonusShopScreenBody = () => {
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
-      <SkyBackground />
+      <BeachBackground />
 
       {/* ── Header ── */}
       <View style={styles.header}>

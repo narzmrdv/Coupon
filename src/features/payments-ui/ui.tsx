@@ -52,6 +52,28 @@ export function SkyBackground() {
   );
 }
 
+/**
+ * Bonus shop backdrop (David, 11.11): white, a breath of sky blue at the top,
+ * and a real Red Sea beach at the bottom of the screen that dissolves into
+ * the white above it - as in his mockup shop_0911.
+ */
+export function BeachBackground() {
+  return (
+    <View style={StyleSheet.absoluteFill} pointerEvents="none">
+      <LinearGradient
+        colors={['#E3F0FF', '#F6FAFF', '#FFFFFF']}
+        locations={[0, 0.3, 0.6]}
+        style={StyleSheet.absoluteFill}
+      />
+      <Image
+        source={require('../../../assets/mockup/shop_beach.jpg')}
+        style={styles.beach}
+        resizeMode="cover"
+      />
+    </View>
+  );
+}
+
 /** Photo banner: the picture on the right, a blue fade on the left with the copy. */
 export function PhotoHero({
   source,
@@ -207,6 +229,7 @@ export function SectionLabel({ icon, children }: { icon: React.ReactNode; childr
 
 const styles = StyleSheet.create({
   waves: { position: 'absolute', left: 0, right: 0, bottom: 0, height: hp(120) },
+  beach: { position: 'absolute', left: 0, right: 0, bottom: 0, width: '100%', aspectRatio: 1280 / 548 },
   artTitle: {
     fontFamily: UI_HEAVY,
     color: '#FFFFFF',

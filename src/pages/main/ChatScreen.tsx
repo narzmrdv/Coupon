@@ -101,7 +101,13 @@ export const ChatScreen = () => {
   // so remounting this screen later doesn't resend it.
   useEffect(() => {
     const draft = route.params?.draftMessage;
-    if (!draft || autoSendDraftRef.current) return;
+    // The chat tab stays mounted: once the param is cleared, re-arm the guard
+    // so the next hand-off (another tap on the same button) is sent too.
+    if (!draft) {
+      autoSendDraftRef.current = false;
+      return;
+    }
+    if (autoSendDraftRef.current) return;
     autoSendDraftRef.current = true;
     navigation.setParams({ draftMessage: undefined } as never);
 

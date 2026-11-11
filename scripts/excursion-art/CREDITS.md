@@ -16,7 +16,7 @@ id | author, licence, source
 44 | blmcalifornia, Public domain, https://commons.wikimedia.org/wiki/File:Imperial_Sand_Dunes_Recreation_Area_(28412375434).jpg
 45 | Felix König, CC BY 3.0, https://commons.wikimedia.org/wiki/File:Glass_Bottom_Ferry_Puerto_Rico_GC_2010.JPG
 46 | Derek Keats from Johannesburg, South Africa, CC BY 2.0, https://commons.wikimedia.org/wiki/File:Coral,_fish_and_one_diver_(6165872709).jpg
-47 | patano, CC BY-SA 3.0, https://commons.wikimedia.org/wiki/File:Ras_Mohammed_national_park_entry_-_panoramio.jpg
+47 | Sovernigo, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Ras_Mohammed_coral_reefs.jpg
 49 | kallerna, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Great_Sphinx_of_Giza_and_Pyramid_of_Cheops.jpg
 50 | cattan2011, CC BY 2.0, https://commons.wikimedia.org/wiki/File:Giftun_island,_Hurghada._Egypt,_%E5%9F%83%E5%8F%8A.jpg
 51 | Sheba_Also 43,000 photos, CC BY-SA 2.0, https://commons.wikimedia.org/wiki/File:Bribie_Island_Passage_at_Sunset-1_(36000205956).jpg
