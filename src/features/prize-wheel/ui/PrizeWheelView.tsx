@@ -8,6 +8,7 @@ import { GAME_FONT, GAME_FONT_BOLD } from '@/shared/ui/fonts';
 import { SPIN_PRICE, type Lang } from '../model/sectors';
 import { WHEEL_COPY } from '../model/copy';
 import type { SpinResult, WheelApi, WheelState } from '../api/wheelApi';
+import { useScreenBusy } from '@/shared/ui/ScreenLoader/ScreenLoader';
 import { PrizeWheel, VIEW_W, type PrizeWheelHandle } from './PrizeWheel';
 import { WheelResultModal } from './WheelResultModal';
 import { WinnersTicker } from './WinnersTicker';
@@ -44,6 +45,7 @@ export function PrizeWheelView({
   const wheel = useRef<PrizeWheelHandle>(null);
 
   const [state, setState] = useState<WheelState | null>(null);
+  useScreenBusy(state === null);
   const [unavailable, setUnavailable] = useState(false);
   const [spinning, setSpinning] = useState(false);
   const [result, setResult] = useState<SpinResult | null>(null);

@@ -26,27 +26,34 @@ import { InstallmentPaymentDetailsScreen } from '../../pages/main/InstallmentPay
 import { InstallmentsListScreen } from '../../pages/main/InstallmentsListScreen';
 import { TopPlayersScreen } from '../../pages/main/TopPlayersScreen';
 import { withScreenErrorBoundary } from '../../shared/ui/ScreenErrorBoundary';
+import { withScreenLoader } from '../../shared/ui/ScreenLoader/ScreenLoader';
 import { FloatingTabButton, useFloatingBarStyle } from '../../shared/ui/TabBar/FloatingTab';
 
-const SafeHomePage = withScreenErrorBoundary(HomePage);
+const SafeHomePage = withScreenErrorBoundary(withScreenLoader(HomePage));
 const SafeChatScreen = withScreenErrorBoundary(ChatScreen);
-const SafeDocumentsScreen = withScreenErrorBoundary(DocumentsScreen);
-const SafeBonusShopScreen = withScreenErrorBoundary(BonusShopScreen);
-const SafeMyPurchasesScreen = withScreenErrorBoundary(MyPurchasesScreen);
+const SafeDocumentsScreen = withScreenErrorBoundary(withScreenLoader(DocumentsScreen));
+const SafeBonusShopScreen = withScreenErrorBoundary(withScreenLoader(BonusShopScreen));
+const SafeMyPurchasesScreen = withScreenErrorBoundary(withScreenLoader(MyPurchasesScreen));
 const SafeSettingsScreen = withScreenErrorBoundary(SettingsScreen);
 const SafeLuckyTicketScreen = withScreenErrorBoundary(LuckyTicketScreen);
-const SafeWheelOfFortuneScreen = withScreenErrorBoundary(PrizeWheelScreen);
-const SafeTopPlayersScreen = withScreenErrorBoundary(TopPlayersScreen);
+const SafeWheelOfFortuneScreen = withScreenErrorBoundary(withScreenLoader(PrizeWheelScreen));
+const SafeTopPlayersScreen = withScreenErrorBoundary(withScreenLoader(TopPlayersScreen));
 const SafeMysteryBoxScreen = withScreenErrorBoundary(MysteryBoxScreen);
-const SafeTopUpScreen = withScreenErrorBoundary(TopUpScreen);
+const SafeTopUpScreen = withScreenErrorBoundary(withScreenLoader(TopUpScreen));
 const SafePaymentWebViewScreen = withScreenErrorBoundary(PaymentWebViewScreen);
-const SafeInstallmentCalculatorScreen = withScreenErrorBoundary(InstallmentCalculatorScreen);
-const SafeTourPaymentScreen = withScreenErrorBoundary(TourPaymentScreen);
-const SafeInstallmentScheduleScreen = withScreenErrorBoundary(InstallmentScheduleScreen);
+const SafeInstallmentCalculatorScreen = withScreenErrorBoundary(
+  withScreenLoader(InstallmentCalculatorScreen)
+);
+const SafeTourPaymentScreen = withScreenErrorBoundary(withScreenLoader(TourPaymentScreen));
+const SafeInstallmentScheduleScreen = withScreenErrorBoundary(
+  withScreenLoader(InstallmentScheduleScreen)
+);
 const SafeInstallmentPaymentDetailsScreen = withScreenErrorBoundary(
   InstallmentPaymentDetailsScreen
 );
-const SafeInstallmentsListScreen = withScreenErrorBoundary(InstallmentsListScreen);
+const SafeInstallmentsListScreen = withScreenErrorBoundary(
+  withScreenLoader(InstallmentsListScreen)
+);
 
 export type MainTabParamList = {
   Home: undefined;

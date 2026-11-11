@@ -1,45 +1,66 @@
 import React, { useEffect, useRef } from 'react';
-import { View, StyleSheet, Dimensions, Animated, Easing } from 'react-native';
+import { AccessibilityInfo, Animated, Dimensions, Easing, StyleSheet, View } from 'react-native';
 import { Plane } from 'lucide-react-native';
 
-const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
+const { width: SCREEN_W, height: SCREEN_H } = Dimensions.get('window');
 
-// Fixed pseudo-random numbers: the planes keep their places on every screen
-// (Alex, 11.11: with Math.random they jumped to new spots on each mount).
+/**
+ * Faint planes drifting over the background (Alex, 11.11): each one flies
+ * straight ahead along its own heading, leaves the screen and comes back from
+ * the other side — no back-and-forth. Positions come from a fixed seed, so the
+ * pattern is the same on every screen and nothing jumps on mount.
+ */
+
 let seed = 7;
 const rand = () => {
   seed = (seed * 16807) % 2147483647;
   return (seed - 1) / 2147483646;
 };
 
-// Генерируем позиции для самолётиков по сетке (чтобы не накладывались)
-const generateAirplanes = () => {
+/** Lucide's plane points up-right (−45°); rotate the glyph by heading + 45. */
+const GLYPH_OFFSET = 45;
+const DIAG = Math.hypot(SCREEN_W, SCREEN_H);
+/** Each plane's path: a straight line through its cell, long enough to start and end off screen. */
+const PATH = DIAG + 120;
+
+type PlaneSpec = {
+  id: number;
+  x: number;
+  y: number;
+  /** Heading in degrees: 0 = to the right, negative = upwards. */
+  heading: number;
+  scale: number;
+  opacity: number;
+  /** Seconds for the whole path. */
+  duration: number;
+  /** Where along the path it starts (0..1). */
+  phase: number;
+};
+
+const makePlanes = (): PlaneSpec[] => {
   seed = 7;
-  const airplanes = [];
-  const cols = 4; // Колонки
-  const rows = 8; // Ряды
-  const cellWidth = SCREEN_WIDTH / cols;
-  const cellHeight = SCREEN_HEIGHT / rows;
-
+  const cols = 3;
+  const rows = 6;
+  const cw = SCREEN_W / cols;
+  const ch = SCREEN_H / rows;
+  const out: PlaneSpec[] = [];
   let id = 0;
-  for (let row = 0; row < rows; row++) {
-    for (let col = 0; col < cols; col++) {
-      // Небольшое случайное смещение внутри ячейки
-      const offsetX = (rand() - 0.5) * (cellWidth * 0.4);
-      const offsetY = (rand() - 0.5) * (cellHeight * 0.4);
-
-      airplanes.push({
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      const speed = 14 + rand() * 10; // px per second: calm background drift
+      out.push({
         id: id++,
-        x: col * cellWidth + cellWidth / 2 + offsetX - 12,
-        y: row * cellHeight + cellHeight / 2 + offsetY,
-        rotation: rand() * 360,
+        x: c * cw + cw / 2 + (rand() - 0.5) * cw * 0.5,
+        y: r * ch + ch / 2 + (rand() - 0.5) * ch * 0.5,
+        heading: -38 + rand() * 30, // all fly to the right and a little up
         scale: 0.8 + rand() * 0.4,
         opacity: 0.08 + rand() * 0.06,
-        animationDelay: rand() * 2000,
+        duration: PATH / speed,
+        phase: rand(),
       });
     }
   }
-  return airplanes;
+  return out;
 };
 
 interface AirplaneBackgroundProps {
@@ -51,99 +72,71 @@ export const AirplaneBackground: React.FC<AirplaneBackgroundProps> = ({
   color = '#0EA5E9',
   animated = true,
 }) => {
-  const airplanes = useRef(generateAirplanes()).current;
-  const animatedValues = useRef(
-    // start at the loop's own start point: Animated.loop resets to the
-    // initial value each round, so starting at 0 made every plane jump
-    airplanes.map(() => ({
-      translateY: new Animated.Value(-10),
-      rotate: new Animated.Value(-5),
-    }))
-  ).current;
+  const planes = useRef(makePlanes()).current;
+  const progress = useRef(planes.map((p) => new Animated.Value(p.phase))).current;
 
   useEffect(() => {
     if (!animated) return;
-
-    const animations = animatedValues.map((values, index) => {
-      const airplane = airplanes[index];
-
-      // Плавное движение вверх-вниз
-      const floatAnimation = Animated.loop(
-        Animated.sequence([
-          Animated.timing(values.translateY, {
-            toValue: 10,
-            duration: 2000 + airplane.animationDelay,
-            easing: Easing.inOut(Easing.sin),
-            useNativeDriver: true,
-          }),
-          Animated.timing(values.translateY, {
-            toValue: -10,
-            duration: 2000 + airplane.animationDelay,
-            easing: Easing.inOut(Easing.sin),
-            useNativeDriver: true,
-          }),
-        ])
-      );
-
-      // Небольшое покачивание
-      const rotateAnimation = Animated.loop(
-        Animated.sequence([
-          Animated.timing(values.rotate, {
-            toValue: 5,
-            duration: 3000 + airplane.animationDelay,
-            easing: Easing.inOut(Easing.sin),
-            useNativeDriver: true,
-          }),
-          Animated.timing(values.rotate, {
-            toValue: -5,
-            duration: 3000 + airplane.animationDelay,
-            easing: Easing.inOut(Easing.sin),
-            useNativeDriver: true,
-          }),
-        ])
-      );
-
-      return Animated.parallel([floatAnimation, rotateAnimation]);
-    });
-
-    animations.forEach((anim) => anim.start());
-
-    return () => {
-      animations.forEach((anim) => anim.stop());
+    let alive = true;
+    const running: Animated.CompositeAnimation[] = [];
+    const fly = (i: number, from: number) => {
+      if (!alive) return;
+      const p = planes[i];
+      progress[i].setValue(from);
+      const a = Animated.timing(progress[i], {
+        toValue: 1,
+        duration: (1 - from) * p.duration * 1000,
+        easing: Easing.linear,
+        useNativeDriver: true,
+        isInteraction: false, // endless: must not hold up InteractionManager
+      });
+      running[i] = a;
+      // off screen at both ends, so the restart from 0 is never seen
+      a.start(({ finished }) => finished && fly(i, 0));
     };
-  }, [animated]);
+    AccessibilityInfo.isReduceMotionEnabled()
+      .then((reduce) => {
+        if (!reduce) planes.forEach((p, i) => fly(i, p.phase));
+      })
+      .catch(() => planes.forEach((p, i) => fly(i, p.phase)));
+    return () => {
+      alive = false;
+      running.forEach((a) => a?.stop());
+    };
+  }, [animated, planes, progress]);
 
   return (
     <View style={styles.container} pointerEvents="none">
-      {airplanes.map((airplane, index) => {
-        const animatedStyle = animated
-          ? {
-              transform: [
-                { translateY: animatedValues[index].translateY },
-                {
-                  rotate: animatedValues[index].rotate.interpolate({
-                    inputRange: [-5, 5],
-                    outputRange: [`${airplane.rotation - 5}deg`, `${airplane.rotation + 5}deg`],
-                  }),
-                },
-                { scale: airplane.scale },
-              ],
-            }
-          : {
-              transform: [{ rotate: `${airplane.rotation}deg` }, { scale: airplane.scale }],
-            };
-
+      {planes.map((p, i) => {
+        const t = (p.heading * Math.PI) / 180;
+        const dx = Math.cos(t) * PATH;
+        const dy = Math.sin(t) * PATH;
         return (
           <Animated.View
-            key={airplane.id}
+            key={p.id}
             style={[
               styles.airplane,
               {
-                left: airplane.x,
-                top: airplane.y,
-                opacity: airplane.opacity,
+                left: p.x - 12,
+                top: p.y - 12,
+                opacity: p.opacity,
+                transform: [
+                  {
+                    translateX: progress[i].interpolate({
+                      inputRange: [0, 1],
+                      outputRange: [-dx / 2, dx / 2],
+                    }),
+                  },
+                  {
+                    translateY: progress[i].interpolate({
+                      inputRange: [0, 1],
+                      outputRange: [-dy / 2, dy / 2],
+                    }),
+                  },
+                  { rotate: `${p.heading + GLYPH_OFFSET}deg` },
+                  { scale: p.scale },
+                ],
               },
-              animatedStyle,
             ]}>
             <Plane size={24} color={color} strokeWidth={1.5} />
           </Animated.View>
@@ -157,6 +150,7 @@ const styles = StyleSheet.create({
   container: {
     ...StyleSheet.absoluteFillObject,
     zIndex: 0,
+    overflow: 'hidden',
   },
   airplane: {
     position: 'absolute',

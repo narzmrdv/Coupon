@@ -30,7 +30,13 @@ import { SECTORS, type Lang, type SectorId } from '../model/sectors';
  */
 
 const BG = require('../../../../assets/wheel/wheel_bg.jpg');
-const DISC = require('../../../../assets/wheel/wheel_disc.jpg');
+// Discs drawn with each language's wedge labels (Alex's art, 11.11)
+const DISCS: Record<Lang, number> = {
+  ru: require('../../../../assets/wheel/wheel_disc_ru.jpg'),
+  uk: require('../../../../assets/wheel/wheel_disc_uk.jpg'),
+  en: require('../../../../assets/wheel/wheel_disc_en.jpg'),
+};
+const BAKED_LABELS = 'bakedLabels' in ART && !!(ART as any).bakedLabels;
 const HUB = require('../../../../assets/wheel/wheel_hub.png');
 const POINTER = require('../../../../assets/wheel/wheel_pointer.png');
 const BUTTON = require('../../../../assets/wheel/wheel_button.png');
@@ -204,8 +210,8 @@ export const PrizeWheel = forwardRef<PrizeWheelHandle, Props>(function PrizeWhee
             overflow: 'hidden',
             transform: [{ rotate: spin }],
           }}>
-          <Image source={DISC} style={{ width: 2 * R, height: 2 * R }} />
-          <DiscLabels size={2 * R} lang={lang} />
+          <Image source={DISCS[lang]} style={{ width: 2 * R, height: 2 * R }} />
+          {!BAKED_LABELS && <DiscLabels size={2 * R} lang={lang} />}
         </Animated.View>
       </View>
 

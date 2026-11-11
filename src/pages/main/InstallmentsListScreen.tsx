@@ -34,6 +34,7 @@ import { PLANE_PATH } from '@/shared/ui/three-d';
 import Svg, { Path } from 'react-native-svg';
 import { fontSize, hp, wp } from '@/shared/lib/responsive';
 import { useTabBarSpace } from '@/shared/ui/TabBar/FloatingTab';
+import { useScreenBusy } from '@/shared/ui/ScreenLoader/ScreenLoader';
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList, 'InstallmentsList'>;
 
@@ -44,6 +45,7 @@ export const InstallmentsListScreen = () => {
   const barSpace = useTabBarSpace(); // this screen is a tab: clear the floating bar
   const [installments, setInstallments] = useState<Installment[]>([]);
   const [loading, setLoading] = useState(true);
+  useScreenBusy(loading);
 
   useFocusEffect(
     useCallback(() => {

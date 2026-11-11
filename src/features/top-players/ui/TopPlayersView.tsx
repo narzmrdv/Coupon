@@ -27,6 +27,7 @@ import { CoinStackShapes } from '@/shared/ui/three-d';
 import { PulsePressable } from '@/shared/ui/PressPulse';
 import { wp, hp, fontSize } from '@/shared/lib/responsive';
 import type { TopApi, TopBoard, TopPeriod, TopRow } from '../api/topApi';
+import { useScreenBusy } from '@/shared/ui/ScreenLoader/ScreenLoader';
 
 export type TopLang = 'ru' | 'en' | 'uk';
 
@@ -334,6 +335,7 @@ export function TopPlayersView({
   const [period, setPeriod] = useState<TopPeriod>('month');
   const [board, setBoard] = useState<TopBoard | null>(null);
   const [state, setState] = useState<'loading' | 'ok' | 'error'>('loading');
+  useScreenBusy(state === 'loading' && !board);
   const [info, setInfo] = useState(false);
   const appear = useRef(new Animated.Value(0)).current;
 

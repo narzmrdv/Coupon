@@ -25,6 +25,7 @@ import {
   useBonusShopCatalog,
   type DynamicRewardItem,
 } from '@/shared/lib/hooks/useBonusShopCatalog';
+import { useScreenBusy } from '@/shared/ui/ScreenLoader/ScreenLoader';
 import { wp, hp, fontSize } from '@/shared/lib/responsive';
 import { getCashDue, getOnlineDeposit } from '@/features/twa-rewards/lib/bonusShopPricing';
 
@@ -103,6 +104,7 @@ export const TwaRewardsGrid: React.FC<Props> = ({
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const { purchaseShopItem } = useBonus();
   const { fetchCatalog, getItems, loading: catalogLoading } = useBonusShopCatalog();
+  useScreenBusy(catalogLoading); // the shop shows once the catalog is in
 
   const [applyingId, setApplyingId] = useState<string | null>(null);
   const [selectedItem, setSelectedItem] = useState<RewardItem | null>(null);
