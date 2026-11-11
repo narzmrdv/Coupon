@@ -41,7 +41,7 @@ export const ART = {
     r: 0.42,
     inset: 0.045,
   },
-  market: { src: require('../../../../assets/mockup/market_v2.png'), ar: 1400 / 353, r: 0.17 },
+  market: { src: require('../../../../assets/mockup/market_v2.png'), ar: 1400 / 348, r: 0.17 },
   installment: {
     src: require('../../../../assets/mockup/installment.png'),
     ar: 1225 / 387,

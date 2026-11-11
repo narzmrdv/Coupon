@@ -1,6 +1,7 @@
 import React from 'react';
 import {
   ActivityIndicator,
+  Image,
   ImageBackground,
   StyleSheet,
   Text,
@@ -221,6 +222,38 @@ const styles = StyleSheet.create({
   },
   artMarkText: { fontFamily: UI_HEAVY, color: '#0B1E5B' },
   artChip: { position: 'absolute', fontFamily: UI_BOLD, color: '#FFFFFF' },
+  chipRow: {
+    position: 'absolute',
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: wp(6),
+    backgroundColor: 'rgba(4, 52, 140, 0.38)',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.35)',
+  },
+  chipSlot: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: wp(6),
+  },
+  chipTextBox: { flexShrink: 1 },
+  chipDivider: {
+    width: 1.5,
+    alignSelf: 'stretch',
+    marginVertical: '18%',
+    marginHorizontal: wp(4),
+    borderRadius: 1,
+    backgroundColor: 'rgba(255, 255, 255, 0.7)',
+  },
+  artChipText: {
+    fontFamily: UI_BOLD,
+    color: '#FFFFFF',
+    textShadowColor: 'rgba(0, 40, 110, 0.55)',
+    textShadowOffset: { width: 0, height: 1 },
+    textShadowRadius: 3,
+  },
   artShopTitle: { fontFamily: UI_HEAVY, color: '#0B2A8C' },
   artShopText: { fontFamily: UI_SEMI, color: '#0B2A8C' },
 
@@ -379,8 +412,8 @@ const styles = StyleSheet.create({
 
 export const HERO_ART = {
   tour: { src: require('../../../assets/mockup/tour_hero.png'), ar: 1164 / 652 },
-  installment: { src: require('../../../assets/mockup/install_hero_v2.png'), ar: 1400 / 674 },
-  shop: { src: require('../../../assets/mockup/shop_hero_v2.png'), ar: 1400 / 354 },
+  installment: { src: require('../../../assets/mockup/install_hero_v2_clean.png'), ar: 1400 / 670 },
+  shop: { src: require('../../../assets/mockup/shop_hero_v2.png'), ar: 1400 / 349 },
 } as const;
 
 function YellowSwash({ w, h }: { w: number; h: number }) {
@@ -404,7 +437,7 @@ export function TourHeroArt({
   const [w, setW] = React.useState(0);
   const h = w / HERO_ART.tour.ar;
   return (
-    <View style={styles.heroShadow} onLayout={(e) => setW(e.nativeEvent.layout.width)}>
+    <View onLayout={(e) => setW(e.nativeEvent.layout.width)}>
       {w > 0 && (
         <ImageBackground
           source={HERO_ART.tour.src}
@@ -468,66 +501,108 @@ export function InstallmentHeroArt({
     lines[0] = ws[0];
     lines[1] = ws.slice(1).join(' ');
   }
-  const chipX = [0.19, 0.47, 0.765]; // right of each icon on the art
+  // At phone width the art's own icon row left ~40 pt per caption, so its
+  // icons are cut out (cut2.py) and laid out here: icon, caption on two lines,
+  // the same gap on both sides of every divider (Alex, 11.11).
+  const twoLines = (c: string): [string, string] => {
+    const ws = c.split(' ');
+    if (ws.length < 2) return [c, ''];
+    const cut = /\d+%/.test(c) ? ws.length - 2 : 1;
+    return [ws.slice(0, cut).join(' '), ws.slice(cut).join(' ')];
+  };
+  const ICONS = [INSTALL_ICONS.cal, INSTALL_ICONS.pct, INSTALL_ICONS.bolt];
+  const iconSize = 0.16 * h;
+  // fit the longest caption line into its slot (no ellipsis on any phone)
+  const rowW = w * 0.93 - wp(12) - 2 * (1.5 + wp(8));
+  const textW = rowW / 3 - iconSize - wp(6) - wp(4);
+  const longest = Math.max(...chips.flatMap((c) => twoLines(c)).map((l) => l.length), 1);
+  const fs = Math.min(0.068 * h, 12.5, textW / (longest * 0.7));
+  // title: as big as the space left of the plane allows
+  const titleMax = Math.max(...[...lines, highlight].map((l) => l.length), 1);
+  const tfs = Math.min(0.118 * h, (0.46 * w) / (titleMax * 0.62));
   return (
-    <View style={styles.heroShadow} onLayout={(e) => setW(e.nativeEvent.layout.width)}>
+    <View onLayout={(e) => setW(e.nativeEvent.layout.width)}>
       {w > 0 && (
         <ImageBackground
           source={HERO_ART.installment.src}
           style={{ width: w, height: h }}
           resizeMode="stretch">
-          <View style={{ position: 'absolute', left: 0.06 * w, top: 0.3 * h, width: 0.46 * w }}>
+          <View style={{ position: 'absolute', left: 0.06 * w, top: 0.26 * h, width: 0.52 * w }}>
             {lines.map((l) => (
               <Text
                 key={l}
                 numberOfLines={1}
                 adjustsFontSizeToFit
-                style={[styles.artTitle, { fontSize: 0.085 * h, lineHeight: 0.102 * h }]}>
+                style={[styles.artTitle, { fontSize: tfs, lineHeight: tfs * 1.18 }]}>
                 {l}
               </Text>
             ))}
             <View
               style={[
                 styles.artMark,
-                { marginTop: 0.02 * h, paddingHorizontal: 0.025 * w, borderRadius: 0.025 * h },
+                { marginTop: 0.025 * h, paddingHorizontal: 0.025 * w, borderRadius: 0.03 * h },
               ]}>
               <Text
                 numberOfLines={1}
                 adjustsFontSizeToFit
-                style={[styles.artMarkText, { fontSize: 0.08 * h, lineHeight: 0.115 * h }]}>
+                style={[styles.artMarkText, { fontSize: tfs * 0.92, lineHeight: tfs * 1.3 }]}>
                 {highlight}
               </Text>
             </View>
           </View>
-          {chips.map((c, i) => (
-            <Text
-              key={c}
-              numberOfLines={2}
-              style={[
-                styles.artChip,
-                {
-                  left: chipX[i] * w,
-                  top: 0.77 * h,
-                  width: (i === 2 ? 0.2 : 0.18) * w,
-                  fontSize: 0.038 * h,
-                  lineHeight: 0.048 * h,
-                },
-              ]}>
-              {c}
-            </Text>
-          ))}
+          <View
+            style={[
+              styles.chipRow,
+              {
+                left: 0.035 * w,
+                right: 0.035 * w,
+                top: 0.735 * h,
+                height: 0.2 * h,
+                borderRadius: 0.1 * h,
+              },
+            ]}>
+            {chips.map((c, i) => {
+              const [l1, l2] = twoLines(c);
+              return (
+                <React.Fragment key={c}>
+                  {i > 0 && <View style={styles.chipDivider} />}
+                  <View style={styles.chipSlot}>
+                    <Image source={ICONS[i]} style={{ width: iconSize, height: iconSize }} />
+                    <View style={styles.chipTextBox}>
+                      {[l1, l2].filter(Boolean).map((t) => (
+                        <Text
+                          key={t}
+                          numberOfLines={1}
+                          adjustsFontSizeToFit
+                          minimumFontScale={0.75}
+                          style={[styles.artChipText, { fontSize: fs, lineHeight: fs * 1.2 }]}>
+                          {t}
+                        </Text>
+                      ))}
+                    </View>
+                  </View>
+                </React.Fragment>
+              );
+            })}
+          </View>
         </ImageBackground>
       )}
     </View>
   );
 }
 
+const INSTALL_ICONS = {
+  cal: require('../../../assets/mockup/install_icon_cal.png'),
+  pct: require('../../../assets/mockup/install_icon_pct.png'),
+  bolt: require('../../../assets/mockup/install_icon_bolt.png'),
+};
+
 /** "Применить бонусы TWA / Выберите награду по душе" hero of the bonus shop. */
 export function ShopHeroArt({ title, subtitle }: { title: string; subtitle: string }) {
   const [w, setW] = React.useState(0);
   const h = w / HERO_ART.shop.ar;
   return (
-    <View style={styles.heroShadow} onLayout={(e) => setW(e.nativeEvent.layout.width)}>
+    <View onLayout={(e) => setW(e.nativeEvent.layout.width)}>
       {w > 0 && (
         <ImageBackground
           source={HERO_ART.shop.src}

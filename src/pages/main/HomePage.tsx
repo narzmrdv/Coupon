@@ -815,7 +815,7 @@ const styles = StyleSheet.create({
     right: 0,
     top: 0,
     bottom: 0,
-    aspectRatio: 1400 / 743,
+    aspectRatio: 1400 / 740,
     borderRadius: wp(22),
   },
   wheelBannerContent: {

@@ -27,8 +27,8 @@ export function useFloatingBarStyle() {
     right: FLOAT_BAR_SIDE,
     bottom: FLOAT_BAR_GAP + Math.max(insets.bottom, hp(4)),
     height: FLOAT_BAR_H,
-    paddingTop: hp(6),
-    paddingBottom: hp(6),
+    paddingTop: 0,
+    paddingBottom: 0,
     borderRadius: wp(28),
     backgroundColor: '#FFFFFF',
     borderTopWidth: 0,
@@ -53,8 +53,12 @@ type TabButtonProps = {
 
 /**
  * A tab that answers the finger: it sinks on touch, springs back with a small
- * overshoot, and the chosen tab lifts its icon and grows a soft blue pill.
+ * overshoot, and the chosen tab grows a soft blue pill round its icon. Icons
+ * only, dead centre (Alex, 11.11). The press plays before the screen opens.
  */
+const PRESS_LEAD_MS = 150;
+const PILL_W = wp(58);
+const PILL_H = hp(42);
 export function FloatingTabButton({
   children,
   onPress,
@@ -96,7 +100,11 @@ export function FloatingTabButton({
 
   return (
     <Pressable
-      onPress={onPress}
+      onPress={(e) => {
+        // let the sink-and-spring play first, then switch the tab
+        e?.persist?.();
+        setTimeout(() => onPress?.(e), PRESS_LEAD_MS);
+      }}
       onLongPress={onLongPress}
       onPressIn={pressIn}
       onPressOut={pressOut}
@@ -121,7 +129,7 @@ export function FloatingTabButton({
           {
             transform: [
               { scale: press },
-              { translateY: on.interpolate({ inputRange: [0, 1], outputRange: [0, -hp(1.5)] }) },
+              { scale: on.interpolate({ inputRange: [0, 1], outputRange: [1, 1.08] }) },
             ],
           },
         ]}>
@@ -136,11 +144,13 @@ const styles = StyleSheet.create({
   inner: { flex: 1, alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center' },
   pill: {
     position: 'absolute',
-    top: hp(2),
-    bottom: hp(2),
-    left: wp(6),
-    right: wp(6),
-    borderRadius: wp(20),
-    backgroundColor: 'rgba(14, 165, 233, 0.12)',
+    top: '50%',
+    left: '50%',
+    width: PILL_W,
+    height: PILL_H,
+    marginTop: -PILL_H / 2,
+    marginLeft: -PILL_W / 2,
+    borderRadius: PILL_H / 2,
+    backgroundColor: 'rgba(14, 165, 233, 0.13)',
   },
 });

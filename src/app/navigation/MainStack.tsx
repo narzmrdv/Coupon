@@ -117,7 +117,8 @@ function TabNavigator() {
         tabBarStyle,
         tabBarActiveTintColor: '#0EA5E9',
         tabBarInactiveTintColor: '#94A3B8',
-        tabBarShowLabel: true,
+        tabBarShowLabel: false, // icons only, centred (Alex, 11.11)
+        tabBarIconStyle: { flex: 1, alignItems: 'center', justifyContent: 'center' },
         tabBarLabelStyle: styles.tabBarLabel,
         tabBarButton: (props) => <FloatingTabButton {...(props as any)} />,
       }}>

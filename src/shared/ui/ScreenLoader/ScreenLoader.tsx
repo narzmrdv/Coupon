@@ -7,7 +7,8 @@ import {
   StyleSheet,
   View,
 } from 'react-native';
-import Svg, { Circle, Path } from 'react-native-svg';
+import Svg, { Path } from 'react-native-svg';
+import { LinearGradient } from 'expo-linear-gradient';
 import { PLANE_PATH } from '@/shared/ui/three-d';
 
 /**
@@ -35,75 +36,140 @@ export function useScreenBusy(busy: boolean) {
   }, [busy, key, set]);
 }
 
-function PlaneSpinner() {
-  const spin = useRef(new Animated.Value(0)).current;
-  const bob = useRef(new Animated.Value(0)).current;
-  useEffect(() => {
-    let reduce = false;
-    AccessibilityInfo.isReduceMotionEnabled()
-      .then((r) => (reduce = r))
-      .catch(() => {});
-    const a = Animated.loop(
-      Animated.timing(spin, {
+const loop = (v: Animated.Value, ms: number, delay = 0) =>
+  Animated.loop(
+    Animated.sequence([
+      Animated.delay(delay),
+      Animated.timing(v, {
         toValue: 1,
-        duration: 1400,
+        duration: ms,
         easing: Easing.linear,
         useNativeDriver: true,
-      })
-    );
-    const b = Animated.loop(
-      Animated.sequence([
-        Animated.timing(bob, {
-          toValue: 1,
-          duration: 700,
-          easing: Easing.inOut(Easing.sin),
-          useNativeDriver: true,
-        }),
-        Animated.timing(bob, {
-          toValue: 0,
-          duration: 700,
-          easing: Easing.inOut(Easing.sin),
-          useNativeDriver: true,
-        }),
-      ])
-    );
-    if (!reduce) {
-      a.start();
-      b.start();
-    }
-    return () => {
-      a.stop();
-      b.stop();
-    };
-  }, [spin, bob]);
-  const rotate = spin.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '360deg'] });
-  const scale = bob.interpolate({ inputRange: [0, 1], outputRange: [0.94, 1.06] });
+        isInteraction: false,
+      }),
+    ])
+  );
+
+const swing = (v: Animated.Value, ms: number) =>
+  Animated.loop(
+    Animated.sequence([
+      Animated.timing(v, {
+        toValue: 1,
+        duration: ms,
+        easing: Easing.inOut(Easing.sin),
+        useNativeDriver: true,
+        isInteraction: false,
+      }),
+      Animated.timing(v, {
+        toValue: 0,
+        duration: ms,
+        easing: Easing.inOut(Easing.sin),
+        useNativeDriver: true,
+        isInteraction: false,
+      }),
+    ])
+  );
+
+function Cloud({ w }: { w: number }) {
   return (
-    <View style={styles.spinner}>
-      {/* dotted flight path */}
-      <Svg width={96} height={96} viewBox="0 0 96 96" style={StyleSheet.absoluteFill}>
-        <Circle
-          cx={48}
-          cy={48}
-          r={34}
-          stroke="#BAE6FD"
-          strokeWidth={2.5}
-          strokeDasharray="2 7"
-          strokeLinecap="round"
-          fill="none"
-        />
-      </Svg>
-      {/* the plane flies round the circle, nose forward */}
-      <Animated.View style={[StyleSheet.absoluteFill, { transform: [{ rotate }] }]}>
-        <Animated.View style={[styles.planeSlot, { transform: [{ scale }] }]}>
-          <Svg width={30} height={30} viewBox="0 0 24 24">
-            {/* glyph points up-right; turn it to face along the circle (clockwise) */}
+    <Svg width={w} height={w * 0.5} viewBox="0 0 100 50">
+      <Path
+        d="M18 44 Q4 44 6 33 Q8 22 22 25 Q24 10 40 10 Q54 10 58 22 Q64 14 74 18 Q86 22 84 32 Q96 33 94 40 Q92 46 82 44 Z"
+        fill="#FFFFFF"
+      />
+    </Svg>
+  );
+}
+
+const TRAIL = 7;
+
+/**
+ * Loading scene: a plane cruising through a soft sky. It bobs and banks a
+ * little, a trail of puffs streams out behind it and clouds drift past at
+ * three depths, so the screen reads as "flying", not "waiting".
+ */
+function PlaneSpinner() {
+  const bob = useRef(new Animated.Value(0)).current;
+  const near = useRef(new Animated.Value(0)).current;
+  const mid = useRef(new Animated.Value(0)).current;
+  const far = useRef(new Animated.Value(0)).current;
+  const puffs = useRef(Array.from({ length: TRAIL }, () => new Animated.Value(0))).current;
+  const appear = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    const anims = [
+      swing(bob, 900),
+      loop(near, 2600),
+      loop(mid, 4200),
+      loop(far, 7000),
+      ...puffs.map((p, i) => loop(p, 1100, (i * 1100) / TRAIL)),
+    ];
+    let reduce = false;
+    AccessibilityInfo.isReduceMotionEnabled()
+      .then((r) => {
+        reduce = r;
+        if (!reduce) anims.forEach((a) => a.start());
+      })
+      .catch(() => anims.forEach((a) => a.start()));
+    Animated.timing(appear, { toValue: 1, duration: 220, useNativeDriver: true }).start();
+    return () => anims.forEach((a) => a.stop());
+  }, [bob, near, mid, far, puffs, appear]);
+
+  const drift = (v: Animated.Value, span: number) =>
+    v.interpolate({ inputRange: [0, 1], outputRange: [span / 2, -span / 2] });
+  const y = bob.interpolate({ inputRange: [0, 1], outputRange: [-6, 6] });
+  const tilt = bob.interpolate({ inputRange: [0, 1], outputRange: ['-4deg', '3deg'] });
+
+  return (
+    <Animated.View style={[styles.scene, { opacity: appear }]}>
+      {/* clouds: far ones small and slow, near ones big and quick */}
+      <Animated.View
+        style={[
+          styles.cloud,
+          { top: 30, opacity: 0.55, transform: [{ translateX: drift(far, 340) }] },
+        ]}>
+        <Cloud w={70} />
+      </Animated.View>
+      <Animated.View
+        style={[
+          styles.cloud,
+          { top: 150, opacity: 0.75, transform: [{ translateX: drift(mid, 380) }] },
+        ]}>
+        <Cloud w={96} />
+      </Animated.View>
+      <Animated.View
+        style={[
+          styles.cloud,
+          { top: 64, opacity: 0.9, transform: [{ translateX: drift(near, 440) }] },
+        ]}>
+        <Cloud w={130} />
+      </Animated.View>
+
+      {/* plane with its trail */}
+      <Animated.View style={[styles.flight, { transform: [{ translateY: y }, { rotate: tilt }] }]}>
+        {puffs.map((p, i) => (
+          <Animated.View
+            key={i}
+            style={[
+              styles.puff,
+              {
+                opacity: p.interpolate({ inputRange: [0, 0.15, 1], outputRange: [0, 0.9, 0] }),
+                transform: [
+                  { translateX: p.interpolate({ inputRange: [0, 1], outputRange: [0, -92] }) },
+                  { scale: p.interpolate({ inputRange: [0, 1], outputRange: [0.5, 1.4] }) },
+                ],
+              },
+            ]}
+          />
+        ))}
+        <View style={styles.planeBody}>
+          <Svg width={46} height={46} viewBox="0 0 24 24">
+            {/* the glyph points up-right; turn it to fly to the right */}
             <Path d={PLANE_PATH} fill="#0EA5E9" transform="rotate(45 12 12)" />
           </Svg>
-        </Animated.View>
+        </View>
       </Animated.View>
-      <View style={styles.dot} />
-    </View>
+    </Animated.View>
   );
 }
 
@@ -167,6 +233,10 @@ export function ScreenLoader({ children }: { children: React.ReactNode }) {
             pointerEvents={ready ? 'none' : 'auto'}
             accessibilityLabel="Loading"
             accessibilityRole="progressbar">
+            <LinearGradient
+              colors={['#C9E6FF', '#E6F3FF', '#F7FBFF']}
+              style={StyleSheet.absoluteFill}
+            />
             <PlaneSpinner />
           </Animated.View>
         )}
@@ -192,9 +262,25 @@ const styles = StyleSheet.create({
     zIndex: 100,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#F0F8FF',
+    backgroundColor: '#DCEEFF',
   },
-  spinner: { width: 96, height: 96, alignItems: 'center', justifyContent: 'center' },
-  planeSlot: { position: 'absolute', top: 14 - 15 + 0, left: 48 - 15 },
-  dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: '#0EA5E9', opacity: 0.35 },
+  scene: {
+    width: 280,
+    height: 220,
+    alignItems: 'center',
+    justifyContent: 'center',
+    overflow: 'hidden',
+  },
+  cloud: { position: 'absolute', left: 140 - 60 },
+  flight: { width: 120, height: 60, alignItems: 'center', justifyContent: 'center' },
+  planeBody: { position: 'absolute', right: 26 },
+  puff: {
+    position: 'absolute',
+    right: 60,
+    top: 26,
+    width: 10,
+    height: 10,
+    borderRadius: 5,
+    backgroundColor: '#FFFFFF',
+  },
 });
