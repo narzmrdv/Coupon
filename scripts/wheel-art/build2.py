@@ -19,18 +19,18 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, '..', '..'))
 OUT = os.path.join(ROOT, 'assets', 'wheel')
 GEN = os.path.join(ROOT, 'src', 'features', 'prize-wheel', 'model', 'art.generated.ts')
-SRC = os.path.join(HERE, 'source2')
+SRC = os.path.join(HERE, 'source3')  # 11.11 v2: no pointer drawn over the disc
 
 _t = open(GEN).read()
 ART = json.loads(_t[_t.index('{'):_t.rindex('}') + 1])
 RC = ART['discR']                     # 372: disc radius in the old frame
 EDGE_FRAC = RC / ART['rx']            # old disc cut sits this far towards the edge
 
-# new art geometry (ellipse fit of the disc edge on screen-ru, 942 px wide)
-NX, NY = 469.4, 764.3
-NRX, NRY = 395.5, 381.6
+# new art geometry: ellipse fit of the disc edge, mean of ru/uk/en (982 px wide)
+NX, NY = 489.0, 796.4
+NRX, NRY = 411.9, 398.3
 SQ = NRY / NRX
-SEPS_SCREEN = [19.9, 62.6, 99.0, 137.0, 175.7, 219.8, 260.1, 297.1, 337.6]
+SEPS_SCREEN = [19.4, 62.2, 99.7, 138.4, 176.5, 218.7, 259.4, 297.6, 338.3]
 ORDER = ['hotel7', 'twa1', 'twa001', 'twa5', 'tour3', 'excursion', 'gift', 'free_spin', 'empty']
 
 
@@ -44,8 +44,6 @@ SEPS = [unsquash(a) for a in SEPS_SCREEN]
 
 def load(lang):
     im = cv2.imread(os.path.join(SRC, f'screen-{lang}.png'))
-    if im.shape[1] != 942:
-        im = cv2.resize(im, (942, int(round(im.shape[0] * 942 / im.shape[1]))), interpolation=cv2.INTER_AREA)
     return im
 
 
@@ -66,62 +64,26 @@ def sample(img, a_deg, r):
 
 
 def disc(img):
-    out = sample(img, ang, rad)
-    # the pointer of the new art covers the top of the white "Крути ещё"
-    # wedge: replace that area with the same wedge a little to each side
-    # (same radius, so the white keeps its shading); feathered edge
-    a = np.minimum(ang, 360 - ang)            # distance from 12 o'clock
-    # the pointer: gold/orange pixels near 12 o'clock over the white wedge
-    # (the blue arrow and the cream wedge are left alone)
-    hsv = cv2.cvtColor(out, cv2.COLOR_BGR2HSV).astype(int)
-    gold = (hsv[..., 0] >= 8) & (hsv[..., 0] <= 34) & (hsv[..., 1] > 110) & (hsv[..., 2] > 110)
-    # ...and the pointer's soft shadow: cream pixels darker than the wedge
-    blue = (hsv[..., 0] >= 90) & (hsv[..., 0] <= 130) & (hsv[..., 1] > 80)
-    v = hsv[..., 2].astype(np.float32)
-    blue = cv2.dilate(blue.astype(np.uint8), np.ones((3, 3), np.uint8)).astype(bool)
-    shade = (v < cv2.blur(v, (41, 41)) - 4) | (hsv[..., 1] > 45)
-    m = (gold | shade) & ~blue & (((a < 9) & (rad > RC * 0.84)) | ((a < 15) & (rad > RC * 0.9)))
-    m = cv2.morphologyEx(m.astype(np.uint8), cv2.MORPH_CLOSE, np.ones((5, 5), np.uint8)).astype(bool)
-    m = cv2.GaussianBlur(cv2.dilate(m.astype(np.uint8), np.ones((5, 5), np.uint8)).astype(np.float32), (0, 0), 2)[..., None]
-    # fill: the white wedge's own colour at that radius, taken from the strips
-    # 11-17 deg either side (clear of the pointer, inside the wedge)
+    """Straight remap of the art (no pointer drawn on it). The app's pointer
+    reaches ~308 px into the disc, the "Крути ещё" icon starts at ~342: the
+    icon and words of that wedge are scaled about the hub (a true scale, so
+    the wedge's own edges stay put) until they sit clear of the pointer; the
+    strip freed at the rim is the wedge's own cream, taken from its sides."""
+    out = sample(img, ang, rad).astype(np.float32)
+    S = 0.86
     sa = (ang + 180) % 360 - 180
-    band = (np.abs(sa) > 11) & (np.abs(sa) < 17)
-    prof = np.zeros((RC + 2, 3), np.float32)
-    ri = np.clip(rad.astype(int), 0, RC + 1)
-    for r in range(int(RC * 0.8), RC + 2):
-        sel = band & (ri == r)
-        prof[r] = np.median(out[sel], axis=0) if sel.any() else prof[r - 1]
-    prof = cv2.GaussianBlur(prof[None], (0, 0), 1.5)[0]
-    side = prof[ri]
-    rng = np.random.default_rng(3)
-    side = side + rng.normal(0, 1.2, side.shape).astype(np.float32)   # keep a hint of grain
-    # inside the wedge the pointer area is inpainted from its own neighbours
-    # (right tone); the band profile only serves the rim end below
-    # tone-match the wedge colour to the pixels around the hole (normalised
-    # convolution over clean cream only: no blue from the arrow bleeds in)
-    clean = ((m[..., 0] < 0.02) & ~blue & (np.abs(sa) < 19)).astype(np.float32)
-    diff = (out.astype(np.float32) - side) * clean[..., None]
-    num = cv2.GaussianBlur(diff, (0, 0), 10)
-    den = cv2.GaussianBlur(clean, (0, 0), 10)[..., None] + 1e-4
-    filled = side + num / den
-    res = np.clip(out * (1 - m) + filled * m, 0, 255).astype(np.float32)
-
-    # The app keeps the old pointer, which reaches ~20 px deeper than the new
-    # art's: move the "Крути ещё" icon and words 36 px towards the hub so the
-    # arrow stays clear of it. The wedge is plain cream near its edges, so
-    # only the middle moves; the rim end is refilled with the wedge colour.
-    SHIFT = 36
-    t = np.clip((rad - 115) / 50, 0, 1)
-    rs = rad + SHIFT * t * t * (3 - 2 * t)
-    mx = (RC + np.sin(np.radians(ang)) * rs).astype(np.float32)
-    my = (RC - np.cos(np.radians(ang)) * rs).astype(np.float32)
-    moved = cv2.remap(res, mx, my, cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE)
-    top = np.clip((rad - (RC - SHIFT - 14)) / 14, 0, 1)[..., None]
-    moved = moved * (1 - top) + side * top
-    w = np.clip((17.5 - np.abs(sa)) / 3, 0, 1)[..., None]
-    res = res * (1 - w) + moved * w
-    return np.clip(res, 0, 255).astype(np.uint8)
+    scaled = sample(img, ang, rad / S).astype(np.float32)
+    # the strip freed under the rim: stretch the clean cream just above the
+    # icon (art radius 344-350) up to the rim, then hand over to the art's own
+    # rim shading, which has no icon in it (icon top: art radius 342)
+    ext = sample(img, ang, np.minimum(rad / S, 349.0)).astype(np.float32)
+    k1 = np.clip((rad - 300) / 12, 0, 1)[..., None]
+    scaled = scaled * (1 - k1) + ext * k1
+    k2 = np.clip((rad - 350) / 10, 0, 1)[..., None]
+    scaled = scaled * (1 - k2) + out * k2
+    w = np.clip((17.0 - np.abs(sa)) / 3, 0, 1)[..., None]
+    out = out * (1 - w) + scaled * w
+    return np.clip(out, 0, 255).astype(np.uint8)
 
 
 for lang in ('ru', 'uk', 'en'):

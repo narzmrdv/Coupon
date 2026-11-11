@@ -56,48 +56,48 @@ export const ART = {
   "sectors": [
     {
       "id": "hotel7",
-      "center": 40.5,
-      "width": 42.5
+      "center": 40.1,
+      "width": 42.59
     },
     {
       "id": "twa1",
-      "center": 80.54,
-      "width": 37.57
+      "center": 80.71,
+      "width": 38.63
     },
     {
       "id": "twa001",
-      "center": 118.67,
-      "width": 38.7
+      "center": 119.69,
+      "width": 39.33
     },
     {
       "id": "twa5",
-      "center": 156.94,
-      "width": 37.83
+      "center": 157.98,
+      "width": 37.26
     },
     {
       "id": "tour3",
-      "center": 197.32,
-      "width": 42.94
+      "center": 197.19,
+      "width": 41.15
     },
     {
       "id": "excursion",
-      "center": 239.27,
-      "width": 40.95
+      "center": 238.41,
+      "width": 41.28
     },
     {
       "id": "gift",
-      "center": 278.84,
-      "width": 38.19
+      "center": 278.72,
+      "width": 39.35
     },
     {
       "id": "free_spin",
-      "center": 318.13,
-      "width": 40.37
+      "center": 318.68,
+      "width": 40.56
     },
     {
       "id": "empty",
-      "center": 358.78,
-      "width": 40.94
+      "center": 358.88,
+      "width": 39.85
     }
   ],
   "labels": {
