@@ -39,8 +39,9 @@ type PlaneSpec = {
 
 const makePlanes = (): PlaneSpec[] => {
   seed = 7;
-  const cols = 3;
-  const rows = 6;
+  // Alex, 11.11: more planes and easier to see
+  const cols = 4;
+  const rows = 9;
   const cw = SCREEN_W / cols;
   const ch = SCREEN_H / rows;
   const out: PlaneSpec[] = [];
@@ -53,8 +54,8 @@ const makePlanes = (): PlaneSpec[] => {
         x: c * cw + cw / 2 + (rand() - 0.5) * cw * 0.5,
         y: r * ch + ch / 2 + (rand() - 0.5) * ch * 0.5,
         heading: -38 + rand() * 30, // all fly to the right and a little up
-        scale: 0.8 + rand() * 0.4,
-        opacity: 0.08 + rand() * 0.06,
+        scale: 0.85 + rand() * 0.45,
+        opacity: 0.17 + rand() * 0.1,
         duration: PATH / speed,
         phase: rand(),
       });

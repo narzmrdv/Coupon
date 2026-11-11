@@ -41,7 +41,7 @@ export const ART = {
     r: 0.42,
     inset: 0.045,
   },
-  market: { src: require('../../../../assets/mockup/market.png'), ar: 1504 / 336, r: 0.167 },
+  market: { src: require('../../../../assets/mockup/market_v2.png'), ar: 1400 / 353, r: 0.17 },
   installment: {
     src: require('../../../../assets/mockup/installment.png'),
     ar: 1225 / 387,
@@ -336,6 +336,8 @@ export function MarketArt({
   line2: string;
   onPress: () => void;
 }) {
+  // Alex's art (11.11) carries "TWA Market" and its swoosh; one short line
+  // under the swoosh says what is inside.
   return (
     <ArtCard
       art={ART.market}
@@ -347,19 +349,17 @@ export function MarketArt({
           style={[
             styles.marketPill,
             {
-              left: 0.2 * w,
-              top: 0.5 * h,
-              paddingHorizontal: 0.025 * w,
-              paddingVertical: 0.035 * h,
+              left: 0.235 * w,
+              top: 0.69 * h,
+              maxWidth: 0.4 * w,
+              paddingHorizontal: 0.018 * w,
+              paddingVertical: 0.025 * h,
               borderRadius: 0.12 * h,
             },
           ]}>
           <Lines
             h={h}
-            lines={[
-              { text: line1, size: 0.15, lh: 0.19, color: '#FFFFFF', font: UI_BOLD },
-              { text: line2, size: 0.15, lh: 0.19, color: '#FFFFFF', font: UI_BOLD },
-            ]}
+            lines={[{ text: line1, size: 0.125, lh: 0.15, color: '#FFFFFF', font: UI_BOLD }]}
           />
         </View>
       )}

@@ -5,7 +5,6 @@ import {
   ScrollView,
   TouchableOpacity,
   Image,
-  ImageBackground,
   TextInput,
   useWindowDimensions,
   RefreshControl,
@@ -415,11 +414,15 @@ export const HomePage = () => {
         <View style={styles.wheelSection}>
           <PulseCard onPress={() => navigation.navigate('WheelOfFortune')}>
             {(pulse) => (
-              <ImageBackground
-                source={require('../../../assets/koleso_prizes.png')}
-                style={styles.wheelBanner}
-                imageStyle={styles.wheelBannerImage}
-                resizeMode="cover">
+              <View style={styles.wheelBanner}>
+                {/* Alex's card (11.11): the art keeps its own shape and sits on the
+                    right at full height, so the wheel is never cropped; the plain
+                    purple on its left continues in the card's own colour */}
+                <Image
+                  source={require('../../../assets/mockup/wheel_card_v2.png')}
+                  style={styles.wheelArt}
+                  resizeMode="stretch"
+                />
                 <View style={styles.wheelBannerContent}>
                   <Text style={styles.wheelTitle}>{WHEEL_TITLE[language] ?? WHEEL_TITLE.ru}</Text>
                   {/* ad button lives on the wheel card now (David, 04.11): one ad = one spin */}
@@ -438,7 +441,7 @@ export const HomePage = () => {
                   {/* Real recent wins — "others win, so can I" (David's idea). */}
                   <WinnersTicker api={wheelApi} lang={wheelLang} compact />
                 </View>
-              </ImageBackground>
+              </View>
             )}
           </PulseCard>
         </View>
@@ -802,10 +805,18 @@ const styles = StyleSheet.create({
   wheelBanner: {
     width: '100%',
     minHeight: hp(150),
-    borderRadius: wp(20),
+    borderRadius: wp(22),
     justifyContent: 'center',
     overflow: 'hidden',
-    backgroundColor: '#7C3AED',
+    backgroundColor: '#4A08CC',
+  },
+  wheelArt: {
+    position: 'absolute',
+    right: 0,
+    top: 0,
+    bottom: 0,
+    aspectRatio: 1400 / 743,
+    borderRadius: wp(22),
   },
   wheelBannerContent: {
     padding: wp(20),

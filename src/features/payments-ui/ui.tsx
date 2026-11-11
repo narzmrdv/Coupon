@@ -379,8 +379,8 @@ const styles = StyleSheet.create({
 
 export const HERO_ART = {
   tour: { src: require('../../../assets/mockup/tour_hero.png'), ar: 1164 / 652 },
-  installment: { src: require('../../../assets/mockup/install_hero.png'), ar: 1174 / 584 },
-  shop: { src: require('../../../assets/mockup/shop_hero.png'), ar: 1118 / 254 },
+  installment: { src: require('../../../assets/mockup/install_hero_v2.png'), ar: 1400 / 674 },
+  shop: { src: require('../../../assets/mockup/shop_hero_v2.png'), ar: 1400 / 354 },
 } as const;
 
 function YellowSwash({ w, h }: { w: number; h: number }) {
@@ -468,7 +468,7 @@ export function InstallmentHeroArt({
     lines[0] = ws[0];
     lines[1] = ws.slice(1).join(' ');
   }
-  const chipX = [0.175, 0.462, 0.792];
+  const chipX = [0.19, 0.47, 0.765]; // right of each icon on the art
   return (
     <View style={styles.heroShadow} onLayout={(e) => setW(e.nativeEvent.layout.width)}>
       {w > 0 && (
@@ -476,13 +476,13 @@ export function InstallmentHeroArt({
           source={HERO_ART.installment.src}
           style={{ width: w, height: h }}
           resizeMode="stretch">
-          <View style={{ position: 'absolute', left: 0.078 * w, top: 0.225 * h, width: 0.5 * w }}>
+          <View style={{ position: 'absolute', left: 0.06 * w, top: 0.3 * h, width: 0.46 * w }}>
             {lines.map((l) => (
               <Text
                 key={l}
                 numberOfLines={1}
                 adjustsFontSizeToFit
-                style={[styles.artTitle, { fontSize: 0.108 * h, lineHeight: 0.13 * h }]}>
+                style={[styles.artTitle, { fontSize: 0.085 * h, lineHeight: 0.102 * h }]}>
                 {l}
               </Text>
             ))}
@@ -494,7 +494,7 @@ export function InstallmentHeroArt({
               <Text
                 numberOfLines={1}
                 adjustsFontSizeToFit
-                style={[styles.artMarkText, { fontSize: 0.105 * h, lineHeight: 0.15 * h }]}>
+                style={[styles.artMarkText, { fontSize: 0.08 * h, lineHeight: 0.115 * h }]}>
                 {highlight}
               </Text>
             </View>
@@ -507,10 +507,10 @@ export function InstallmentHeroArt({
                 styles.artChip,
                 {
                   left: chipX[i] * w,
-                  top: 0.815 * h,
+                  top: 0.77 * h,
                   width: (i === 2 ? 0.2 : 0.18) * w,
-                  fontSize: 0.044 * h,
-                  lineHeight: 0.056 * h,
+                  fontSize: 0.038 * h,
+                  lineHeight: 0.048 * h,
                 },
               ]}>
               {c}
