@@ -443,7 +443,41 @@ def close_rim_gap(img):
     return np.clip(out, 0, 255).astype(np.uint8)
 
 
-cv2.imwrite(os.path.join(OUT, 'wheel_bg.jpg'), extend(close_rim_gap(ref_bg)), [cv2.IMWRITE_JPEG_QUALITY, 88])
+def clear_rim_pointer(img):
+    """Alex, 11.11: the app draws its own outlined pointer, so the reference's
+    pointer is taken out of the rim behind it. The rim is concentric bands,
+    so each pixel under the old pointer is blended between the rim at the
+    same radius just left and just right of it."""
+    out = img.astype(np.float32)
+    m = np.zeros((H0, W0), np.uint8)
+    cv2.fillPoly(m, [np.array([[572, 214], [685, 214], [628, 334]], np.int32)], 255)
+    m = cv2.dilate(m, np.ones((19, 19), np.uint8))     # its soft shadow too
+    # Row by row, between the rim just left and just right of the pointer,
+    # each sampled on the arc: near the top the rim's bands drop by
+    # (x - CX)^2 / 2R, so the sample row is shifted by that much.
+    fill = out.copy()
+    R = 395.0
+    ys, xs = np.where(m > 0)
+    xl, xr = int(xs.min()) - 3, int(xs.max()) + 3
+    for y in range(int(ys.min()), int(ys.max()) + 1):
+        row = np.where(m[y] > 0)[0]
+        if not len(row):
+            continue
+        xl, xr = int(row[0]) - 3, int(row[-1]) + 3   # this row's own edges: no seam
+        for x in range(row[0], row[-1] + 1):
+            k = (x - xl) / (xr - xl)
+            def arc(xe):
+                return y + ((xe - CX) ** 2 - (x - CX) ** 2) / (2 * R)
+            yl, yr = arc(xl), arc(xr)
+            pl = cv2.getRectSubPix(img, (1, 1), (float(xl), float(yl)))[0, 0].astype(np.float32)
+            pr = cv2.getRectSubPix(img, (1, 1), (float(xr), float(yr)))[0, 0].astype(np.float32)
+            fill[y, x] = pl * (1 - k) + pr * k
+    a = cv2.GaussianBlur(m.astype(np.float32) / 255, (0, 0), 1.5)[..., None]
+    out = out * (1 - a) + fill * a
+    return np.clip(out, 0, 255).astype(np.uint8)
+
+
+cv2.imwrite(os.path.join(OUT, 'wheel_bg.jpg'), extend(close_rim_gap(clear_rim_pointer(ref_bg))), [cv2.IMWRITE_JPEG_QUALITY, 88])
 
 
 # ── static layers with alpha ──────────────────────────────────────────────
