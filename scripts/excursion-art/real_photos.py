@@ -37,7 +37,12 @@ def get(url):
     raise RuntimeError('rate limited: ' + url)
 
 
+META = json.load(open(os.path.join(HERE, 'commons_meta.json')))
+
+
 def commons(title):
+    if title in META:  # thumbnail URL + credit saved at search time
+        return META[title]['thumb'], META[title]['credit']
     p = {'action': 'query', 'format': 'json', 'titles': title, 'prop': 'imageinfo',
          'iiprop': 'url|extmetadata', 'iiurlwidth': 1280}
     d = json.loads(get('https://commons.wikimedia.org/w/api.php?' + urllib.parse.urlencode(p)))
@@ -78,9 +83,8 @@ for item_id, src in PICKS.items():
         credit = f'Unsplash photo {pid}, Unsplash License, https://unsplash.com/photos/{pid}'
     else:
         url, credit = commons(src)
-        time.sleep(8)
         data = get(url)
-        time.sleep(20)
+        time.sleep(4)
     save(item_id, data)
     cred[item_id] = credit
     json.dump(cred, open(CRED, 'w'), ensure_ascii=False, indent=1)
