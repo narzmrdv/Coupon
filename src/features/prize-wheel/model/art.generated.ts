@@ -24,10 +24,10 @@ export const ART = {
     737
   ],
   "pointerBox": [
-    570,
-    226,
-    682,
-    332
+    571,
+    213,
+    686,
+    331
   ],
   "buttonBox": [
     316,

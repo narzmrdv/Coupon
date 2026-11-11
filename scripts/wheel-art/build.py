@@ -475,6 +475,49 @@ a = cv2.bitwise_and(poly, col)
 a = cv2.GaussianBlur(a, (0, 0), 0.8)
 cv2.imwrite(os.path.join(OUT, 'wheel_pointer.png'), rgba(ref, pb, a))
 
+
+def outlined_pointer():
+    """Alex, 11.11: the whole triangle (not just its tip) with a gold outline
+    all round. Rounded triangle measured on the reference; the outline is a
+    gold gradient ring with a thin dark edge so it reads on the rim and on
+    the disc alike."""
+    S = 4
+    TRI = np.array([[581, 223], [676, 223], [628.5, 321]], np.float32)
+    PAD, RING = 10, 5
+    x0, y0 = int(TRI[:, 0].min()) - PAD, int(TRI[:, 1].min()) - PAD
+    x1, y1 = int(TRI[:, 0].max()) + PAD, int(TRI[:, 1].max()) + PAD
+    w, h = x1 - x0, y1 - y0
+
+    def shape(grow):
+        m = np.zeros((h * S, w * S), np.uint8)
+        c = TRI.mean(0)
+        pts = (TRI - [x0, y0])
+        d = pts - (c - [x0, y0])
+        pts = pts + d / np.linalg.norm(d, axis=1, keepdims=True) * grow * 1.6
+        cv2.fillPoly(m, [(pts * S).astype(np.int32)], 255)
+        k = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (13 * S, 13 * S))
+        m = cv2.dilate(cv2.erode(m, k), k)                    # round the corners
+        return cv2.resize(m, (w, h), interpolation=cv2.INTER_AREA).astype(np.float32) / 255
+
+    inner = shape(0)
+    outer = shape(RING)
+    edge = shape(RING + 1.2)
+    body = ref[y0:y1, x0:x1].astype(np.float32)
+    yy = np.linspace(0, 1, h)[:, None, None]
+    top, mid, bot = np.array([128, 228, 255]), np.array([10, 170, 250]), np.array([0, 105, 200])  # BGR
+    gold = np.where(yy < 0.5, top + (mid - top) * (yy / 0.5), mid + (bot - mid) * ((yy - 0.5) / 0.5))
+    gold = np.broadcast_to(gold, (h, w, 3)).astype(np.float32)
+    dark = np.array([10, 60, 120], np.float32)
+    img = dark * (edge - outer)[..., None] + gold * (outer - inner)[..., None] + body * inner[..., None]
+    alpha = np.clip(edge, 0, 1)
+    img = img / np.maximum(alpha[..., None], 1e-3)
+    out = np.dstack([np.clip(img, 0, 255).astype(np.uint8), (alpha * 255).astype(np.uint8)])
+    cv2.imwrite(os.path.join(OUT, 'wheel_pointer.png'), out)
+    return (x0, y0, x1, y1)
+
+
+pb = outlined_pointer()
+
 # button pill
 bb = BTN_BOX
 w, h = bb[2] - bb[0], bb[3] - bb[1]
