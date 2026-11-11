@@ -256,9 +256,10 @@ def recolor_empty(disc):
 
 def gold_gift(disc):
     """09.11: 'Подарок-сюрприз' became '0.02 TWA' on a gold field like '0.01 TWA'.
-    The 0.01 TWA wedge (coins, gold gradient, label already erased) is warped
-    into the gift wedge in polar coordinates: same radius, angle stretched from
-    one wedge to the other, so the coins and the shading keep their look."""
+    The 0.01 TWA wedge, with its coins painted out, is warped into the gift
+    wedge in polar coordinates (whole wedge, edge lines included, so none of
+    the old pink shows), then the coins are laid back in upright (Alex, 11.11:
+    the warp had turned them upside down)."""
     D = disc.shape[0]
     yy, xx = np.mgrid[0:D, 0:D].astype(np.float32)
     ang = (np.degrees(np.arctan2(xx - RC, -(yy - RC))) + 360) % 360
@@ -266,19 +267,84 @@ def gold_gift(disc):
     g0, g1 = SEPS[6], SEPS[7]                       # gift: 223.6 → 264.5
     s0, s1 = SEPS[2], SEPS[3]                       # 0.01 TWA: 61.0 → 96.7
 
-    def dist_to_ray(deg):
-        t = np.radians(deg)
-        ux, uy = np.sin(t), -np.cos(t)
-        return np.abs((xx - RC) * uy - (yy - RC) * ux)
+    # the coins of the 0.01 TWA wedge, and the same wedge without them
+    CX0, CY0, CX1, CY1 = 574, 257, 694, 330
+    hole = np.zeros((D, D), np.uint8)
+    hole[CY0:CY1, CX0:CX1] = 255
+    clean = cv2.inpaint(disc, hole, 9, cv2.INPAINT_NS)
+    clean = np.where(hole[..., None] > 0, cv2.GaussianBlur(clean, (0, 0), 6), clean)
+    diff = np.abs(disc.astype(int) - clean.astype(int)).sum(2)
+    hsv = cv2.cvtColor(disc, cv2.COLOR_BGR2HSV)
+    hue = hsv[..., 0].astype(int)
+    golden = ((hue < 40) & (hsv[..., 1] > 70)) | (hsv[..., 2] < 90)  # coins: gold and their dark rims
+    inside = (ang > s0 + 3.5) & (ang < s1 - 3.5)  # keep off the separator lines
+    cm = ((diff > 38) & (hole > 0) & golden & inside).astype(np.uint8) * 255
+    cm = cv2.morphologyEx(cm, cv2.MORPH_CLOSE, np.ones((7, 7), np.uint8))
+    n, lab, st, _ = cv2.connectedComponentsWithStats(cm)
+    keep = np.zeros_like(cm)
+    big = 1 + int(np.argmax(st[1:, 4]))  # the coin cluster only
+    keep[lab == big] = 255
+    # fill its holes (coin faces), drop the glow fringe
+    ff = keep.copy()
+    cv2.floodFill(ff, np.zeros((D + 2, D + 2), np.uint8), (0, 0), 255)
+    keep = keep | cv2.bitwise_not(ff)
+    keep = cv2.morphologyEx(keep, cv2.MORPH_OPEN, np.ones((5, 5), np.uint8))
+    cm = cv2.GaussianBlur(cv2.dilate(keep, np.ones((3, 3), np.uint8)), (0, 0), 1.2)
+    ys, xs = np.where(cm > 10)
+    bx0, by0, bx1, by1 = xs.min(), ys.min(), xs.max() + 1, ys.max() + 1
+    # second pass: paint out only the coins (not the whole rectangle, which
+    # touched the white separator and smeared it into the gold)
+    hole = cv2.dilate((cm > 10).astype(np.uint8) * 255, np.ones((11, 11), np.uint8))
+    clean = cv2.inpaint(disc, hole, 11, cv2.INPAINT_TELEA)
+    patch = disc[by0:by1, bx0:bx1]
+    pa = cm[by0:by1, bx0:bx1].astype(np.float32)[..., None] / 255
 
-    m = (ang > g0) & (ang < g1) & (rad > HUB_R - 6) & (rad < RC)
-    m &= (dist_to_ray(g0) > 4.5) & (dist_to_ray(g1) > 4.5)
+    # warp the clean wedge (full width: its own edge lines come along)
+    # out to the image edge: the old pink also sat under the rim's inner lip
+    m = (ang >= g0) & (ang <= g1) & (rad > HUB_R - 6) & (rad < RC + 12)
     src_ang = np.radians(s0 + (ang - g0) / (g1 - g0) * (s1 - s0))
     mx = (RC + rad * np.sin(src_ang)).astype(np.float32)
     my = (RC - rad * np.cos(src_ang)).astype(np.float32)
-    warped = cv2.remap(disc, mx, my, cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE)
+    warped = cv2.remap(clean, mx, my, cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE)
     out = disc.copy()
     out[m] = warped[m]
+    # smooth where the painted-out coins landed, so no pale flakes remain
+    wh = cv2.remap(cv2.dilate(hole, np.ones((15, 15), np.uint8)), mx, my, cv2.INTER_LINEAR)
+    wh = (wh > 0) & m
+    soft = cv2.GaussianBlur(out, (0, 0), 10)
+    a = cv2.GaussianBlur(wh.astype(np.float32), (0, 0), 6)[..., None]
+    out = (out * (1 - a) + soft * a).astype(np.uint8)
+
+    # pale flakes (left from the erased "0.01 TWA" label) → plain gold
+    oh = cv2.cvtColor(out, cv2.COLOR_BGR2HSV)
+    sat = oh[..., 1].astype(int)
+    local = cv2.medianBlur(oh[..., 1], 41).astype(int)
+    pale = (sat < local - 30) & (oh[..., 2] > 190) & m & (rad < RC - 30)
+    pale = cv2.dilate(pale.astype(np.uint8) * 255, np.ones((9, 9), np.uint8))
+    out = cv2.inpaint(out, pale, 9, cv2.INPAINT_TELEA)
+    a = cv2.GaussianBlur(pale.astype(np.float32) / 255, (0, 0), 5)[..., None]
+    out = (out * (1 - a) + cv2.GaussianBlur(out, (0, 0), 8) * a).astype(np.uint8)
+
+    # coins back in, upright, at the same distance from the hub, mid-wedge
+    pcx, pcy = (bx0 + bx1) / 2, (by0 + by1) / 2
+    r = float(np.hypot(pcx - RC, pcy - RC))
+    mid = np.radians((g0 + g1) / 2)
+    tx, ty = RC + r * np.sin(mid), RC - r * np.cos(mid)
+    x0, y0 = int(round(tx - (bx1 - bx0) / 2)), int(round(ty - (by1 - by0) / 2))
+    reg = out[y0:y0 + (by1 - by0), x0:x0 + (bx1 - bx0)].astype(np.float32)
+    out[y0:y0 + (by1 - by0), x0:x0 + (bx1 - bx0)] = (reg * (1 - pa) + patch * pa).astype(np.uint8)
+
+    # pink glow of the old gift wedge that spilled over the separators: paint out
+    def dist_to_ray(deg):
+        t = np.radians(deg)
+        return np.abs((xx - RC) * -np.cos(t) - (yy - RC) * np.sin(t))
+    oh = cv2.cvtColor(out, cv2.COLOR_BGR2HSV)
+    pink = (oh[..., 0] >= 140) & (oh[..., 0] <= 175) & (oh[..., 1] > 90)
+    near = ((dist_to_ray(g0) < 9) | (dist_to_ray(g1) < 9)) & (rad > HUB_R)
+    band = (ang > g0 - 12) & (ang < g1 + 12)
+    fix = (pink & near & band).astype(np.uint8) * 255
+    fix = cv2.dilate(fix, np.ones((3, 3), np.uint8))
+    out = cv2.inpaint(out, fix, 5, cv2.INPAINT_TELEA)
     return out
 
 

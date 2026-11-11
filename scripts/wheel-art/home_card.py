@@ -18,6 +18,65 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, '..', '..'))
 card = cv2.imread(os.path.join(ROOT, 'assets', 'koleso.png'), cv2.IMREAD_UNCHANGED)
 disc = cv2.imread(os.path.join(ROOT, 'assets', 'wheel', 'wheel_disc.jpg'))
+
+# ── Alex 11.11: on the card every prize sits in the middle of its sector ────
+# Each wedge is refilled with its own colours (sampled near its edges, by
+# radius) and the prize picture (assets/wheel/prize_*.jpg) is laid upright
+# in its centre with a soft round edge.
+SEPS = [338.6, 24.3, 61.0, 96.7, 136.3, 179.9, 223.6, 264.5, 300.9]
+ORDER = ['hotel7', 'twa1', 'twa001', 'twa5', 'tour3', 'excursion', 'gift', 'free_spin', 'empty']
+HUB_R = 100
+
+
+def centred(disc):
+    D = disc.shape[0]
+    RC = D / 2
+    yy, xx = np.mgrid[0:D, 0:D].astype(np.float32)
+    ang = (np.degrees(np.arctan2(xx - RC, -(yy - RC))) + 360) % 360
+    rad = np.hypot(xx - RC, yy - RC)
+    out = disc.copy()
+    for i, sid in enumerate(ORDER):
+        a0, a1 = SEPS[i], SEPS[(i + 1) % len(SEPS)]
+        span = (a1 - a0) % 360
+        rel = (ang - a0) % 360
+        wedge = (rel < span) & (rad > HUB_R - 4) & (rad < RC + 10)
+        edge = ((rel > 2.5) & (rel < 6)) | ((rel > span - 6) & (rel < span - 2.5))
+        # colour by radius, from the strips along the wedge's own edges
+        prof = np.zeros((int(RC) + 12, 3), np.float32)
+        for r in range(HUB_R - 4, int(RC) + 12):
+            sel = edge & (np.abs(rad - r) < 2)
+            if sel.any():
+                prof[r] = np.median(disc[sel], axis=0)
+            else:
+                prof[r] = prof[r - 1]
+        if sid in ('hotel7', 'tour3', 'excursion'):
+            # photo wedges: their edges hold the photo; carry the inner colour out
+            k = int(RC * 0.42)
+            for r in range(k, len(prof)):
+                prof[r] = prof[k] * (1 - 0.25 * (r - k) / (len(prof) - k))
+        prof = cv2.GaussianBlur(prof[None], (0, 0), 3)[0]
+        # keep the separator lines and their glow from the art
+        line = np.minimum(rel, span - rel) * np.pi / 180 * rad < 5
+        fill = wedge & ~line
+        ri = np.clip(rad.astype(int), 0, len(prof) - 1)
+        out[fill] = prof[ri[fill]].astype(np.uint8)
+        # the prize, upright, in the middle of the wedge
+        tile = cv2.imread(os.path.join(ROOT, 'assets', 'wheel', f'prize_{sid}.jpg'))
+        size = int(RC * (0.42 if sid in ('hotel7', 'tour3', 'excursion') else 0.36))
+        tile = cv2.resize(tile, (size, size), interpolation=cv2.INTER_AREA)
+        mid = np.radians(a0 + span / 2)
+        r = RC * 0.6
+        cx, cy = RC + r * np.sin(mid), RC - r * np.cos(mid)
+        x0, y0 = int(round(cx - size / 2)), int(round(cy - size / 2))
+        ty, tx = np.mgrid[0:size, 0:size].astype(np.float32)
+        d = np.hypot(tx - size / 2, ty - size / 2) / (size / 2)
+        a = np.clip((1 - d) / 0.22, 0, 1)[..., None]
+        reg = out[y0:y0 + size, x0:x0 + size].astype(np.float32)
+        out[y0:y0 + size, x0:x0 + size] = (reg * (1 - a) + tile * a).astype(np.uint8)
+    return out
+
+
+disc = centred(disc)
 H, W = card.shape[:2]
 bgr = card[..., :3].copy()
 hsv = cv2.cvtColor(bgr, cv2.COLOR_BGR2HSV)
