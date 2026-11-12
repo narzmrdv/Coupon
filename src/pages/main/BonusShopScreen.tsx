@@ -181,7 +181,7 @@ const BonusShopScreenBody = () => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#F8FAFC',
+    backgroundColor: '#26A0FD', // the sky of the backdrop
   },
   loadingContainer: {
     flex: 1,
@@ -196,7 +196,6 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingHorizontal: wp(16),
     paddingVertical: hp(14),
-    backgroundColor: '#F8FAFC',
   },
   backButton: {
     width: wp(40),
@@ -211,10 +210,14 @@ const styles = StyleSheet.create({
     shadowRadius: 4,
     elevation: 2,
   },
+  // sits on the sky of the beach backdrop (Alex, 12.11)
   headerTitle: {
     fontSize: fontSize(18),
     fontWeight: '700',
-    color: '#1E293B',
+    color: '#FFFFFF',
+    textShadowColor: 'rgba(0, 40, 110, 0.35)',
+    textShadowOffset: { width: 0, height: 1 },
+    textShadowRadius: 4,
   },
   balanceChip: {
     flexDirection: 'row',

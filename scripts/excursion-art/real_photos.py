@@ -67,27 +67,52 @@ def save(item_id, data):
     grade(im).save(os.path.join(OUT, f'item_{item_id}.jpg'), quality=86)
 
 
+# Targets measured on the excursion pictures of David's shop mockup
+# (shop_0911): mean lightness 66, highlights at 96, mean chroma 50.
+# Our real photos measured 54 / 86 / 34 - "ярко и четко" means closing that.
+TARGET_L, TARGET_P97, TARGET_CHROMA = 66.0, 96.5, 50.0
+
+
 def grade(im):
-    """David, 11.11: «вот так ярко» - the sunny, saturated look of his shop
-    mockup. Sea and sky get the most (cyan-blue, brighter), warm sand and
-    rock only a little so they stay golden, not orange; mids lifted;
-    a touch of crispness."""
+    """David, 11.11/12.11: «вот так ярко» - each photo is pulled to the
+    lightness, highlights and colour of his mockup pictures (measured, not
+    by eye), sea and sky lean turquoise, local contrast and edges crisped."""
     import cv2
     import numpy as np
     from PIL import ImageFilter
-    bgr = cv2.cvtColor(np.asarray(im.convert('RGB')), cv2.COLOR_RGB2BGR)
-    hsv = cv2.cvtColor(bgr, cv2.COLOR_BGR2HSV).astype(np.float32)
-    h, s, v = hsv[..., 0] * 2, hsv[..., 1] / 255, hsv[..., 2] / 255
-    cool = np.clip(1 - np.abs(h - 200) / 45, 0, 1)          # cyan .. blue
-    warm = np.clip(1 - np.abs(((h + 180) % 360) - 180 - 30) / 30, 0, 1)
-    gain = 1 + (0.38 * (1 - s) + 0.12) * (1 - 0.6 * warm) + 0.18 * cool
-    s = np.clip(s * gain, 0, 1)
-    v = np.power(np.clip(v, 0, 1), 0.8) * (1 + 0.06 * cool)  # lift the mids
-    hsv[..., 1], hsv[..., 2] = s * 255, np.clip(v, 0, 1) * 255
-    out = cv2.cvtColor(hsv.astype(np.uint8), cv2.COLOR_HSV2RGB)
+    rgb = np.asarray(im.convert('RGB'))
+    lab = cv2.cvtColor(rgb, cv2.COLOR_RGB2LAB).astype(np.float32)
+    L = lab[..., 0] * 100 / 255
+    a, b = lab[..., 1] - 128, lab[..., 2] - 128
+    # 1. levels: highlights to near white, shadows keep their depth
+    lo, hi = np.percentile(L, 1.5), np.percentile(L, 97)
+    top = min(TARGET_P97, max(hi, 90))  # stretch to white, but never past the target
+    L = np.clip((L - lo) / max(hi - lo, 1) * (top - 3) + 3, 0, 100)
+    # 2. midtones: gamma so the mean lands on the target (bounded)
+    m = max(L.mean(), 5) / 100
+    g = np.clip(np.log(TARGET_L / 100) / np.log(m), 0.5, 1.0)
+    L = 100 * np.power(L / 100, g)
+    # 3. local contrast ("четко"): gentle CLAHE on lightness
+    cl = cv2.createCLAHE(clipLimit=1.6, tileGridSize=(6, 6))
+    L8 = cl.apply(np.clip(L * 2.55, 0, 255).astype(np.uint8)).astype(np.float32) / 2.55
+    L = 0.55 * L + 0.45 * L8
+    # 4. colour: chroma to the target, softer on already strong colours
+    c = np.hypot(a, b)
+    hue = np.degrees(np.arctan2(b, a))                       # LAB hue
+    # deep blue sits near -75 deg; violet/magenta (-50..0) must not be pushed,
+    # or blue water turns purple
+    violet = np.clip(1 - np.abs(hue + 25) / 30, 0, 1)
+    k = np.clip(TARGET_CHROMA / max(c.mean(), 6), 1.0, 2.3)
+    gain = 1 + (k - 1) * (1 - 0.8 * violet) / (1 + (c / 70) ** 2)
+    a, b = a * gain, b * gain
+    # sea and sky toward Red Sea turquoise: blue and violet-blue rotate to cyan
+    blue = np.clip(1 - np.abs(hue + 70) / 40, 0, 1)
+    ang = np.radians(-16 * blue)                             # toward cyan
+    a, b = a * np.cos(ang) - b * np.sin(ang), a * np.sin(ang) + b * np.cos(ang)
+    lab = np.dstack([np.clip(L * 2.55, 0, 255), np.clip(a + 128, 0, 255), np.clip(b + 128, 0, 255)])
+    out = cv2.cvtColor(lab.astype(np.uint8), cv2.COLOR_LAB2RGB)
     im = Image.fromarray(out)
-    im = ImageEnhance.Contrast(im).enhance(1.05)
-    return im.filter(ImageFilter.UnsharpMask(radius=1.6, percent=55, threshold=2))
+    return im.filter(ImageFilter.UnsharpMask(radius=1.4, percent=80, threshold=2))
 
 CRED = os.path.join(HERE, 'credits.json')
 cred = json.load(open(CRED)) if os.path.exists(CRED) else {}

@@ -53,20 +53,16 @@ export function SkyBackground() {
 }
 
 /**
- * Bonus shop backdrop (David, 11.11): white, a breath of sky blue at the top,
- * and a real Red Sea beach at the bottom of the screen that dissolves into
- * the white above it - as in his mockup shop_0911.
+ * Excursions / bonus shop backdrop: Alex's picture (12.11) - sky, turquoise
+ * sea and a sandy beach. It is pinned to the bottom of the screen so the beach
+ * is always in view; on a taller screen the sky simply continues upwards.
  */
+export const BEACH_SKY = '#26A0FD';
 export function BeachBackground() {
   return (
-    <View style={StyleSheet.absoluteFill} pointerEvents="none">
-      <LinearGradient
-        colors={['#E3F0FF', '#F6FAFF', '#FFFFFF']}
-        locations={[0, 0.3, 0.6]}
-        style={StyleSheet.absoluteFill}
-      />
+    <View style={[StyleSheet.absoluteFill, { backgroundColor: BEACH_SKY }]} pointerEvents="none">
       <Image
-        source={require('../../../assets/mockup/shop_beach.jpg')}
+        source={require('../../../assets/mockup/shop_bg.jpg')}
         style={styles.beach}
         resizeMode="cover"
       />
@@ -229,7 +225,7 @@ export function SectionLabel({ icon, children }: { icon: React.ReactNode; childr
 
 const styles = StyleSheet.create({
   waves: { position: 'absolute', left: 0, right: 0, bottom: 0, height: hp(120) },
-  beach: { position: 'absolute', left: 0, right: 0, bottom: 0, width: '100%', aspectRatio: 1280 / 548 },
+  beach: { position: 'absolute', left: 0, right: 0, bottom: 0, width: '100%', aspectRatio: 850 / 1850 },
   artTitle: {
     fontFamily: UI_HEAVY,
     color: '#FFFFFF',
