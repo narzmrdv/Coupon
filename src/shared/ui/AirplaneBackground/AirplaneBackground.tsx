@@ -165,19 +165,16 @@ function FlyingPlanes({ color, animated }: { color: string; animated: boolean })
  * David 12.11 (home): the planes of his mockup stand in a regular,
  * symmetric pattern - five a row, every other row shifted by half a step,
  * all the same size and nose up-right, a clear sky-blue outline with a white
- * body. The whole lattice drifts up-right by exactly one lattice step and
- * starts over, so it moves (Alex: planes fly forward) yet is never out of
- * pattern and the loop is seamless.
+ * body. Still, as on the mockup.
  */
 const COLS = 5;
 const STEP_X = SCREEN_W / COLS; // ~78 dp, the mockup's 81
 const STEP_Y = 44; // the mockup's row pitch
 const GLYPH = 23; // the mockup's plane: ~20.6 dp of drawing
-const LOOP_S = 7; // one lattice step
 
 const LATTICE = (() => {
   const out: { key: string; x: number; y: number }[] = [];
-  // one spare row/column on each side so the drift never shows an edge
+  // a spare row/column on each side: half planes at the edges, like the mockup
   const rows = Math.ceil(SCREEN_H / STEP_Y) + 3;
   for (let r = -1; r < rows; r++) {
     const odd = ((r % 2) + 2) % 2 === 1;
@@ -190,47 +187,19 @@ const LATTICE = (() => {
   return out;
 })();
 
-function PlaneLattice({ animated }: { animated: boolean }) {
-  const t = useRef(new Animated.Value(0)).current;
-  useEffect(() => {
-    if (!animated) return;
-    let loop: Animated.CompositeAnimation | undefined;
-    let alive = true;
-    const start = () => {
-      if (!alive) return;
-      loop = Animated.loop(
-        Animated.timing(t, {
-          toValue: 1,
-          duration: LOOP_S * 1000,
-          easing: Easing.linear,
-          useNativeDriver: true,
-          isInteraction: false,
-        }),
-      );
-      loop.start();
-    };
-    AccessibilityInfo.isReduceMotionEnabled()
-      .then((reduce) => !reduce && start())
-      .catch(start);
-    return () => {
-      alive = false;
-      loop?.stop();
-    };
-  }, [animated, t]);
-  // moving by (half a column, one row) maps the brick lattice onto itself
-  const translateX = t.interpolate({ inputRange: [0, 1], outputRange: [0, STEP_X / 2] });
-  const translateY = t.interpolate({ inputRange: [0, 1], outputRange: [0, -STEP_Y] });
+// Alex 12.11: still (no drift) and a touch fainter, so they don't tire the eye
+const LATTICE_OPACITY = 0.7;
+
+function PlaneLattice(_: { animated: boolean }) {
   return (
-    <View style={styles.container} pointerEvents="none">
-      <Animated.View style={[StyleSheet.absoluteFill, { transform: [{ translateX }, { translateY }] }]}>
-        {LATTICE.map((p) => (
-          <View
-            key={p.key}
-            style={[styles.airplane, { left: p.x - GLYPH / 2, top: p.y - GLYPH / 2 }]}>
-            <Plane size={GLYPH} color="#7FBCDD" fill="#FFFFFF" strokeWidth={1.3} />
-          </View>
-        ))}
-      </Animated.View>
+    <View style={[styles.container, { opacity: LATTICE_OPACITY }]} pointerEvents="none">
+      {LATTICE.map((p) => (
+        <View
+          key={p.key}
+          style={[styles.airplane, { left: p.x - GLYPH / 2, top: p.y - GLYPH / 2 }]}>
+          <Plane size={GLYPH} color="#7FBCDD" fill="#FFFFFF" strokeWidth={1.3} />
+        </View>
+      ))}
     </View>
   );
 }
