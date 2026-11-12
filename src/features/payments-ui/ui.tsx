@@ -432,7 +432,8 @@ const styles = StyleSheet.create({
 export const HERO_ART = {
   tour: { src: require('../../../assets/mockup/tour_hero.png'), ar: 1164 / 652 },
   installment: { src: require('../../../assets/mockup/install_hero_v2_clean.png'), ar: 1400 / 670 },
-  shop: { src: require('../../../assets/mockup/shop_hero_v2.png'), ar: 1400 / 349 },
+  // Alex 12.11: white gift box, blue ribbon (scripts/mockup-art/shop_hero_v3.py)
+  shop: { src: require('../../../assets/mockup/shop_hero_v3.png'), ar: 1400 / 342 },
 } as const;
 
 function YellowSwash({ w, h }: { w: number; h: number }) {
