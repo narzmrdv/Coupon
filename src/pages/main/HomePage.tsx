@@ -1,4 +1,5 @@
 import {
+  Dimensions,
   ImageBackground,
   View,
   Text,
@@ -33,14 +34,13 @@ import { AdvertiseRow } from '@/features/home/ui/HomeCards';
 import {
   ArtTile,
   BalanceArt,
-  InstallmentArt,
   QuickArt,
   TourPriceArt,
 } from '@/features/home/ui/ArtCards';
 import { WinnersTicker } from '@/features/prize-wheel/ui/WinnersTicker';
 import { wheelApi } from '@/features/prize-wheel/api/wheelApi';
 import { usePressPulse, useBreathe } from '@/shared/ui/PressPulse';
-import { UI_SEMI, UI_HEAVY } from '@/shared/ui/fonts';
+import { HOME_BOLD, HOME_MED } from '@/shared/ui/fonts';
 import {
   wp,
   hp,
@@ -57,6 +57,9 @@ const WHEEL_TITLE: Record<string, string> = {
   uk: 'Колесо удачі',
 };
 
+/** Header lettering scales with the width WITHOUT rounding to whole pixels:
+ * wp() rounds, and 11.5 vs 12 is already a visible 8% in the greeting's width. */
+const exact = (n: number) => (n * Dimensions.get('window').width) / 393;
 /** Ink of David's home mockup (name, greeting, header icons). */
 const NAVY = '#13117E';
 const FACEBOOK_PAGE_URL = 'https://www.facebook.com/share/g/1JPvHcmJTq';
@@ -302,7 +305,7 @@ export const HomePage = () => {
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
-      <AirplaneBackground />
+      <AirplaneBackground pattern="mockup" />
       <ScrollView
         showsVerticalScrollIndicator={false}
         refreshControl={
@@ -320,11 +323,11 @@ export const HomePage = () => {
                 <Image source={{ uri: avatarUri }} style={styles.avatarImage} />
               ) : (
                 <View style={styles.avatarPlaceholder}>
-                  <User size={30} color="#0EA5E9" strokeWidth={2} />
+                  <User size={wp(22)} color="#0EA5E9" strokeWidth={2} />
                 </View>
               )}
               <View style={styles.cameraOverlay}>
-                <Camera size={14} color="#FFFFFF" strokeWidth={2} />
+                <Camera size={wp(9.5)} color="#FFFFFF" strokeWidth={2.4} />
               </View>
             </TouchableOpacity>
 
@@ -354,7 +357,7 @@ export const HomePage = () => {
                       setEditingNickname(true);
                     }}
                     hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
-                    <Pencil size={wp(16)} color={NAVY} strokeWidth={2.2} />
+                    <Pencil size={wp(14)} color={NAVY} strokeWidth={2.4} />
                   </TouchableOpacity>
                 )}
               </View>
@@ -372,13 +375,13 @@ export const HomePage = () => {
               style={styles.settingsIconButton}
               onPress={handleOpenSettings}
               activeOpacity={0.7}>
-              <Settings size={wp(21)} color={NAVY} strokeWidth={2.2} />
+              <Settings size={wp(24)} color={NAVY} strokeWidth={2.1} />
             </TouchableOpacity>
             <TouchableOpacity
               style={styles.languageButton}
               onPress={toggleLanguage}
               activeOpacity={0.7}>
-              <Languages size={wp(19)} color={NAVY} strokeWidth={2.2} />
+              <Languages size={wp(19)} color={NAVY} strokeWidth={2.1} />
               <Text style={styles.languageText}>{getLanguageLabel()}</Text>
             </TouchableOpacity>
           </View>
@@ -438,14 +441,16 @@ export const HomePage = () => {
           </PulseCard>
         </View>
 
-        {/* Рассрочка на тур — under the wheel (David, 11.11) */}
+        {/* «Хочу узнать стоимость тура» — under the wheel, where the installment
+            banner was (David, 12.11: «Рассрочку уберите... за место рассрочки») */}
         <View style={styles.cardSection}>
-          <InstallmentArt
-            title={t.main.home.installTitle}
-            text={t.main.home.installText}
-            badge={t.main.home.installBadge}
-            cta={t.main.home.installCta}
-            onPress={() => navigation.navigate('InstallmentCalculator')}
+          <TourPriceArt
+            lang={language}
+            line1={t.main.home.tourPriceLine1}
+            line2={t.main.home.tourPriceLine2}
+            onPress={() =>
+              navigation.navigate('Chat', { draftMessage: t.main.home.tourPriceDraft })
+            }
           />
         </View>
 
@@ -466,18 +471,6 @@ export const HomePage = () => {
               onPress={handleOpenTops}
             />
           </View>
-        </View>
-
-        {/* Chat with a ready question (David's sample) */}
-        <View style={styles.cardSection}>
-          <TourPriceArt
-            lang={language}
-            line1={t.main.home.tourPriceLine1}
-            line2={t.main.home.tourPriceLine2}
-            onPress={() =>
-              navigation.navigate('Chat', { draftMessage: t.main.home.tourPriceDraft })
-            }
-          />
         </View>
 
         {/* "Ваша реклама в приложении!" — kept from the first task, now its own row */}
@@ -536,56 +529,59 @@ function PulseCard({
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#F8FAFC',
+    backgroundColor: '#F7FAFF', // the mockup's page colour
   },
   header: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     paddingHorizontal: wp(16),
-    paddingTop: hp(16),
-    paddingBottom: hp(8),
+    paddingTop: wp(43), // a row of planes above the header (mockup)
+    paddingBottom: 0,
   },
+  // David 12.11: «точь-в-точь как на картинке» - every size below is measured
+  // on his mockup home_balance_0911 (1 px there = 0.437 dp: the balance card,
+  // 823 px wide there, is 360 dp here) and scales with the screen width.
   profileRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: wp(10),
+    gap: wp(13),
     flex: 1,
     marginRight: wp(8),
   },
   avatarWrapper: {
-    width: wp(46),
-    height: wp(46),
-    borderRadius: wp(23),
+    width: wp(39),
+    height: wp(39),
+    borderRadius: wp(19.5),
     position: 'relative',
   },
   avatarImage: {
-    width: wp(46),
-    height: wp(46),
-    borderRadius: wp(23),
+    width: wp(39),
+    height: wp(39),
+    borderRadius: wp(19.5),
     resizeMode: 'cover',
   },
   avatarPlaceholder: {
-    width: wp(46),
-    height: wp(46),
-    borderRadius: wp(23),
+    width: wp(39),
+    height: wp(39),
+    borderRadius: wp(19.5),
     backgroundColor: '#E0F2FE',
     justifyContent: 'center',
     alignItems: 'center',
-    borderWidth: 2,
+    borderWidth: 1.5,
     borderColor: '#BAE6FD',
   },
   cameraOverlay: {
     position: 'absolute',
-    bottom: -3,
-    right: -3,
-    width: wp(26),
-    height: wp(26),
-    borderRadius: wp(13),
-    backgroundColor: '#29B5C3',
+    bottom: -wp(2),
+    right: -wp(3),
+    width: wp(17),
+    height: wp(17),
+    borderRadius: wp(8.5),
+    backgroundColor: '#1E88E5',
     justifyContent: 'center',
     alignItems: 'center',
-    borderWidth: 2.5,
+    borderWidth: 1.5,
     borderColor: '#FFFFFF',
   },
   profileTextColumn: {
@@ -595,26 +591,26 @@ const styles = StyleSheet.create({
   nicknameRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: wp(6),
+    gap: wp(12),
   },
   welcomeText: {
-    fontFamily: UI_SEMI,
-    fontSize: wp(12.5), // header scales with the width, like the mockup
+    fontFamily: HOME_MED,
+    fontSize: exact(11.6),
     color: NAVY,
-    marginTop: hp(3),
+    marginTop: wp(2),
   },
   welcomeBrand: {
-    fontFamily: UI_HEAVY,
+    fontFamily: HOME_BOLD,
   },
   nicknameText: {
-    fontFamily: UI_HEAVY,
-    fontSize: wp(18),
+    fontFamily: HOME_BOLD,
+    fontSize: exact(15.3),
     color: NAVY,
     flexShrink: 1,
   },
   nicknameInput: {
-    fontFamily: UI_HEAVY,
-    fontSize: wp(18),
+    fontFamily: HOME_BOLD,
+    fontSize: exact(15.3),
     color: NAVY,
     borderBottomWidth: 1.5,
     borderBottomColor: '#0EA5E9',
@@ -625,13 +621,13 @@ const styles = StyleSheet.create({
   headerActions: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: wp(8),
+    gap: wp(9.5),
   },
-  // round white buttons with a soft blue glow (David's mockup 09.11)
+  // round white buttons with a soft blue glow
   settingsIconButton: {
-    width: wp(44),
-    height: wp(44),
-    borderRadius: wp(22),
+    width: wp(42),
+    height: wp(42),
+    borderRadius: wp(21),
     backgroundColor: '#FFFFFF',
     justifyContent: 'center',
     alignItems: 'center',
@@ -639,8 +635,8 @@ const styles = StyleSheet.create({
     borderColor: '#E4EEFF',
     shadowColor: '#2F7BFF',
     shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.32,
-    shadowRadius: 10,
+    shadowOpacity: 0.3,
+    shadowRadius: 9,
     elevation: 6,
   },
   languageButton: {
@@ -648,21 +644,21 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: '#FFFFFF',
-    height: wp(44),
-    paddingHorizontal: wp(11),
-    borderRadius: wp(22),
+    width: wp(56),
+    height: wp(42),
+    borderRadius: wp(21),
     gap: wp(5),
     borderWidth: 1,
     borderColor: '#E4EEFF',
     shadowColor: '#2F7BFF',
     shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.32,
-    shadowRadius: 10,
+    shadowOpacity: 0.3,
+    shadowRadius: 9,
     elevation: 6,
   },
   languageText: {
-    fontFamily: UI_HEAVY,
-    fontSize: wp(14),
+    fontFamily: HOME_BOLD,
+    fontSize: exact(12.35),
     color: NAVY,
   },
   balanceCard: {
@@ -689,9 +685,10 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: '#0EA5E9',
   },
+  // mockup: a row of planes between the header and the balance card
   bannerSection: {
     paddingHorizontal: wp(16),
-    paddingTop: hp(16),
+    paddingTop: wp(31),
   },
   // the tile art carries its own glow margin, so no gap and a hair of overhang
   tilesRow: {
@@ -814,9 +811,11 @@ const styles = StyleSheet.create({
     color: '#64748B',
     fontWeight: '500',
   },
+  // mockup: under the three tiles a row of planes, then the wheel
+  // (David 12.11: «под ними помещается самолётик... этот отступ нужно вернуть»)
   wheelSection: {
     paddingHorizontal: wp(16),
-    paddingTop: hp(14),
+    paddingTop: wp(34),
   },
   wheelBanner: {
     width: '100%',

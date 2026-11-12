@@ -33,8 +33,43 @@ type PlaneSpec = {
   opacity: number;
   /** Seconds for the whole path. */
   duration: number;
+  /** Glyph size in dp. */
+  size: number;
   /** Where along the path it starts (0..1). */
   phase: number;
+};
+
+/**
+ * David 12.11 (home): the pattern of his mockup - five planes a row, a row
+ * every ~48 dp, all nose up-right, a clear sky-blue outline with a white body,
+ * so they read in every gap between the cards.
+ */
+const makeMockupPlanes = (): PlaneSpec[] => {
+  seed = 11;
+  const cols = 5;
+  const rowH = 48;
+  const rows = Math.ceil(SCREEN_H / rowH) + 1;
+  const cw = SCREEN_W / cols;
+  const out: PlaneSpec[] = [];
+  let id = 0;
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      const speed = 10 + rand() * 6;
+      out.push({
+        id: id++,
+        // staggered like the mockup: odd rows shifted by half a cell
+        x: c * cw + cw / 2 + (r % 2 ? cw / 2 : 0) + (rand() - 0.5) * cw * 0.35,
+        y: r * rowH + rowH / 2 + (rand() - 0.5) * rowH * 0.3,
+        heading: -45 + (rand() - 0.5) * 12,
+        scale: 0.94 + rand() * 0.12,
+        opacity: 0.85 + rand() * 0.1,
+        duration: PATH / speed,
+        phase: rand(),
+        size: 19,
+      });
+    }
+  }
+  return out;
 };
 
 const makePlanes = (): PlaneSpec[] => {
@@ -58,6 +93,7 @@ const makePlanes = (): PlaneSpec[] => {
         opacity: 0.17 + rand() * 0.1,
         duration: PATH / speed,
         phase: rand(),
+        size: 24,
       });
     }
   }
@@ -67,13 +103,17 @@ const makePlanes = (): PlaneSpec[] => {
 interface AirplaneBackgroundProps {
   color?: string;
   animated?: boolean;
+  /** 'mockup': the dense, clearly visible pattern of David's home mockup. */
+  pattern?: 'default' | 'mockup';
 }
 
 export const AirplaneBackground: React.FC<AirplaneBackgroundProps> = ({
   color = '#0EA5E9',
   animated = true,
+  pattern = 'default',
 }) => {
-  const planes = useRef(makePlanes()).current;
+  const mockup = pattern === 'mockup';
+  const planes = useRef(mockup ? makeMockupPlanes() : makePlanes()).current;
   const progress = useRef(planes.map((p) => new Animated.Value(p.phase))).current;
 
   useEffect(() => {
@@ -118,8 +158,8 @@ export const AirplaneBackground: React.FC<AirplaneBackgroundProps> = ({
             style={[
               styles.airplane,
               {
-                left: p.x - 12,
-                top: p.y - 12,
+                left: p.x - p.size / 2,
+                top: p.y - p.size / 2,
                 opacity: p.opacity,
                 transform: [
                   {
@@ -139,7 +179,11 @@ export const AirplaneBackground: React.FC<AirplaneBackgroundProps> = ({
                 ],
               },
             ]}>
-            <Plane size={24} color={color} strokeWidth={1.5} />
+            {mockup ? (
+              <Plane size={p.size} color="#5AAEE3" fill="#FFFFFF" strokeWidth={1.7} />
+            ) : (
+              <Plane size={24} color={color} strokeWidth={1.5} />
+            )}
           </Animated.View>
         );
       })}

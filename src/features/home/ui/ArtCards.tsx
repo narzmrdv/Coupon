@@ -11,7 +11,7 @@ import {
   type ViewStyle,
 } from 'react-native';
 import { PulsePressable, useBreathe } from '@/shared/ui/PressPulse';
-import { UI_BOLD, UI_HEAVY, UI_SEMI } from '@/shared/ui/fonts';
+import { HOME_BOLD, HOME_HEAVY, HOME_MED, UI_BOLD, UI_HEAVY, UI_SEMI } from '@/shared/ui/fonts';
 
 /**
  * Home cards cut straight from David's mockups (Alex, 10.11: "в точности так,
@@ -295,19 +295,21 @@ export function ArtTile({
   const lines: ArtLine[] = [
     ...titleLines.map((t) => ({
       text: t,
-      size: big ? 0.2 : 0.155,
-      lh: big ? 0.225 : 0.175,
+      // sizes matched to the word widths of David's mockup in Roboto (12.11)
+      size: big ? 0.214 : 0.165,
+      lh: big ? 0.236 : 0.182,
       color: NAVY,
-      font: UI_HEAVY,
+      font: HOME_HEAVY, // David 12.11: the mockup's narrow lettering
     })),
     ...(sub
       ? [
           {
             text: sub,
-            size: subTone === 'blue' ? 0.15 : 0.095,
-            lh: subTone === 'blue' ? 0.175 : 0.13,
+            // a longer caption (EN «Purchases and bonuses») shrinks to stay whole
+            size: subTone === 'blue' ? 0.162 : 0.105 * Math.min(1, 17 / sub.length),
+            lh: subTone === 'blue' ? 0.188 : 0.14,
             color: subTone === 'blue' ? BLUE : NAVY,
-            font: subTone === 'blue' ? UI_HEAVY : UI_SEMI,
+            font: subTone === 'blue' ? HOME_BOLD : HOME_MED,
           },
         ]
       : []),
