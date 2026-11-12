@@ -11,6 +11,7 @@ import {
   View,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
+import { AirplaneBackground } from '@/shared/ui/AirplaneBackground';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, {
   Circle,
@@ -372,6 +373,8 @@ export function TopPlayersView({
 
   return (
     <LinearGradient colors={['#6A2CF0', '#4B3BF5', '#2F7BFF']} style={styles.fill}>
+      {/* David 12.11: «самолётики должны летать везде» - white on the violet */}
+      <AirplaneBackground color="#FFFFFF" />
       <SafeAreaView style={styles.fill} edges={['top']}>
         <View style={styles.header}>
           <Pressable onPress={onBack} hitSlop={10} style={styles.hbtn} accessibilityLabel="Назад">

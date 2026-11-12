@@ -97,7 +97,7 @@ export const TourPaymentScreen = () => {
           </View>
 
           {/* Amount input */}
-          <SectionLabel icon={<Wallet size={wp(18)} color="#1673E6" strokeWidth={2.2} />}>
+          <SectionLabel icon={<Wallet size={wp(18)} color="#0090FD" strokeWidth={2.2} />}>
             {copy.payTourAmountLabel}
           </SectionLabel>
           <View style={styles.amountCard}>
@@ -118,12 +118,12 @@ export const TourPaymentScreen = () => {
 
           {/* Payment method */}
           <View style={styles.gap} />
-          <SectionLabel icon={<CreditCard size={wp(18)} color="#1673E6" strokeWidth={2.2} />}>
+          <SectionLabel icon={<CreditCard size={wp(18)} color="#0090FD" strokeWidth={2.2} />}>
             {copy.payTourMethodLabel}
           </SectionLabel>
           <View style={styles.methodCard}>
             <View style={styles.methodIconBox}>
-              <CreditCard size={wp(22)} color="#0EA5E9" strokeWidth={2} />
+              <CreditCard size={wp(22)} color="#0090FD" strokeWidth={2} />
             </View>
             <View style={styles.methodInfo}>
               <Text style={styles.methodName}>WayForPay</Text>
@@ -189,7 +189,7 @@ const styles = StyleSheet.create({
     borderRadius: wp(22),
     padding: wp(24),
     marginBottom: hp(24),
-    shadowColor: '#0EA5E9',
+    shadowColor: '#0090FD',
     shadowOffset: { width: 0, height: 6 },
     shadowOpacity: 0.25,
     shadowRadius: 16,
@@ -230,10 +230,10 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFFFFF',
     borderRadius: wp(18),
     borderWidth: 2,
-    borderColor: '#0EA5E9',
+    borderColor: '#0090FD',
     paddingHorizontal: wp(18),
     marginBottom: hp(6),
-    shadowColor: '#0EA5E9',
+    shadowColor: '#0090FD',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.08,
     shadowRadius: 10,
@@ -242,7 +242,7 @@ const styles = StyleSheet.create({
   currencySign: {
     fontSize: fontSize(26),
     fontWeight: '800',
-    color: '#0EA5E9',
+    color: '#0090FD',
     marginRight: wp(10),
   },
   amountInput: {
@@ -291,7 +291,7 @@ const styles = StyleSheet.create({
     width: wp(26),
     height: wp(26),
     borderRadius: wp(13),
-    backgroundColor: '#0EA5E9',
+    backgroundColor: '#0090FD',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -327,7 +327,7 @@ const styles = StyleSheet.create({
     paddingVertical: hp(18),
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: '#0EA5E9',
+    shadowColor: '#0090FD',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.3,
     shadowRadius: 12,

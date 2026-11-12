@@ -218,7 +218,7 @@ export const InstallmentCalculatorScreen = () => {
               activeOpacity={0.8}
               onPress={() => setPickerVisible(true)}
               style={styles.dateField}>
-              <CalendarDays size={20} color="#0EA5E9" strokeWidth={2} />
+              <CalendarDays size={20} color="#0090FD" strokeWidth={2} />
               <Text style={[styles.dateFieldText, !tourDate && styles.dateFieldPlaceholder]}>
                 {tourDate ? formatDate(tourDate) : copy.selectDate}
               </Text>
@@ -228,7 +228,7 @@ export const InstallmentCalculatorScreen = () => {
           <View style={styles.summaryCard}>
             {calculating ? (
               <View style={styles.calculatingRow}>
-                <ActivityIndicator size="small" color="#0EA5E9" />
+                <ActivityIndicator size="small" color="#0090FD" />
                 <Text style={styles.calculatingText}>{copy.calculating}</Text>
               </View>
             ) : calcError ? (
@@ -345,7 +345,7 @@ const styles = StyleSheet.create({
     padding: wp(18),
     borderWidth: 1,
     borderColor: '#E2E8F0',
-    shadowColor: '#0EA5E9',
+    shadowColor: '#0090FD',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.08,
     shadowRadius: 12,

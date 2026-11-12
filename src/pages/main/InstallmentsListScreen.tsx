@@ -104,14 +104,14 @@ export const InstallmentsListScreen = () => {
         />
         <SecondaryButton
           label={copy.addInstallment}
-          icon={<PencilLine size={wp(24)} color="#1673E6" strokeWidth={2.2} />}
+          icon={<PencilLine size={wp(24)} color="#0090FD" strokeWidth={2.2} />}
           onPress={() => navigation.navigate('InstallmentCalculator')}
         />
       </View>
 
       {loading ? (
         <View style={styles.center}>
-          <ActivityIndicator size="large" color="#0EA5E9" />
+          <ActivityIndicator size="large" color="#0090FD" />
         </View>
       ) : installments.length === 0 ? (
         <ScrollView
@@ -125,7 +125,7 @@ export const InstallmentsListScreen = () => {
           />
           <View style={styles.emptyState}>
             <View style={styles.emptyIcon}>
-              <CalendarClock size={36} color="#1673E6" strokeWidth={1.9} />
+              <CalendarClock size={36} color="#0090FD" strokeWidth={1.9} />
             </View>
             <Text style={styles.emptyTitle}>{copy.noInstallments}</Text>
             <Text style={styles.emptyText}>{copy.emptyInstallmentsDescription}</Text>
@@ -262,7 +262,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFFFFF',
     borderWidth: 1,
     borderColor: '#BAE6FD',
-    shadowColor: '#0EA5E9',
+    shadowColor: '#0090FD',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.09,
     shadowRadius: 12,

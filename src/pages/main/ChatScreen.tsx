@@ -426,7 +426,8 @@ export const ChatScreen = () => {
 
   // Полный URL для изображения
   const getImageFullUrl = (imageUrl: string) => {
-    if (imageUrl.startsWith('http')) return imageUrl;
+    // absolute, or a local file the user just picked (blob:/data:)
+    if (/^(https?|blob|data):/.test(imageUrl)) return imageUrl;
     return `${API_CONFIG.BASE_URL.replace('/api', '')}${imageUrl}`;
   };
 

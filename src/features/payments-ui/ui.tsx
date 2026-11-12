@@ -14,6 +14,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import Svg, { Defs, LinearGradient as SvgGradient, Path, Stop } from 'react-native-svg';
 import { ChevronRight } from 'lucide-react-native';
 import { PulsePressable } from '@/shared/ui/PressPulse';
+import { AirplaneBackground } from '@/shared/ui/AirplaneBackground';
 import { UI_BOLD, UI_HEAVY, UI_SEMI } from '@/shared/ui/fonts';
 import { wp, hp, fontSize } from '@/shared/lib/responsive';
 
@@ -24,11 +25,14 @@ import { wp, hp, fontSize } from '@/shared/lib/responsive';
  */
 
 /** Light sky and two soft waves along the bottom edge. Put first in the screen. */
+/** TWA logo blue (David 12.11: «вот наше лого... в таком цвете всё»). */
+export const LOGO_BLUE = '#0090FD';
+
 export function SkyBackground() {
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="none">
       <LinearGradient
-        colors={['#DCEEFF', '#EEF7FF', '#F7FBFF']}
+        colors={['#E7F4FF', '#F2F9FF', '#FAFDFF']} // lighter (David 12.11)
         locations={[0, 0.45, 1]}
         style={StyleSheet.absoluteFill}
       />
@@ -36,18 +40,20 @@ export function SkyBackground() {
         <Svg width="100%" height="100%" viewBox="0 0 400 120" preserveAspectRatio="none">
           <Defs>
             <SvgGradient id="wv1" x1="0" y1="0" x2="0" y2="1">
-              <Stop offset="0" stopColor="#9FD3FF" stopOpacity={0.55} />
-              <Stop offset="1" stopColor="#4FA8F5" stopOpacity={0.55} />
+              <Stop offset="0" stopColor="#BFE3FF" stopOpacity={0.55} />
+              <Stop offset="1" stopColor="#7CC4FF" stopOpacity={0.55} />
             </SvgGradient>
             <SvgGradient id="wv2" x1="0" y1="0" x2="0" y2="1">
-              <Stop offset="0" stopColor="#CDE8FF" stopOpacity={0.9} />
-              <Stop offset="1" stopColor="#8CC8FF" stopOpacity={0.9} />
+              <Stop offset="0" stopColor="#E1F2FF" stopOpacity={0.9} />
+              <Stop offset="1" stopColor="#ADDAFF" stopOpacity={0.9} />
             </SvgGradient>
           </Defs>
           <Path d="M0 40 C 80 10, 160 70, 240 40 S 360 20, 400 36 V120 H0 Z" fill="url(#wv1)" />
           <Path d="M0 70 C 90 45, 170 95, 260 66 S 370 55, 400 70 V120 H0 Z" fill="url(#wv2)" />
         </Svg>
       </View>
+      {/* David 12.11: «самолётики должны летать везде» */}
+      <AirplaneBackground />
     </View>
   );
 }
@@ -66,6 +72,9 @@ export function BeachBackground() {
         style={styles.beach}
         resizeMode="cover"
       />
+      {/* planes fly here too (David 12.11); a deeper blue, or the pale sky
+          of the picture swallows them */}
+      <AirplaneBackground color="#1A6FC0" />
     </View>
   );
 }
@@ -164,7 +173,7 @@ export function PrimaryButton({
       accessibilityState={{ disabled: !!(disabled || loading) }}
       style={[styles.primaryShadow, (disabled || loading) && styles.dim, style]}>
       <LinearGradient
-        colors={['#3B9BFF', '#1673E6', '#0B55C8']}
+        colors={['#3DB2FF', LOGO_BLUE, '#0084EE']} // lighter, the logo's blue (David 12.11)
         start={{ x: 0, y: 0 }}
         end={{ x: 0, y: 1 }}
         style={styles.primary}>
@@ -208,7 +217,7 @@ export function SecondaryButton({
       <Text style={styles.secondaryText} numberOfLines={1} adjustsFontSizeToFit>
         {label}
       </Text>
-      <ChevronRight size={wp(22)} color="#1673E6" strokeWidth={2.6} />
+      <ChevronRight size={wp(22)} color={LOGO_BLUE} strokeWidth={2.6} />
     </PulsePressable>
   );
 }
@@ -357,7 +366,7 @@ const styles = StyleSheet.create({
 
   primaryShadow: {
     borderRadius: wp(26),
-    shadowColor: '#0B55C8',
+    shadowColor: LOGO_BLUE,
     shadowOpacity: 0.35,
     shadowRadius: 12,
     shadowOffset: { width: 0, height: 6 },
@@ -412,7 +421,7 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     fontSize: fontSize(16),
     fontWeight: '800',
-    color: '#0B2A6B',
+    color: LOGO_BLUE,
   },
 
   section: { flexDirection: 'row', alignItems: 'center', gap: wp(8), marginBottom: hp(8) },
