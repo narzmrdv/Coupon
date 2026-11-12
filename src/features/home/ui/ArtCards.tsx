@@ -23,23 +23,29 @@ import { HOME_BOLD, HOME_HEAVY, HOME_MED, UI_BOLD, UI_HEAVY, UI_SEMI } from '@/s
 
 export const ART = {
   balance: { src: require('../../../../assets/mockup/balance.png'), ar: 1644 / 354, r: 0.37 },
+  // Alex 12.11: the pill alone with its own soft shadow, drawn past the
+  // card's box (bleed) so it fades out instead of ending in a square
+  // (scripts/mockup-art/tile_shadow.py)
   tileAd: {
-    src: require('../../../../assets/mockup/tile_ad.png'),
+    src: require('../../../../assets/mockup/tile_ad_s.png'),
     ar: 556 / 276,
     r: 0.42,
     inset: 0.045,
+    bleed: { x: 44 / 556, y: 44 / 276 },
   },
   tileBuy: {
-    src: require('../../../../assets/mockup/tile_buy.png'),
+    src: require('../../../../assets/mockup/tile_buy_s.png'),
     ar: 538 / 276,
     r: 0.42,
     inset: 0.045,
+    bleed: { x: 44 / 538, y: 44 / 276 },
   },
   tileShop: {
-    src: require('../../../../assets/mockup/tile_shop.png'),
+    src: require('../../../../assets/mockup/tile_shop_s.png'),
     ar: 552 / 276,
     r: 0.42,
     inset: 0.045,
+    bleed: { x: 44 / 552, y: 44 / 276 },
   },
   market: { src: require('../../../../assets/mockup/market_v2.png'), ar: 1400 / 348, r: 0.17 },
   installment: {
@@ -64,7 +70,14 @@ export const ART = {
 } as const;
 
 /** r: corner radius and inset: glow margin around the card, both × height. */
-type Art = { src: ImageSourcePropType; ar: number; r: number; inset?: number };
+type Art = {
+  src: ImageSourcePropType;
+  ar: number;
+  r: number;
+  inset?: number;
+  /** Margin of the picture outside the card's box, × width / × height. */
+  bleed?: { x: number; y: number };
+};
 
 /** A line of text: size is a fraction of the card's height. */
 export type ArtLine = {
@@ -147,6 +160,16 @@ export function ArtCard({
       <ImageBackground
         source={art.src}
         style={{ width: w, height: h, opacity: dim ? 0.75 : 1 }}
+        imageStyle={
+          art.bleed
+            ? {
+                left: -art.bleed.x * w,
+                top: -art.bleed.y * h,
+                width: w * (1 + 2 * art.bleed.x),
+                height: h * (1 + 2 * art.bleed.y),
+              }
+            : undefined
+        }
         resizeMode="stretch">
         {box && lines ? (
           <View

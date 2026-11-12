@@ -456,7 +456,9 @@ export const HomePage = () => {
 
         {/* Quick actions — two cards side by side (David, 09.11) */}
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>⚡ {t.main.home.quickActions}</Text>
+          <View style={styles.sectionTitleWrap}>
+            <Text style={styles.sectionTitle}>⚡ {t.main.home.quickActions}</Text>
+          </View>
           <View style={styles.quickRow}>
             <QuickArt
               kind="fb"
@@ -584,9 +586,17 @@ const styles = StyleSheet.create({
     borderWidth: 1.5,
     borderColor: '#FFFFFF',
   },
+  // page-coloured backing: the plane lattice slides under the name and the
+  // greeting like under the buttons, never across the letters (David 12.11:
+  // planes must not blend into other elements)
   profileTextColumn: {
     justifyContent: 'center',
-    flex: 1,
+    flexShrink: 1,
+    backgroundColor: '#F7FAFF',
+    borderRadius: wp(8),
+    paddingHorizontal: wp(4),
+    paddingVertical: wp(2),
+    marginLeft: -wp(4),
   },
   nicknameRow: {
     flexDirection: 'row',
@@ -864,12 +874,20 @@ const styles = StyleSheet.create({
     marginBottom: hp(4),
     alignItems: 'center',
   },
+  // same page-coloured backing as the header text (planes pass under it)
+  sectionTitleWrap: {
+    alignSelf: 'flex-start',
+    marginLeft: wp(12),
+    marginBottom: hp(12),
+    paddingHorizontal: wp(4),
+    paddingVertical: wp(2),
+    borderRadius: wp(8),
+    backgroundColor: '#F7FAFF',
+  },
   sectionTitle: {
     fontSize: fontSize(20),
     fontWeight: '700',
     color: '#1E293B',
-    paddingHorizontal: wp(16),
-    marginBottom: hp(12),
   },
   cardsGrid: {
     flexDirection: 'row',
