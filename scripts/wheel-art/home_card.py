@@ -74,7 +74,8 @@ def centred(disc):
         # the prize, upright, in the middle of the wedge
         x0_, y0_, x1_, y1_ = ICONS[sid]
         tile = disc_src[y0_:y1_, x0_:x1_]
-        tw = int(RC * (0.38 if sid in ('hotel7', 'tour3', 'excursion') else 0.29))  # smaller (Alex, 12.11)
+        # Alex, 12.11: only «Крути ещё» is smaller, the rest keep their size
+        tw = int(RC * (0.29 if sid == 'empty' else 0.5 if sid in ('hotel7', 'tour3', 'excursion') else 0.38))
         th = int(round(tw * (y1_ - y0_) / (x1_ - x0_)))
         tile = cv2.resize(tile, (tw, th), interpolation=cv2.INTER_AREA)
         mid = np.radians(a0 + span / 2)
