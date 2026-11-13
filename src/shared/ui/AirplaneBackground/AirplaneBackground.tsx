@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from 'react';
-import { AccessibilityInfo, Animated, Dimensions, Easing, StyleSheet, View } from 'react-native';
+import { AccessibilityInfo, Animated, AppState, Dimensions, Easing, StyleSheet, View } from 'react-native';
 import { Plane } from 'lucide-react-native';
 
 const { width: SCREEN_W, height: SCREEN_H } = Dimensions.get('window');
@@ -109,13 +109,25 @@ function FlyingPlanes({ color, animated }: { color: string; animated: boolean })
       // off screen at both ends, so the restart from 0 is never seen
       a.start(({ finished }) => finished && fly(i, 0));
     };
+    let reduce = false;
     AccessibilityInfo.isReduceMotionEnabled()
-      .then((reduce) => {
+      .then((r) => {
+        reduce = r;
         if (!reduce) planes.forEach((p, i) => fly(i, p.phase));
       })
       .catch(() => planes.forEach((p, i) => fly(i, p.phase)));
+    // back from background: carry on from where each plane is, in case the
+    // OS interrupted a flight (that ends its chain)
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state !== 'active' || reduce) return;
+      planes.forEach((_, i) => {
+        running[i]?.stop();
+        progress[i].stopAnimation((v) => fly(i, v >= 1 ? 0 : v));
+      });
+    });
     return () => {
       alive = false;
+      sub.remove();
       running.forEach((a) => a?.stop());
     };
   }, [animated, planes, progress]);
@@ -197,27 +209,45 @@ function PlaneLattice({ animated }: { animated: boolean }) {
   const t = useRef(new Animated.Value(0)).current;
   useEffect(() => {
     if (!animated) return;
-    let loop: Animated.CompositeAnimation | undefined;
+    // The loop is restarted by hand at the end of every step, not with
+    // Animated.loop: a native-driven Animated.loop plays only once where there
+    // is no native driver (the web demo) and froze after 9 s (Alex, 13.11).
+    // The same chain also resumes after the app comes back from background.
     let alive = true;
-    const start = () => {
-      if (!alive) return;
-      loop = Animated.loop(
-        Animated.timing(t, {
-          toValue: 1,
-          duration: LOOP_S * 1000,
-          easing: Easing.linear,
-          useNativeDriver: true,
-          isInteraction: false, // endless: must not hold up InteractionManager
-        }),
-      );
-      loop.start();
+    let reduce = false;
+    let running: Animated.CompositeAnimation | undefined;
+    const step = () => {
+      if (!alive || reduce) return;
+      t.setValue(0);
+      running = Animated.timing(t, {
+        toValue: 1,
+        duration: LOOP_S * 1000,
+        easing: Easing.linear,
+        useNativeDriver: true,
+        isInteraction: false, // endless: must not hold up InteractionManager
+      });
+      // the end of a step is the start of the next one: the lattice is the
+      // same after a full step, so the jump back to 0 is invisible
+      running.start(({ finished }) => finished && step());
+    };
+    const restart = () => {
+      running?.stop();
+      step();
     };
     AccessibilityInfo.isReduceMotionEnabled()
-      .then((reduce) => !reduce && start())
-      .catch(start);
+      .then((r) => {
+        reduce = r;
+        step();
+      })
+      .catch(step);
+    // an interrupted step (app sent to background) would end the chain
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state === 'active') restart();
+    });
     return () => {
       alive = false;
-      loop?.stop();
+      running?.stop();
+      sub.remove();
     };
   }, [animated, t]);
   // moving by (half a column, one row) maps the brick lattice onto itself,
