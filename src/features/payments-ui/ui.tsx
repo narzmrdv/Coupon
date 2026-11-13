@@ -705,6 +705,9 @@ export function PayWaves({ style }: { style?: StyleProp<ViewStyle> }) {
         resizeMode="stretch"
       />
       <View style={{ flexGrow: 1, backgroundColor: SEA, marginTop: -1 }} />
+      {/* David 13.11: «чтобы самолётики и внизу летали» - the waves cover the
+          page's planes, so they fly over the waves too, white on the blue */}
+      <AirplaneBackground color="#FFFFFF" strength={2.8} />
     </View>
   );
 }

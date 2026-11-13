@@ -72,21 +72,32 @@ interface AirplaneBackgroundProps {
   animated?: boolean;
   /** 'mockup': the dense, clearly visible pattern of David's home mockup. */
   pattern?: 'default' | 'mockup';
+  /** Multiplies the planes' faint opacity (e.g. white planes on blue). */
+  strength?: number;
 }
 
 export const AirplaneBackground: React.FC<AirplaneBackgroundProps> = ({
   color = '#0EA5E9',
   animated = true,
   pattern = 'default',
+  strength = 1,
 }) =>
   pattern === 'mockup' ? (
     <PlaneLattice animated={animated} />
   ) : (
-    <FlyingPlanes color={color} animated={animated} />
+    <FlyingPlanes color={color} animated={animated} strength={strength} />
   );
 
 /** Faint planes, each on its own heading (every screen but home). */
-function FlyingPlanes({ color, animated }: { color: string; animated: boolean }) {
+function FlyingPlanes({
+  color,
+  animated,
+  strength,
+}: {
+  color: string;
+  animated: boolean;
+  strength: number;
+}) {
   const planes = useRef(makePlanes()).current;
   const progress = useRef(planes.map((p) => new Animated.Value(p.phase))).current;
 
@@ -146,7 +157,7 @@ function FlyingPlanes({ color, animated }: { color: string; animated: boolean })
               {
                 left: p.x - p.size / 2,
                 top: p.y - p.size / 2,
-                opacity: p.opacity,
+                opacity: Math.min(1, p.opacity * strength),
                 transform: [
                   {
                     translateX: progress[i].interpolate({
