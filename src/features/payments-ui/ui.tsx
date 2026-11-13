@@ -11,7 +11,7 @@ import {
   type ViewStyle,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-import Svg, { Defs, LinearGradient as SvgGradient, Path, Stop } from 'react-native-svg';
+import Svg, { Path } from 'react-native-svg';
 import { ChevronRight } from 'lucide-react-native';
 import { PulsePressable } from '@/shared/ui/PressPulse';
 import { AirplaneBackground } from '@/shared/ui/AirplaneBackground';
