@@ -1,3 +1,4 @@
+import { LinearGradient } from 'expo-linear-gradient';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import type { NavigatorScreenParams } from '@react-navigation/native';
@@ -144,9 +145,15 @@ function TabNavigator() {
         options={{
           tabBarButton: () => (
             <View style={styles.centerDecorationWrapper} pointerEvents="none">
-              <View style={styles.centerDecoration}>
+              {/* David 13.11: the colours of the plane button on his mockup -
+                  bright blue at the top to deep blue below, a white rim */}
+              <LinearGradient
+                colors={['#14ACFF', '#0091FF', '#0078EE']}
+                start={{ x: 0.5, y: 0 }}
+                end={{ x: 0.5, y: 1 }}
+                style={styles.centerDecoration}>
                 <Plane size={wp(30)} color="#FFFFFF" strokeWidth={2} />
-              </View>
+              </LinearGradient>
             </View>
           ),
         }}
@@ -244,12 +251,11 @@ const styles = StyleSheet.create({
     height: wp(62),
     borderRadius: wp(31),
     marginTop: -hp(16),
-    backgroundColor: '#0EA5E9',
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 3,
     borderColor: '#FFFFFF',
-    shadowColor: '#0EA5E9',
+    shadowColor: '#0078EE',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.35,
     shadowRadius: 8,

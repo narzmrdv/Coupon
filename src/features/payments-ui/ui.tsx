@@ -26,10 +26,15 @@ import { wp, hp, fontSize } from '@/shared/lib/responsive';
  */
 
 /** Light sky and two soft waves along the bottom edge. Put first in the screen. */
+/** pay_waves.png: the mockup's waves (284 px) + the sea below them (220 px). */
+const WAVES_AR = 1182 / 504;
+const WAVES_SEA_DP = (220 / 1182) * 390; // the sea part at 390 dp width
+const SEA = '#2DB6F8';
+
 /** TWA logo blue (David 12.11: «вот наше лого... в таком цвете всё»). */
 export const LOGO_BLUE = '#0090FD';
 
-export function SkyBackground() {
+export function SkyBackground({ waves = true }: { waves?: boolean } = {}) {
   const seaH = Math.round(useTabBarSpace() * 0.7);
   // David 12.11 (night): «вот так всё же ярче... низ голубее» - the sky and
   // the blue waves of his payments mockup (payments_0711), colours measured
@@ -42,15 +47,15 @@ export function SkyBackground() {
       />
       {/* the waves stand just above the floating tab bar, as on the mockup;
           under them the sea goes on, a deeper blue to the bottom edge */}
-      <LinearGradient
-        colors={['#6DCCFA', '#2CB3F7']}
-        style={[styles.sea, { height: seaH + 2 }]}
-      />
-      <Image
-        source={require('../../../assets/mockup/pay_waves.png')}
-        style={[styles.waves, { bottom: seaH }]}
-        resizeMode="stretch"
-      />
+      {waves ? (
+        // the waves and the sea under them (one picture, no seam), standing
+        // above the floating tab bar as on the mockup
+        <Image
+          source={require('../../../assets/mockup/pay_waves.png')}
+          style={[styles.waves, { bottom: Math.min(0, seaH - WAVES_SEA_DP) }]}
+          resizeMode="stretch"
+        />
+      ) : null}
       {/* David 12.11: «самолётики должны летать везде» */}
       <AirplaneBackground />
     </View>
@@ -239,8 +244,7 @@ export function SectionLabel({ icon, children }: { icon: React.ReactNode; childr
 }
 
 const styles = StyleSheet.create({
-  waves: { position: 'absolute', left: 0, right: 0, width: '100%', aspectRatio: 1182 / 318 },
-  sea: { position: 'absolute', left: 0, right: 0, bottom: 0 },
+  waves: { position: 'absolute', left: 0, right: 0, width: '100%', aspectRatio: WAVES_AR },
   beach: { position: 'absolute', left: 0, right: 0, bottom: 0, width: '100%', aspectRatio: 850 / 1850 },
   artTitle: {
     fontFamily: UI_HEAVY,
@@ -680,6 +684,24 @@ export function ShopHeroArt({ title, subtitle }: { title: string; subtitle: stri
 
 /** The travel illustration of the empty "Оплата" screen, cut from the mockup. */
 export const PAY_EMPTY_ART = {
-  src: require('../../../assets/mockup/pay_empty_art.png'),
-  ar: 1182 / 800,
+  // David 13.11: from right under the buttons, soft edges so it melts in
+  src: require('../../../assets/mockup/pay_empty_art_v2.png'),
+  ar: 1182 / 748,
 };
+
+/** The mockup's blue waves on their own, for a screen that places them
+ *  itself (right under its content, down to the bottom edge). */
+export function PayWaves({ style }: { style?: StyleProp<ViewStyle> }) {
+  return (
+    // the waves at their own size, then the sea in the same deep blue the
+    // picture ends with, down to the bottom edge (David 13.11 «волны больше»)
+    <View style={[{ flexGrow: 1 }, style]} pointerEvents="none">
+      <Image
+        source={require('../../../assets/mockup/pay_waves.png')}
+        style={{ width: '100%', aspectRatio: WAVES_AR / 1.5 }} // half again as tall
+        resizeMode="stretch"
+      />
+      <View style={{ flexGrow: 1, backgroundColor: SEA, marginTop: -1 }} />
+    </View>
+  );
+}

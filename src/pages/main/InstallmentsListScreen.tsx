@@ -26,6 +26,7 @@ import { useLanguage } from '@/shared/lib/hooks';
 import type { Installment } from '@/shared/types/installment';
 import {
   PAY_EMPTY_ART,
+  PayWaves,
   PrimaryButton,
   SecondaryButton,
   SkyBackground,
@@ -80,7 +81,8 @@ export const InstallmentsListScreen = () => {
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
-      <SkyBackground />
+      {/* the empty state lays its waves itself, right under the card */}
+      <SkyBackground waves={loading || installments.length > 0} />
       <View style={styles.header}>
         <TouchableOpacity
           accessibilityRole="button"
@@ -116,8 +118,9 @@ export const InstallmentsListScreen = () => {
       ) : installments.length === 0 ? (
         <ScrollView
           showsVerticalScrollIndicator={false}
-          contentContainerStyle={[styles.emptyScroll, { paddingBottom: barSpace + hp(16) }]}>
-          {/* David's mockup 07.11: a travel picture and a card under it */}
+          contentContainerStyle={styles.emptyScroll}>
+          {/* David's mockup 07.11 / 13.11: the picture right under the buttons,
+              the card over its lower edge, the waves from the card down */}
           <Image
             source={PAY_EMPTY_ART.src}
             style={[styles.emptyArt, { aspectRatio: PAY_EMPTY_ART.ar }]}
@@ -130,6 +133,8 @@ export const InstallmentsListScreen = () => {
             <Text style={styles.emptyTitle}>{copy.noInstallments}</Text>
             <Text style={styles.emptyText}>{copy.emptyInstallmentsDescription}</Text>
           </View>
+          {/* «волны больше, чтобы до таблички доставало прямо» (David 13.11) */}
+          <PayWaves style={[styles.emptyWaves, { minHeight: barSpace + hp(40) }]} />
         </ScrollView>
       ) : (
         <ScrollView
@@ -311,8 +316,12 @@ const styles = StyleSheet.create({
   },
   nextPaymentLabel: { flex: 1, fontSize: fontSize(12), fontWeight: '600', color: '#0369A1' },
   nextPaymentValue: { fontSize: fontSize(12), fontWeight: '700', color: '#0C4A6E' },
-  emptyScroll: { paddingHorizontal: wp(16), paddingTop: hp(14), paddingBottom: hp(130) },
-  emptyArt: { width: '100%', height: undefined },
+  emptyScroll: { flexGrow: 1, paddingHorizontal: wp(16), paddingTop: 0 },
+  // the waves go edge to edge and start just under the card's middle, so the
+  // card stands in them as on the mockup
+  emptyWaves: { marginHorizontal: -wp(16), marginTop: -wp(56), zIndex: 0 },
+  // full width, its faded sky under the buttons: no gap between them
+  emptyArt: { alignSelf: 'stretch', marginHorizontal: -wp(16), marginTop: -wp(8) },
   emptyArtImage: { borderRadius: wp(24) },
   emptyArtBadge: {
     padding: wp(14),
@@ -322,10 +331,11 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(255, 255, 255, 0.9)',
   },
   emptyState: {
-    marginTop: -hp(18),
+    marginTop: -wp(26),
+    zIndex: 1,
     alignItems: 'center',
     paddingHorizontal: wp(20),
-    paddingTop: hp(16),
+    paddingTop: 0,
     paddingBottom: hp(22),
     borderRadius: wp(24),
     backgroundColor: 'rgba(255, 255, 255, 0.92)',
@@ -337,13 +347,22 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 6 },
     elevation: 3,
   },
+  // stands on the card's top edge, half above it (mockup)
   emptyIcon: {
-    width: wp(64),
-    height: wp(64),
+    width: wp(66),
+    height: wp(66),
+    marginTop: -wp(33),
     borderRadius: wp(20),
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#E1EFFF',
+    backgroundColor: '#E6F2FF',
+    borderWidth: 3,
+    borderColor: '#FFFFFF',
+    shadowColor: '#1D6FE0',
+    shadowOpacity: 0.16,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 3 },
+    elevation: 3,
   },
   emptyTitle: {
     marginTop: hp(12),
