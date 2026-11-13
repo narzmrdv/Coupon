@@ -15,6 +15,7 @@ import Svg, { Defs, LinearGradient as SvgGradient, Path, Stop } from 'react-nati
 import { ChevronRight } from 'lucide-react-native';
 import { PulsePressable } from '@/shared/ui/PressPulse';
 import { AirplaneBackground } from '@/shared/ui/AirplaneBackground';
+import { useTabBarSpace } from '@/shared/ui/TabBar/FloatingTab';
 import { UI_BOLD, UI_HEAVY, UI_SEMI } from '@/shared/ui/fonts';
 import { wp, hp, fontSize } from '@/shared/lib/responsive';
 
@@ -29,29 +30,27 @@ import { wp, hp, fontSize } from '@/shared/lib/responsive';
 export const LOGO_BLUE = '#0090FD';
 
 export function SkyBackground() {
+  const seaH = Math.round(useTabBarSpace() * 0.7);
+  // David 12.11 (night): «вот так всё же ярче... низ голубее» - the sky and
+  // the blue waves of his payments mockup (payments_0711), colours measured
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="none">
       <LinearGradient
-        colors={['#E7F4FF', '#F2F9FF', '#FAFDFF']} // lighter (David 12.11)
-        locations={[0, 0.45, 1]}
+        colors={['#B8DCFC', '#CDEDFE', '#E2F4FE', '#E9F4FD']}
+        locations={[0, 0.2, 0.5, 0.8]}
         style={StyleSheet.absoluteFill}
       />
-      <View style={styles.waves}>
-        <Svg width="100%" height="100%" viewBox="0 0 400 120" preserveAspectRatio="none">
-          <Defs>
-            <SvgGradient id="wv1" x1="0" y1="0" x2="0" y2="1">
-              <Stop offset="0" stopColor="#BFE3FF" stopOpacity={0.55} />
-              <Stop offset="1" stopColor="#7CC4FF" stopOpacity={0.55} />
-            </SvgGradient>
-            <SvgGradient id="wv2" x1="0" y1="0" x2="0" y2="1">
-              <Stop offset="0" stopColor="#E1F2FF" stopOpacity={0.9} />
-              <Stop offset="1" stopColor="#ADDAFF" stopOpacity={0.9} />
-            </SvgGradient>
-          </Defs>
-          <Path d="M0 40 C 80 10, 160 70, 240 40 S 360 20, 400 36 V120 H0 Z" fill="url(#wv1)" />
-          <Path d="M0 70 C 90 45, 170 95, 260 66 S 370 55, 400 70 V120 H0 Z" fill="url(#wv2)" />
-        </Svg>
-      </View>
+      {/* the waves stand just above the floating tab bar, as on the mockup;
+          under them the sea goes on, a deeper blue to the bottom edge */}
+      <LinearGradient
+        colors={['#6DCCFA', '#2CB3F7']}
+        style={[styles.sea, { height: seaH + 2 }]}
+      />
+      <Image
+        source={require('../../../assets/mockup/pay_waves.png')}
+        style={[styles.waves, { bottom: seaH }]}
+        resizeMode="stretch"
+      />
       {/* David 12.11: «самолётики должны летать везде» */}
       <AirplaneBackground />
     </View>
@@ -172,8 +171,11 @@ export function PrimaryButton({
       accessibilityLabel={label}
       accessibilityState={{ disabled: !!(disabled || loading) }}
       style={[styles.primaryShadow, (disabled || loading) && styles.dim, style]}>
+      {/* David 12.11 (night): as on his payments mockup - a bright blue from
+          cyan at the top to deep blue below, icon and label in the middle */}
       <LinearGradient
-        colors={['#3DB2FF', LOGO_BLUE, '#0084EE']} // lighter, the logo's blue (David 12.11)
+        colors={['#22B4FF', '#0A88FC', '#0461E6', '#0353DC']}
+        locations={[0, 0.35, 0.8, 1]}
         start={{ x: 0, y: 0 }}
         end={{ x: 0, y: 1 }}
         style={styles.primary}>
@@ -186,7 +188,9 @@ export function PrimaryButton({
             <Text style={styles.primaryText} numberOfLines={1} adjustsFontSizeToFit>
               {label}
             </Text>
-            <ChevronRight size={wp(22)} color="#FFFFFF" strokeWidth={2.8} />
+            <View style={styles.chevron} pointerEvents="none">
+              <ChevronRight size={wp(22)} color="#FFFFFF" strokeWidth={2.8} />
+            </View>
           </>
         )}
       </LinearGradient>
@@ -217,7 +221,9 @@ export function SecondaryButton({
       <Text style={styles.secondaryText} numberOfLines={1} adjustsFontSizeToFit>
         {label}
       </Text>
-      <ChevronRight size={wp(22)} color={LOGO_BLUE} strokeWidth={2.6} />
+      <View style={styles.chevron} pointerEvents="none">
+        <ChevronRight size={wp(22)} color={LOGO_BLUE} strokeWidth={2.6} />
+      </View>
     </PulsePressable>
   );
 }
@@ -233,7 +239,8 @@ export function SectionLabel({ icon, children }: { icon: React.ReactNode; childr
 }
 
 const styles = StyleSheet.create({
-  waves: { position: 'absolute', left: 0, right: 0, bottom: 0, height: hp(120) },
+  waves: { position: 'absolute', left: 0, right: 0, width: '100%', aspectRatio: 1182 / 318 },
+  sea: { position: 'absolute', left: 0, right: 0, bottom: 0 },
   beach: { position: 'absolute', left: 0, right: 0, bottom: 0, width: '100%', aspectRatio: 850 / 1850 },
   artTitle: {
     fontFamily: UI_HEAVY,
@@ -366,21 +373,29 @@ const styles = StyleSheet.create({
 
   primaryShadow: {
     borderRadius: wp(26),
-    shadowColor: LOGO_BLUE,
-    shadowOpacity: 0.35,
+    shadowColor: '#0461E6',
+    shadowOpacity: 0.4,
     shadowRadius: 12,
     shadowOffset: { width: 0, height: 6 },
     elevation: 6,
   },
+  // icon + label centred, room on both sides for the chevron (symmetric)
   primary: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: wp(10),
-    minHeight: hp(58),
-    paddingHorizontal: wp(18),
-    borderRadius: wp(26),
+    gap: wp(12),
+    minHeight: wp(54),
+    paddingHorizontal: wp(48),
+    borderRadius: wp(27),
     overflow: 'hidden',
+  },
+  chevron: {
+    position: 'absolute',
+    right: wp(18),
+    top: 0,
+    bottom: 0,
+    justifyContent: 'center',
   },
   primaryGloss: {
     position: 'absolute',
@@ -393,8 +408,7 @@ const styles = StyleSheet.create({
   },
   primaryText: {
     flexShrink: 1,
-    flexGrow: 1,
-    fontSize: fontSize(18),
+    fontSize: fontSize(20),
     fontWeight: '800',
     color: '#FFFFFF',
   },
@@ -403,9 +417,10 @@ const styles = StyleSheet.create({
   secondary: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: wp(10),
-    minHeight: hp(54),
-    paddingHorizontal: wp(18),
+    justifyContent: 'center',
+    gap: wp(12),
+    minHeight: wp(50),
+    paddingHorizontal: wp(48),
     borderRadius: wp(26),
     backgroundColor: '#FFFFFF',
     borderWidth: 1,
@@ -418,10 +433,9 @@ const styles = StyleSheet.create({
   },
   secondaryText: {
     flexShrink: 1,
-    flexGrow: 1,
-    fontSize: fontSize(16),
+    fontSize: fontSize(17),
     fontWeight: '800',
-    color: LOGO_BLUE,
+    color: '#14267A', // navy, as on the mockup
   },
 
   section: { flexDirection: 'row', alignItems: 'center', gap: wp(8), marginBottom: hp(8) },

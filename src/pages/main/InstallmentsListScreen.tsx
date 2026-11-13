@@ -86,7 +86,7 @@ export const InstallmentsListScreen = () => {
           accessibilityRole="button"
           onPress={() => navigation.goBack()}
           style={styles.backButton}>
-          <ArrowLeft size={22} color="#1E293B" strokeWidth={2.5} />
+          <ArrowLeft size={wp(23)} color="#1E3A9A" strokeWidth={2.6} />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>{copy.installmentsTitle}</Text>
         <View style={styles.headerSpacer} />
@@ -96,7 +96,7 @@ export const InstallmentsListScreen = () => {
         <PrimaryButton
           label={copy.payTourButton}
           icon={
-            <Svg width={wp(28)} height={wp(28)} viewBox="0 0 24 24">
+            <Svg width={wp(32)} height={wp(32)} viewBox="0 0 24 24">
               <Path d={PLANE_PATH} fill="#FFFFFF" />
             </Svg>
           }
@@ -104,7 +104,7 @@ export const InstallmentsListScreen = () => {
         />
         <SecondaryButton
           label={copy.addInstallment}
-          icon={<PencilLine size={wp(24)} color="#0090FD" strokeWidth={2.2} />}
+          icon={<PencilLine size={wp(26)} color="#1E7BE6" strokeWidth={2.3} />}
           onPress={() => navigation.navigate('InstallmentCalculator')}
         />
       </View>
@@ -232,22 +232,29 @@ const styles = StyleSheet.create({
     paddingHorizontal: wp(16),
     paddingVertical: hp(12),
   },
+  // header as on David's payments mockup: a white round back button with a
+  // soft glow, the title bold navy and larger
   backButton: {
-    width: wp(40),
-    height: wp(40),
-    borderRadius: wp(20),
+    width: wp(42),
+    height: wp(42),
+    borderRadius: wp(21),
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#F8FAFC',
+    backgroundColor: 'rgba(255, 255, 255, 0.9)',
+    shadowColor: '#2F7BFF',
+    shadowOpacity: 0.22,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 2 },
+    elevation: 3,
   },
   headerTitle: {
     flex: 1,
     textAlign: 'center',
-    fontSize: fontSize(17),
-    fontWeight: '700',
-    color: '#1E293B',
+    fontSize: fontSize(22),
+    fontWeight: '800',
+    color: '#0A1A55',
   },
-  headerSpacer: { width: wp(40) },
+  headerSpacer: { width: wp(42) },
   addButtonContainer: {
     paddingHorizontal: wp(16),
     paddingTop: hp(16),
