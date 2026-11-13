@@ -244,7 +244,7 @@ export const TwaRewardsGrid: React.FC<Props> = ({
               {/* Meta */}
               {!!item.location && (
                 <View style={styles.metaRow}>
-                  <MapPin size={12} color="#1673E6" strokeWidth={2} />
+                  <MapPin size={12} color="#0EA5E9" strokeWidth={2} />
                   <Text style={styles.metaText} numberOfLines={1}>
                     {item.location}
                   </Text>
@@ -252,7 +252,7 @@ export const TwaRewardsGrid: React.FC<Props> = ({
               )}
               {!!item.duration && (
                 <View style={styles.metaRow}>
-                  <Clock size={12} color="#1673E6" strokeWidth={2} />
+                  <Clock size={12} color="#0EA5E9" strokeWidth={2} />
                   <Text style={styles.metaText} numberOfLines={1}>
                     {item.duration}
                   </Text>
@@ -262,7 +262,7 @@ export const TwaRewardsGrid: React.FC<Props> = ({
               {/* "Подробнее" button — pinned to the bottom so a row lines up */}
               <View style={styles.detailsSpacer} />
               <LinearGradient
-                colors={['#3B9BFF', '#1673E6']}
+                colors={['#30B8F0', '#0EA5E9']} // David 13.11: light blue buttons
                 start={{ x: 0, y: 0 }}
                 end={{ x: 0, y: 1 }}
                 style={styles.detailsButton}>

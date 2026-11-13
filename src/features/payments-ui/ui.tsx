@@ -31,8 +31,11 @@ const WAVES_AR = 1182 / 504;
 const WAVES_SEA_DP = (220 / 1182) * 390; // the sea part at 390 dp width
 const SEA = '#2DB6F8';
 
-/** TWA logo blue (David 12.11: «вот наше лого... в таком цвете всё»). */
-export const LOGO_BLUE = '#0090FD';
+/** The app's own light blue - the plane button's colour (David 13.11: «мне
+ *  нужен светло-голубой... как телеграм, а не как фейсбук... кнопки просто
+ *  под его цвет... именно этот цвет везде кнопок, и текст»). */
+export const BRAND_BLUE = '#0EA5E9';
+export const LOGO_BLUE = BRAND_BLUE;
 
 export function SkyBackground({ waves = true }: { waves?: boolean } = {}) {
   const seaH = Math.round(useTabBarSpace() * 0.7);
@@ -176,11 +179,11 @@ export function PrimaryButton({
       accessibilityLabel={label}
       accessibilityState={{ disabled: !!(disabled || loading) }}
       style={[styles.primaryShadow, (disabled || loading) && styles.dim, style]}>
-      {/* David 12.11 (night): as on his payments mockup - a bright blue from
-          cyan at the top to deep blue below, icon and label in the middle */}
+      {/* icon and label in the middle (mockup); the app's light blue with a
+          soft gloss (David 13.11: light blue, as the plane button) */}
       <LinearGradient
-        colors={['#22B4FF', '#0A88FC', '#0461E6', '#0353DC']}
-        locations={[0, 0.35, 0.8, 1]}
+        colors={['#30B8F0', BRAND_BLUE, '#0B9ADB']}
+        locations={[0, 0.55, 1]}
         start={{ x: 0, y: 0 }}
         end={{ x: 0, y: 1 }}
         style={styles.primary}>
@@ -335,7 +338,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFD60A',
     transform: [{ rotate: '-2deg' }],
   },
-  heroMarkText: { fontSize: fontSize(24), fontWeight: '900', color: '#0B2A6B' },
+  heroMarkText: { fontSize: fontSize(24), fontWeight: '900', color: '#1E293B' },
   heroText: {
     marginTop: hp(4),
     fontSize: fontSize(13),
@@ -377,8 +380,8 @@ const styles = StyleSheet.create({
 
   primaryShadow: {
     borderRadius: wp(26),
-    shadowColor: '#0461E6',
-    shadowOpacity: 0.4,
+    shadowColor: BRAND_BLUE,
+    shadowOpacity: 0.35,
     shadowRadius: 12,
     shadowOffset: { width: 0, height: 6 },
     elevation: 6,
@@ -439,7 +442,7 @@ const styles = StyleSheet.create({
     flexShrink: 1,
     fontSize: fontSize(17),
     fontWeight: '800',
-    color: '#14267A', // navy, as on the mockup
+    color: BRAND_BLUE, // David 13.11: the buttons' blue, text too
   },
 
   section: { flexDirection: 'row', alignItems: 'center', gap: wp(8), marginBottom: hp(8) },
@@ -451,7 +454,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: '#E1EFFF',
   },
-  sectionText: { fontSize: fontSize(16), fontWeight: '800', color: '#0B2A6B' },
+  sectionText: { fontSize: fontSize(16), fontWeight: '800', color: '#1E293B' },
 });
 
 /* ───────────── Heroes cut from David's mockups (Alex, 10.11) ───────────── */

@@ -159,7 +159,7 @@ export const InstallmentCalculatorScreen = () => {
           accessibilityLabel={copy.back}
           onPress={() => navigation.goBack()}
           style={styles.backButton}>
-          <ArrowLeft size={wp(23)} color="#1E3A9A" strokeWidth={2.6} />
+          <ArrowLeft size={wp(23)} color="#1E293B" strokeWidth={2.6} />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>{copy.newInstallment}</Text>
         <View style={styles.headerSpacer} />
@@ -218,7 +218,7 @@ export const InstallmentCalculatorScreen = () => {
               activeOpacity={0.8}
               onPress={() => setPickerVisible(true)}
               style={styles.dateField}>
-              <CalendarDays size={20} color="#0090FD" strokeWidth={2} />
+              <CalendarDays size={20} color="#0EA5E9" strokeWidth={2} />
               <Text style={[styles.dateFieldText, !tourDate && styles.dateFieldPlaceholder]}>
                 {tourDate ? formatDate(tourDate) : copy.selectDate}
               </Text>
@@ -228,7 +228,7 @@ export const InstallmentCalculatorScreen = () => {
           <View style={styles.summaryCard}>
             {calculating ? (
               <View style={styles.calculatingRow}>
-                <ActivityIndicator size="small" color="#0090FD" />
+                <ActivityIndicator size="small" color="#0EA5E9" />
                 <Text style={styles.calculatingText}>{copy.calculating}</Text>
               </View>
             ) : calcError ? (
@@ -317,7 +317,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     fontSize: fontSize(22),
     fontWeight: '800',
-    color: '#0A1A55',
+    color: '#1E293B',
   },
   headerSpacer: { width: wp(42) },
   content: { padding: wp(16), paddingBottom: hp(40), gap: hp(16) },
@@ -352,7 +352,7 @@ const styles = StyleSheet.create({
     padding: wp(18),
     borderWidth: 1,
     borderColor: '#E2E8F0',
-    shadowColor: '#0090FD',
+    shadowColor: '#0EA5E9',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.08,
     shadowRadius: 12,

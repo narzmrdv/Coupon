@@ -88,7 +88,7 @@ export const InstallmentsListScreen = () => {
           accessibilityRole="button"
           onPress={() => navigation.goBack()}
           style={styles.backButton}>
-          <ArrowLeft size={wp(23)} color="#1E3A9A" strokeWidth={2.6} />
+          <ArrowLeft size={wp(23)} color="#1E293B" strokeWidth={2.6} />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>{copy.installmentsTitle}</Text>
         <View style={styles.headerSpacer} />
@@ -106,14 +106,14 @@ export const InstallmentsListScreen = () => {
         />
         <SecondaryButton
           label={copy.addInstallment}
-          icon={<PencilLine size={wp(26)} color="#1E7BE6" strokeWidth={2.3} />}
+          icon={<PencilLine size={wp(26)} color="#0EA5E9" strokeWidth={2.3} />}
           onPress={() => navigation.navigate('InstallmentCalculator')}
         />
       </View>
 
       {loading ? (
         <View style={styles.center}>
-          <ActivityIndicator size="large" color="#0090FD" />
+          <ActivityIndicator size="large" color="#0EA5E9" />
         </View>
       ) : installments.length === 0 ? (
         <ScrollView
@@ -128,7 +128,7 @@ export const InstallmentsListScreen = () => {
           />
           <View style={styles.emptyState}>
             <View style={styles.emptyIcon}>
-              <CalendarClock size={36} color="#0090FD" strokeWidth={1.9} />
+              <CalendarClock size={36} color="#0EA5E9" strokeWidth={1.9} />
             </View>
             <Text style={styles.emptyTitle}>{copy.noInstallments}</Text>
             <Text style={styles.emptyText}>{copy.emptyInstallmentsDescription}</Text>
@@ -257,7 +257,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     fontSize: fontSize(22),
     fontWeight: '800',
-    color: '#0A1A55',
+    color: '#1E293B',
   },
   headerSpacer: { width: wp(42) },
   addButtonContainer: {
@@ -274,7 +274,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFFFFF',
     borderWidth: 1,
     borderColor: '#BAE6FD',
-    shadowColor: '#0090FD',
+    shadowColor: '#0EA5E9',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.09,
     shadowRadius: 12,
@@ -369,7 +369,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     fontSize: fontSize(19),
     fontWeight: '800',
-    color: '#0B2A6B',
+    color: '#1E293B',
   },
   emptyText: {
     marginTop: hp(6),

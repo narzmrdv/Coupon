@@ -137,9 +137,9 @@ const BonusShopScreenBody = () => {
                 accessibilityState={{ selected: on }}
                 style={[styles.tab, on && styles.tabOn]}>
                 {k === 'tours' ? (
-                  <MapIcon size={wp(18)} color={on ? '#FFFFFF' : '#1673E6'} strokeWidth={2.2} />
+                  <MapIcon size={wp(18)} color={on ? '#FFFFFF' : '#0EA5E9'} strokeWidth={2.2} />
                 ) : (
-                  <Gift size={wp(18)} color={on ? '#FFFFFF' : '#1673E6'} strokeWidth={2.2} />
+                  <Gift size={wp(18)} color={on ? '#FFFFFF' : '#0EA5E9'} strokeWidth={2.2} />
                 )}
                 <Text style={[styles.tabText, on && styles.tabTextOn]}>{hero[k]}</Text>
               </TouchableOpacity>
@@ -260,8 +260,9 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: '#D6E6FF',
   },
-  tabOn: { backgroundColor: '#1673E6', borderColor: '#1673E6' },
-  tabText: { fontSize: fontSize(14), fontWeight: '800', color: '#1673E6' },
+  // David 13.11: the app's light blue on every button
+  tabOn: { backgroundColor: '#0EA5E9', borderColor: '#0EA5E9' },
+  tabText: { fontSize: fontSize(14), fontWeight: '800', color: '#0EA5E9' },
   tabTextOn: { color: '#FFFFFF' },
   sectionTitle: {
     fontSize: fontSize(20),
