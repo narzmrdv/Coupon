@@ -3,6 +3,7 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import type { NavigatorScreenParams } from '@react-navigation/native';
 import React from 'react';
 import { View, StyleSheet } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Home, FileText, MessageCircle, CalendarClock, Plane } from 'lucide-react-native';
 import { useLanguage } from '../../shared/lib/hooks';
 
@@ -27,7 +28,6 @@ import { InstallmentsListScreen } from '../../pages/main/InstallmentsListScreen'
 import { TopPlayersScreen } from '../../pages/main/TopPlayersScreen';
 import { withScreenErrorBoundary } from '../../shared/ui/ScreenErrorBoundary';
 import { withScreenLoader } from '../../shared/ui/ScreenLoader/ScreenLoader';
-import { FloatingTabButton, useFloatingBarStyle } from '../../shared/ui/TabBar/FloatingTab';
 
 const SafeHomePage = withScreenErrorBoundary(withScreenLoader(HomePage));
 const SafeChatScreen = withScreenErrorBoundary(ChatScreen);
@@ -106,9 +106,14 @@ function TabNavigator() {
   // and getting covered by the phone's own nav bar (3-button or gesture).
   // Real insets from safe-area-context report the actual system bar height
   // on both platforms, so the tab bar can reserve space above it instead.
-  // Floating island (Alex, 11.11): hovers above the system bar instead of
-  // being glued to the bottom edge; each tab animates on touch.
-  const tabBarStyle = useFloatingBarStyle();
+  // The app's own bar, as it was (13.11, from the team: «документы, чат,
+  // оплата - всё четко подписано, ничего менять не нужно было»).
+  const insets = useSafeAreaInsets();
+  const tabBarStyle = {
+    ...styles.tabBar,
+    height: hp(72) + insets.bottom - 5,
+    paddingBottom: hp(8) + insets.bottom,
+  };
 
   return (
     <Tab.Navigator
@@ -117,10 +122,8 @@ function TabNavigator() {
         tabBarStyle,
         tabBarActiveTintColor: '#0EA5E9',
         tabBarInactiveTintColor: '#94A3B8',
-        tabBarShowLabel: false, // icons only, centred (Alex, 11.11)
-        tabBarIconStyle: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+        tabBarShowLabel: true,
         tabBarLabelStyle: styles.tabBarLabel,
-        tabBarButton: (props) => <FloatingTabButton {...(props as any)} />,
       }}>
       <Tab.Screen
         name="Home"
@@ -142,11 +145,16 @@ function TabNavigator() {
         name="Decoration"
         component={DecorationTabPlaceholder}
         options={{
-          tabBarButton: () => (
-            <View style={styles.centerDecorationWrapper} pointerEvents="none">
-              <View style={styles.centerDecoration}>
-                <Plane size={wp(30)} color="#FFFFFF" strokeWidth={2} />
-              </View>
+          // 13.11, from the team: the plane stands level with the other tabs,
+          // the same size, in the app's blue - no raised circle, no ring (it
+          // covered the chat's last message). Not pressable yet: a video
+          // guide will be linked here later. The blank label keeps it on
+          // the icons' line.
+          tabBarLabel: ' ',
+          tabBarIcon: () => <Plane size={iconSize} color="#0EA5E9" strokeWidth={2} />,
+          tabBarButton: (props) => (
+            <View style={props.style} pointerEvents="none" accessible={false}>
+              {props.children}
             </View>
           ),
         }}
@@ -216,8 +224,6 @@ const styles = StyleSheet.create({
   tabBar: {
     backgroundColor: '#FFFFFF',
     borderTopWidth: 0,
-    // height/paddingBottom are overridden per-render in TabNavigator with
-    // real safe-area insets — these are just a same-shape fallback.
     height: hp(72),
     paddingTop: hp(4),
     paddingBottom: hp(8),
@@ -226,33 +232,9 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.1,
     shadowRadius: 10,
     elevation: 10,
-    // Lets the center decoration button float above the bar's top edge
-    // instead of getting clipped to its bounds.
-    overflow: 'visible',
   },
   tabBarLabel: {
     fontSize: wp(11),
     fontWeight: '600',
-  },
-  centerDecorationWrapper: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  centerDecoration: {
-    width: wp(62),
-    height: wp(62),
-    borderRadius: wp(31),
-    marginTop: -hp(16),
-    backgroundColor: '#0EA5E9',
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 3,
-    borderColor: '#FFFFFF',
-    shadowColor: '#0EA5E9',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.35,
-    shadowRadius: 8,
-    elevation: 6,
   },
 });

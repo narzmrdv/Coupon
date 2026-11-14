@@ -13,10 +13,11 @@ export const FLOAT_BAR_H = hp(66);
 export const FLOAT_BAR_GAP = hp(10);
 export const FLOAT_BAR_SIDE = wp(14);
 
-/** Space the floating bar takes at the bottom of a tab screen. */
+/** Space a tab screen keeps clear at its bottom for the tab bar. The app's
+ *  own bar is back (13.11): it sits under the screen, not over it, so a tab
+ *  screen needs only a small breathing gap. */
 export function useTabBarSpace() {
-  const insets = useSafeAreaInsets();
-  return FLOAT_BAR_H + FLOAT_BAR_GAP + Math.max(insets.bottom, hp(4));
+  return hp(8);
 }
 
 export function useFloatingBarStyle() {
