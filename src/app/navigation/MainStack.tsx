@@ -145,15 +145,22 @@ function TabNavigator() {
         name="Decoration"
         component={DecorationTabPlaceholder}
         options={{
-          // 13.11, from the team: the app's blue circle with the white plane,
-          // as it was, with its thin white ring - but inside the bar, level with
-          // the tabs: not raised over the bar (it covered the chat's last message).
-          // Not pressable yet: a video guide will be linked here later.
-          tabBarButton: () => (
-            <View style={styles.centerWrapper} pointerEvents="none" accessible={false}>
+          // 13.11, from the team: the app's blue circle with the white plane
+          // and its thin white ring. Its centre sits on the line through the
+          // other icons' centres (it is laid out as a tab: icon slot + blank
+          // label), so it stands level with them; it may reach the bar's top
+          // edge. Not pressable yet: a video guide will be linked here later.
+          tabBarLabel: ' ',
+          tabBarIcon: () => (
+            <View style={styles.centerSlot}>
               <View style={styles.centerCircle}>
                 <Plane size={wp(24)} color="#FFFFFF" strokeWidth={2} />
               </View>
+            </View>
+          ),
+          tabBarButton: (props) => (
+            <View style={props.style} pointerEvents="none" accessible={false}>
+              {props.children}
             </View>
           ),
         }}
@@ -232,12 +239,16 @@ const styles = StyleSheet.create({
     shadowRadius: 10,
     elevation: 10,
   },
-  centerWrapper: {
-    flex: 1,
+  // the size of a tab icon; the circle is centred on it and overflows it
+  centerSlot: {
+    width: iconSize,
+    height: iconSize,
     alignItems: 'center',
     justifyContent: 'center',
+    overflow: 'visible',
   },
   centerCircle: {
+    position: 'absolute',
     width: wp(52),
     height: wp(52),
     borderRadius: wp(26),
