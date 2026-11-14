@@ -258,11 +258,13 @@ const styles = StyleSheet.create({
     // a thin white ring sets it off a little, as on the app's button
     borderWidth: 3,
     borderColor: '#FFFFFF',
-    shadowColor: '#0EA5E9',
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.35,
-    shadowRadius: 7,
-    elevation: 5,
+    // shadow only under the circle (the reference): pushed down and short,
+    // so the ring's top edge stays clean
+    shadowColor: '#0F3D5E',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.28,
+    shadowRadius: 3,
+    elevation: 4,
   },
   tabBarLabel: {
     fontSize: wp(11),
