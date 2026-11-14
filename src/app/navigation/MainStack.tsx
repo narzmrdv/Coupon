@@ -145,16 +145,15 @@ function TabNavigator() {
         name="Decoration"
         component={DecorationTabPlaceholder}
         options={{
-          // 13.11, from the team: the plane stands level with the other tabs,
-          // the same size, in the app's blue - no raised circle, no ring (it
-          // covered the chat's last message). Not pressable yet: a video
-          // guide will be linked here later. The blank label keeps it on
-          // the icons' line.
-          tabBarLabel: ' ',
-          tabBarIcon: () => <Plane size={iconSize} color="#0EA5E9" strokeWidth={2} />,
-          tabBarButton: (props) => (
-            <View style={props.style} pointerEvents="none" accessible={false}>
-              {props.children}
+          // 13.11, from the team: the app's blue circle with the white plane,
+          // as it was, with its thin white ring - but inside the bar, level with
+          // the tabs: not raised over the bar (it covered the chat's last message).
+          // Not pressable yet: a video guide will be linked here later.
+          tabBarButton: () => (
+            <View style={styles.centerWrapper} pointerEvents="none" accessible={false}>
+              <View style={styles.centerCircle}>
+                <Plane size={wp(24)} color="#FFFFFF" strokeWidth={2} />
+              </View>
             </View>
           ),
         }}
@@ -232,6 +231,27 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.1,
     shadowRadius: 10,
     elevation: 10,
+  },
+  centerWrapper: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  centerCircle: {
+    width: wp(52),
+    height: wp(52),
+    borderRadius: wp(26),
+    backgroundColor: '#0EA5E9',
+    alignItems: 'center',
+    justifyContent: 'center',
+    // a thin white ring sets it off a little, as on the app's button
+    borderWidth: 3,
+    borderColor: '#FFFFFF',
+    shadowColor: '#0EA5E9',
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.35,
+    shadowRadius: 7,
+    elevation: 5,
   },
   tabBarLabel: {
     fontSize: wp(11),
