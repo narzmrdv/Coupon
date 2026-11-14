@@ -260,11 +260,11 @@ const styles = StyleSheet.create({
     borderColor: '#FFFFFF',
     // shadow only under the circle (the reference): pushed down and short,
     // so the ring's top edge stays clean
-    shadowColor: '#0F3D5E',
+    shadowColor: '#0EA5E9', // a light, bluish shadow
     shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.28,
+    shadowOpacity: 0.22,
     shadowRadius: 3,
-    elevation: 4,
+    elevation: 3,
   },
   tabBarLabel: {
     fontSize: wp(11),
