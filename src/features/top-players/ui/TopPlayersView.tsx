@@ -12,7 +12,7 @@ import {
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { AirplaneBackground } from '@/shared/ui/AirplaneBackground';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, {
   Circle,
   Defs,
@@ -332,6 +332,8 @@ export function TopPlayersView({
   onBack: () => void;
   onSpin: () => void;
 }) {
+  // the "you" bar and the list end stay above Android's nav bar (edge-to-edge)
+  const insets = useSafeAreaInsets();
   const c = COPY[lang];
   const [period, setPeriod] = useState<TopPeriod>('month');
   const [board, setBoard] = useState<TopBoard | null>(null);
@@ -440,7 +442,8 @@ export function TopPlayersView({
             <ScrollView
               contentContainerStyle={[
                 styles.scroll,
-                (meOffBoard || !me) && { paddingBottom: hp(110) },
+                { paddingBottom: hp(40) + insets.bottom },
+                (meOffBoard || !me) && { paddingBottom: hp(110) + insets.bottom },
               ]}
               showsVerticalScrollIndicator={false}>
               <View style={styles.podium}>
@@ -462,7 +465,7 @@ export function TopPlayersView({
               )}
             </ScrollView>
             {(meOffBoard || !me) && (
-              <View style={styles.meBar}>
+              <View style={[styles.meBar, { bottom: hp(18) + insets.bottom }]}>
                 {me ? (
                   <ListRow row={me} lang={lang} avatarUri={avatarUri} />
                 ) : (

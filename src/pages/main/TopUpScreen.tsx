@@ -109,6 +109,7 @@ export const TopUpScreen: React.FC = () => {
   const [paying, setPaying] = useState(false);
   const [customModalVisible, setCustomModalVisible] = useState(false);
   const [customText, setCustomText] = useState('');
+  const [barH, setBarH] = useState(0);
   const L = LABELS[language] ?? LABELS.ru;
 
   const selectedItem = AMOUNTS.find((a) => a.value === selectedAmount) ?? { value: selectedAmount, popular: false };
@@ -263,7 +264,9 @@ export const TopUpScreen: React.FC = () => {
           </View>
         </View>
 
-        <View style={{ height: hp(100) }} />
+        {/* room for the bottom bar, measured: it grows by Android's nav bar,
+            and a fixed spacer left the payment card under the button (David, 16.11) */}
+        <View style={{ height: Math.max(hp(100), barH + hp(16)) }} />
       </ScrollView>
 
       {/* ── Custom Amount Modal ── */}
@@ -313,7 +316,9 @@ export const TopUpScreen: React.FC = () => {
       </Modal>
 
       {/* ── Bottom Button ── */}
-      <View style={[styles.bottomBar, { paddingBottom: hp(16) + insets.bottom }]}>
+      <View
+        style={[styles.bottomBar, { paddingBottom: hp(16) + insets.bottom }]}
+        onLayout={(e) => setBarH(e.nativeEvent.layout.height)}>
         <TouchableOpacity
           style={[styles.topUpBtn, paying && styles.topUpBtnDisabled]}
           activeOpacity={0.85}

@@ -5,7 +5,6 @@ import {
   TextInput,
   TouchableOpacity,
   ScrollView,
-  KeyboardAvoidingView,
   Platform,
   Image,
   ActivityIndicator,
@@ -13,6 +12,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTabBarSpace } from '@/shared/ui/TabBar/FloatingTab';
+import { KeyboardSafeView } from '@/shared/ui/KeyboardSafeView';
 import { Send, Paperclip } from 'lucide-react-native';
 import { useState, useRef, useEffect, useMemo } from 'react';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -50,6 +50,7 @@ export const ChatScreen = () => {
   const { t, language } = useLanguage();
   // The tab bar floats above the bottom edge (MainStack): keep the composer clear of it.
   const barSpace = useTabBarSpace();
+  const listHeight = useRef(0);
   const dateLabels = useMemo(
     () => ({ today: t.common.today, yesterday: t.common.yesterday }),
     [t.common.today, t.common.yesterday]
@@ -461,15 +462,23 @@ export const ChatScreen = () => {
         </View>
       </LinearGradient>
 
-      <KeyboardAvoidingView
+      <KeyboardSafeView
         style={styles.chatContainer}
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-        keyboardVerticalOffset={0}>
+        onKeyboardShow={() => scrollViewRef.current?.scrollToEnd({ animated: true })}>
         {/* Фон с самолётиками */}
         <AirplaneBackground />
 
         <ScrollView
           ref={scrollViewRef}
+          // the list got shorter (keyboard up): keep its end in view, as
+          // messengers do; the keyboard event alone fires before the relayout
+          onLayout={(e) => {
+            const h = e.nativeEvent.layout.height;
+            if (listHeight.current && h < listHeight.current) {
+              scrollViewRef.current?.scrollToEnd({ animated: false });
+            }
+            listHeight.current = h;
+          }}
           style={styles.messagesContainer}
           contentContainerStyle={styles.messagesContent}
           showsVerticalScrollIndicator={false}>
@@ -614,7 +623,7 @@ export const ChatScreen = () => {
             </LinearGradient>
           </TouchableOpacity>
         </View>
-      </KeyboardAvoidingView>
+      </KeyboardSafeView>
     </SafeAreaView>
   );
 };

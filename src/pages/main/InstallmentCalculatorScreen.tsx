@@ -2,15 +2,14 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
-  KeyboardAvoidingView,
-  Platform,
   ScrollView,
   StyleSheet,
   Text,
   TouchableOpacity,
   View,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { KeyboardSafeView } from '@/shared/ui/KeyboardSafeView';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ArrowLeft, Calculator, CalendarDays } from 'lucide-react-native';
 import { InstallmentHeroArt, PrimaryButton, SkyBackground } from '@/features/payments-ui/ui';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
@@ -42,6 +41,9 @@ const toIsoDate = (date: Date): string => {
 };
 
 export const InstallmentCalculatorScreen = () => {
+  // the create button sits at the end of the list: keep it above Android's nav bar
+  // (David, 16.11: it was half under the system buttons)
+  const insets = useSafeAreaInsets();
   const navigation = useNavigation<NavigationProp>();
   const route = useRoute<ScreenRouteProp>();
   const { t, language } = useLanguage();
@@ -165,13 +167,11 @@ export const InstallmentCalculatorScreen = () => {
         <View style={styles.headerSpacer} />
       </View>
 
-      <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        style={styles.flex}>
+      <KeyboardSafeView style={styles.flex}>
         <ScrollView
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
-          contentContainerStyle={styles.content}>
+          contentContainerStyle={[styles.content, { paddingBottom: hp(40) + insets.bottom }]}>
           {/* David's mockup 07.11: photo hero with three promises */}
           <View style={styles.hero}>
             <InstallmentHeroArt
@@ -271,7 +271,7 @@ export const InstallmentCalculatorScreen = () => {
             loading={creating}
           />
         </ScrollView>
-      </KeyboardAvoidingView>
+      </KeyboardSafeView>
 
       <CalendarDatePicker
         visible={pickerVisible}

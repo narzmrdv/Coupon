@@ -8,7 +8,7 @@ import {
   ActivityIndicator,
   Dimensions,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useLanguage, useBonus } from '@/shared/lib/hooks';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -70,6 +70,8 @@ export const BonusShopScreen = () => (
 );
 
 const BonusShopScreenBody = () => {
+  // the last card stays clear of Android's nav bar (edge-to-edge)
+  const insets = useSafeAreaInsets();
   const { t, language } = useLanguage();
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const { balance, loading, fetchBalance } = useBonus();
@@ -118,7 +120,7 @@ const BonusShopScreenBody = () => {
         style={styles.scrollView}
         showsVerticalScrollIndicator={false}
         nestedScrollEnabled
-        contentContainerStyle={styles.scroll}>
+        contentContainerStyle={[styles.scroll, { paddingBottom: hp(16) + insets.bottom }]}>
         {/* ── Hero ── */}
         <View style={styles.hero}>
           <ShopHeroArt title={hero.title} subtitle={hero.subtitle} />

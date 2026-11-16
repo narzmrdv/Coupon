@@ -839,6 +839,9 @@ const styles = StyleSheet.create({
     padding: wp(20),
   },
   wheelBannerImage: {
+    // both sides set: a local image without them takes the file's own size on Android
+    width: '100%',
+    height: '100%',
     borderRadius: wp(20),
   },
   wheelTitle: {

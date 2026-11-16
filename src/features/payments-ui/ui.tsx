@@ -9,6 +9,7 @@ import {
   type ImageSourcePropType,
   type StyleProp,
   type ViewStyle,
+  useWindowDimensions,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import Svg, { Path } from 'react-native-svg';
@@ -38,6 +39,7 @@ export const BRAND_BLUE = '#0EA5E9';
 export const LOGO_BLUE = BRAND_BLUE;
 
 export function SkyBackground({ waves = true }: { waves?: boolean } = {}) {
+  const { width: winW } = useWindowDimensions();
   const seaH = Math.round(useTabBarSpace() * 0.7);
   // David 12.11 (night): «вот так всё же ярче... низ голубее» - the sky and
   // the blue waves of his payments mockup (payments_0711), colours measured
@@ -55,7 +57,12 @@ export function SkyBackground({ waves = true }: { waves?: boolean } = {}) {
         // above the floating tab bar as on the mockup
         <Image
           source={require('../../../assets/mockup/pay_waves.png')}
-          style={[styles.waves, { bottom: Math.min(0, seaH - WAVES_SEA_DP) }]}
+          // explicit size: on Android a local image without both sides set
+          // takes its height from the file (504 dp) and comes out blown up
+          style={[
+            styles.waves,
+            { width: winW, height: winW / WAVES_AR, bottom: Math.min(0, seaH - WAVES_SEA_DP) },
+          ]}
           resizeMode="stretch"
         />
       ) : null}
@@ -72,11 +79,12 @@ export function SkyBackground({ waves = true }: { waves?: boolean } = {}) {
  */
 export const BEACH_SKY = '#26A0FD';
 export function BeachBackground() {
+  const { width: winW } = useWindowDimensions();
   return (
     <View style={[StyleSheet.absoluteFill, { backgroundColor: BEACH_SKY }]} pointerEvents="none">
       <Image
         source={require('../../../assets/mockup/shop_bg.jpg')}
-        style={styles.beach}
+        style={[styles.beach, { width: winW, height: (winW * 1850) / 850 }]}
         resizeMode="cover"
       />
       {/* planes fly here too (David 12.11); a deeper blue, or the pale sky
@@ -247,8 +255,8 @@ export function SectionLabel({ icon, children }: { icon: React.ReactNode; childr
 }
 
 const styles = StyleSheet.create({
-  waves: { position: 'absolute', left: 0, right: 0, width: '100%', aspectRatio: WAVES_AR },
-  beach: { position: 'absolute', left: 0, right: 0, bottom: 0, width: '100%', aspectRatio: 850 / 1850 },
+  waves: { position: 'absolute', left: 0 },
+  beach: { position: 'absolute', left: 0, bottom: 0 },
   artTitle: {
     fontFamily: UI_HEAVY,
     color: '#FFFFFF',
@@ -308,7 +316,8 @@ const styles = StyleSheet.create({
     elevation: 6,
   },
   hero: { minHeight: hp(170), borderRadius: wp(24), overflow: 'hidden', justifyContent: 'center' },
-  heroImage: { borderRadius: wp(24) },
+  // both sides set: a local image without them takes the file's own size on Android
+  heroImage: { width: '100%', height: '100%', borderRadius: wp(24) },
   heroCopy: { width: '62%', paddingLeft: wp(16), paddingVertical: hp(16), gap: hp(4) },
   heroIcon: {
     width: wp(44),
@@ -695,13 +704,14 @@ export const PAY_EMPTY_ART = {
 /** The mockup's blue waves on their own, for a screen that places them
  *  itself (right under its content, down to the bottom edge). */
 export function PayWaves({ style }: { style?: StyleProp<ViewStyle> }) {
+  const { width: winW } = useWindowDimensions();
   return (
     // the waves at their own size, then the sea in the same deep blue the
     // picture ends with, down to the bottom edge (David 13.11 «волны больше»)
     <View style={[{ flexGrow: 1 }, style]} pointerEvents="none">
       <Image
         source={require('../../../assets/mockup/pay_waves.png')}
-        style={{ width: '100%', aspectRatio: WAVES_AR / 1.5 }} // half again as tall
+        style={{ width: winW, height: (winW / WAVES_AR) * 1.5 }} // half again as tall
         resizeMode="stretch"
       />
       <View style={{ flexGrow: 1, backgroundColor: SEA, marginTop: -1 }} />

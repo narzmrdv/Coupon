@@ -313,11 +313,13 @@ export const TwaRewardsGrid: React.FC<Props> = ({
 
               {/* Photo */}
               {!!selectedItem && (
-                <Image
-                  source={excursionPhoto(selectedItem)}
-                  style={styles.modalPhoto}
-                  resizeMode="cover"
-                />
+                <View style={styles.modalPhoto}>
+                  <Image
+                    source={excursionPhoto(selectedItem)}
+                    style={styles.modalPhotoImage}
+                    resizeMode="cover"
+                  />
+                </View>
               )}
 
               {/* Title */}
@@ -490,7 +492,8 @@ const styles = StyleSheet.create({
     elevation: 4,
   },
   photo: { width: '100%', aspectRatio: 3 / 2, marginBottom: hp(8) },
-  photoImage: { borderRadius: wp(14) },
+  // both sides set: a local image without them takes the file's own size on Android
+  photoImage: { width: '100%', height: '100%', borderRadius: wp(14) },
   photoPrice: {
     position: 'absolute',
     top: wp(6),
@@ -533,12 +536,17 @@ const styles = StyleSheet.create({
     borderRadius: 999,
   },
   detailsButtonText: { fontSize: fontSize(13), color: '#FFFFFF', fontWeight: '800' },
+  // the frame holds the 16:9 shape; the photo fills it with both sides set.
+  // An Image with only a width takes its height from the local file on
+  // Android and ignores the aspect ratio: the photo came out huge (David, 16.11)
   modalPhoto: {
     width: '100%',
     aspectRatio: 16 / 9,
     borderRadius: wp(18),
+    overflow: 'hidden',
     marginBottom: hp(16),
   },
+  modalPhotoImage: { width: '100%', height: '100%' },
   badgeRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',

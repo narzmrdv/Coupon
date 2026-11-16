@@ -7,6 +7,7 @@ import {
   Text,
   TouchableOpacity,
   View,
+  useWindowDimensions,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import {
@@ -43,7 +44,8 @@ export const InstallmentsListScreen = () => {
   const navigation = useNavigation<NavigationProp>();
   const { t, language } = useLanguage();
   const copy = t.main.installment;
-  const barSpace = useTabBarSpace(); // this screen is a tab: clear the floating bar
+  const barSpace = useTabBarSpace(); // a small gap above the tab bar
+  const { width: winW } = useWindowDimensions();
   const [installments, setInstallments] = useState<Installment[]>([]);
   const [loading, setLoading] = useState(true);
   useScreenBusy(loading);
@@ -123,7 +125,9 @@ export const InstallmentsListScreen = () => {
               the card over its lower edge, the waves from the card down */}
           <Image
             source={PAY_EMPTY_ART.src}
-            style={[styles.emptyArt, { aspectRatio: PAY_EMPTY_ART.ar }]}
+            // explicit size: on Android a local image without a height
+            // takes it from the file (748 dp) and came out blown up (16.11)
+            style={[styles.emptyArt, { width: winW, height: winW / PAY_EMPTY_ART.ar }]}
             resizeMode="contain"
           />
           <View style={styles.emptyState}>
@@ -321,7 +325,8 @@ const styles = StyleSheet.create({
   // card stands in them as on the mockup
   emptyWaves: { marginHorizontal: -wp(16), marginTop: -wp(56), zIndex: 0 },
   // full width, its faded sky under the buttons: no gap between them
-  emptyArt: { alignSelf: 'stretch', marginHorizontal: -wp(16), marginTop: -wp(8) },
+  // full screen width, centred over the padded column: edge to edge
+  emptyArt: { alignSelf: 'center', marginTop: -wp(8) },
   emptyArtImage: { borderRadius: wp(24) },
   emptyArtBadge: {
     padding: wp(14),

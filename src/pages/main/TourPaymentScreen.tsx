@@ -1,8 +1,6 @@
 import React, { useMemo, useRef, useState } from 'react';
 import {
   Alert,
-  KeyboardAvoidingView,
-  Platform,
   ScrollView,
   StyleSheet,
   Text,
@@ -10,6 +8,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import { KeyboardSafeView } from '@/shared/ui/KeyboardSafeView';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ArrowLeft, Check, CreditCard, Plane, ShieldCheck, Wallet } from 'lucide-react-native';
 import { PrimaryButton, SectionLabel, SkyBackground, TourHeroArt } from '@/features/payments-ui/ui';
@@ -84,9 +83,7 @@ export const TourPaymentScreen = () => {
         <View style={styles.headerSpacer} />
       </View>
 
-      <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        style={styles.flex}>
+      <KeyboardSafeView style={styles.flex}>
         <ScrollView
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
@@ -140,7 +137,7 @@ export const TourPaymentScreen = () => {
             <Text style={styles.noticeText}>{copy.payTourNotice}</Text>
           </View>
         </ScrollView>
-      </KeyboardAvoidingView>
+      </KeyboardSafeView>
 
       <View style={[styles.bottomBar, { paddingBottom: hp(16) + insets.bottom }]}>
         <PrimaryButton
