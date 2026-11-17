@@ -315,8 +315,9 @@ const styles = StyleSheet.create({
   headerTitle: {
     flex: 1,
     textAlign: 'center',
-    fontSize: fontSize(22),
-    fontWeight: '800',
+    // David 17.11: the payment screens in Home's scale
+    fontSize: fontSize(19),
+    fontWeight: '700',
     color: '#1E293B',
   },
   headerSpacer: { width: wp(42) },
@@ -390,8 +391,8 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: wp(12),
   },
-  summaryLabel: { flex: 1, fontSize: fontSize(14), color: '#64748B' },
-  totalAmount: { fontSize: fontSize(17), fontWeight: '700', color: '#1E293B' },
+  summaryLabel: { flex: 1, fontSize: fontSize(13), color: '#64748B' },
+  totalAmount: { fontSize: fontSize(16), fontWeight: '700', color: '#1E293B' },
   divider: { height: 1, backgroundColor: '#E2E8F0', marginVertical: hp(14) },
   scheduleRow: {
     flexDirection: 'row',

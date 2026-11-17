@@ -100,7 +100,7 @@ export const InstallmentsListScreen = () => {
         <PrimaryButton
           label={copy.payTourButton}
           icon={
-            <Svg width={wp(32)} height={wp(32)} viewBox="0 0 24 24">
+            <Svg width={wp(26)} height={wp(26)} viewBox="0 0 24 24">
               <Path d={PLANE_PATH} fill="#FFFFFF" />
             </Svg>
           }
@@ -108,7 +108,7 @@ export const InstallmentsListScreen = () => {
         />
         <SecondaryButton
           label={copy.addInstallment}
-          icon={<PencilLine size={wp(26)} color="#0EA5E9" strokeWidth={2.3} />}
+          icon={<PencilLine size={wp(21)} color="#0EA5E9" strokeWidth={2.2} />}
           onPress={() => navigation.navigate('InstallmentCalculator')}
         />
       </View>
@@ -165,7 +165,7 @@ export const InstallmentsListScreen = () => {
                 style={styles.installmentCard}>
                 <View style={styles.cardHeader}>
                   <View style={styles.cardIcon}>
-                    <CreditCard size={23} color="#0284C7" strokeWidth={2} />
+                    <CreditCard size={wp(20)} color="#0284C7" strokeWidth={2} />
                   </View>
                   <View style={styles.cardHeading}>
                     <Text style={styles.cardLabel}>{copy.totalAmount}</Text>
@@ -219,7 +219,7 @@ export const InstallmentsListScreen = () => {
 
                 {nextPayment && (
                   <View style={styles.nextPayment}>
-                    <CalendarClock size={18} color="#0284C7" strokeWidth={2} />
+                    <CalendarClock size={wp(16)} color="#0284C7" strokeWidth={2} />
                     <Text style={styles.nextPaymentLabel}>{copy.nextPayment}</Text>
                     <Text style={styles.nextPaymentValue}>{formatDate(nextPayment.dueDate)}</Text>
                   </View>
@@ -259,8 +259,9 @@ const styles = StyleSheet.create({
   headerTitle: {
     flex: 1,
     textAlign: 'center',
-    fontSize: fontSize(22),
-    fontWeight: '800',
+    // David 17.11: in Home's scale, as the other tabs' titles
+    fontSize: fontSize(19),
+    fontWeight: '700',
     color: '#1E293B',
   },
   headerSpacer: { width: wp(42) },
@@ -268,13 +269,14 @@ const styles = StyleSheet.create({
     paddingHorizontal: wp(16),
     paddingTop: hp(16),
     paddingBottom: hp(4),
-    gap: hp(10),
+    gap: hp(9),
   },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   content: { padding: wp(16), paddingBottom: hp(40), gap: hp(14) },
+  // the cards a step smaller and lighter: they read as zoomed next to Home
   installmentCard: {
-    padding: wp(17),
-    borderRadius: wp(20),
+    padding: wp(14),
+    borderRadius: wp(18),
     backgroundColor: '#FFFFFF',
     borderWidth: 1,
     borderColor: '#BAE6FD',
@@ -286,16 +288,16 @@ const styles = StyleSheet.create({
   },
   cardHeader: { flexDirection: 'row', alignItems: 'center', gap: wp(9) },
   cardIcon: {
-    width: wp(44),
-    height: wp(44),
-    borderRadius: wp(14),
+    width: wp(38),
+    height: wp(38),
+    borderRadius: wp(12),
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: '#E0F2FE',
   },
   cardHeading: { flex: 1 },
   cardLabel: { fontSize: fontSize(11), color: '#64748B' },
-  cardAmount: { marginTop: hp(2), fontSize: fontSize(19), fontWeight: '800', color: '#1E293B' },
+  cardAmount: { marginTop: hp(1), fontSize: fontSize(17), fontWeight: '700', color: '#1E293B' },
   statusBadge: {
     paddingHorizontal: wp(9),
     paddingVertical: hp(5),
@@ -303,16 +305,17 @@ const styles = StyleSheet.create({
     backgroundColor: '#DCFCE7',
   },
   statusText: { fontSize: fontSize(10), fontWeight: '700', color: '#15803D' },
-  divider: { height: 1, backgroundColor: '#F1F5F9', marginVertical: hp(14) },
-  metricsGrid: { flexDirection: 'row', flexWrap: 'wrap', rowGap: hp(13) },
+  divider: { height: 1, backgroundColor: '#F1F5F9', marginVertical: hp(11) },
+  metricsGrid: { flexDirection: 'row', flexWrap: 'wrap', rowGap: hp(10) },
   metric: { width: '50%' },
   metricLabel: { fontSize: fontSize(11), color: '#64748B' },
-  metricValue: { marginTop: hp(3), fontSize: fontSize(14), fontWeight: '700', color: '#334155' },
+  metricValue: { marginTop: hp(2), fontSize: fontSize(13), fontWeight: '600', color: '#334155' },
   paidValue: { color: '#16A34A' },
   nextPayment: {
-    marginTop: hp(15),
-    padding: wp(12),
-    borderRadius: wp(14),
+    marginTop: hp(12),
+    paddingHorizontal: wp(12),
+    paddingVertical: wp(9),
+    borderRadius: wp(12),
     flexDirection: 'row',
     alignItems: 'center',
     gap: wp(8),

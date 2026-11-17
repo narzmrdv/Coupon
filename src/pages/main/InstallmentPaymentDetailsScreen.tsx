@@ -8,7 +8,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ArrowLeft, CalendarDays, CheckCircle2, CreditCard, Hash } from 'lucide-react-native';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -29,6 +29,7 @@ type NavigationProp = NativeStackNavigationProp<
 type ScreenRouteProp = RouteProp<RootStackParamList, 'InstallmentPaymentDetails'>;
 
 export const InstallmentPaymentDetailsScreen = () => {
+  const insets = useSafeAreaInsets();
   const navigation = useNavigation<NavigationProp>();
   const route = useRoute<ScreenRouteProp>();
   const { t, language } = useLanguage();
@@ -139,10 +140,13 @@ export const InstallmentPaymentDetailsScreen = () => {
         <View style={styles.headerSpacer} />
       </View>
 
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.content}>
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        // the pay button may end the list: keep it above Android's nav bar
+        contentContainerStyle={[styles.content, { paddingBottom: hp(32) + insets.bottom }]}>
         <View style={styles.amountCard}>
           <View style={styles.cardIcon}>
-            <CreditCard size={30} color="#0EA5E9" strokeWidth={2} />
+            <CreditCard size={wp(26)} color="#0EA5E9" strokeWidth={2} />
           </View>
           <Text style={styles.paymentNumber}>
             {copy.paymentNumber.replace('{number}', String(payment.sequenceNumber))}
@@ -160,7 +164,7 @@ export const InstallmentPaymentDetailsScreen = () => {
         <View style={styles.detailsCard}>
           <View style={styles.detailRow}>
             <View style={styles.detailIcon}>
-              <CalendarDays size={20} color="#0EA5E9" strokeWidth={2} />
+              <CalendarDays size={wp(18)} color="#0EA5E9" strokeWidth={2} />
             </View>
             <View style={styles.detailContent}>
               <Text style={styles.detailLabel}>{copy.dueDate}</Text>
@@ -171,7 +175,7 @@ export const InstallmentPaymentDetailsScreen = () => {
           {payment.paidAt && (
             <View style={[styles.detailRow, styles.detailBorder]}>
               <View style={[styles.detailIcon, styles.paidIcon]}>
-                <CheckCircle2 size={20} color="#16A34A" strokeWidth={2} />
+                <CheckCircle2 size={wp(18)} color="#16A34A" strokeWidth={2} />
               </View>
               <View style={styles.detailContent}>
                 <Text style={styles.detailLabel}>{copy.paidAt}</Text>
@@ -183,7 +187,7 @@ export const InstallmentPaymentDetailsScreen = () => {
           {payment.orderReference && (
             <View style={[styles.detailRow, styles.detailBorder]}>
               <View style={styles.detailIcon}>
-                <Hash size={20} color="#0EA5E9" strokeWidth={2} />
+                <Hash size={wp(18)} color="#0EA5E9" strokeWidth={2} />
               </View>
               <View style={styles.detailContent}>
                 <Text style={styles.detailLabel}>{copy.orderReference}</Text>
@@ -242,9 +246,10 @@ const styles = StyleSheet.create({
   headerSpacer: { width: wp(40) },
   content: { padding: wp(16), paddingBottom: hp(40), gap: hp(16) },
   loadingState: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  // David 17.11: a step smaller and lighter, as the rest of the payment screens
   amountCard: {
     alignItems: 'center',
-    padding: wp(24),
+    padding: wp(20),
     borderRadius: wp(22),
     backgroundColor: '#FFFFFF',
     borderWidth: 1,
@@ -256,23 +261,23 @@ const styles = StyleSheet.create({
     elevation: 4,
   },
   cardIcon: {
-    width: wp(60),
-    height: wp(60),
-    borderRadius: wp(20),
+    width: wp(52),
+    height: wp(52),
+    borderRadius: wp(17),
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: '#E0F2FE',
   },
   paymentNumber: {
-    marginTop: hp(14),
-    fontSize: fontSize(14),
+    marginTop: hp(12),
+    fontSize: fontSize(13),
     fontWeight: '600',
     color: '#64748B',
   },
   amount: {
     marginTop: hp(4),
-    fontSize: fontSize(30),
-    fontWeight: '800',
+    fontSize: fontSize(25),
+    fontWeight: '700',
     color: '#1E293B',
   },
   statusBadge: {
@@ -297,11 +302,11 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: '#E2E8F0',
   },
-  detailRow: { flexDirection: 'row', alignItems: 'center', padding: wp(16), gap: wp(12) },
+  detailRow: { flexDirection: 'row', alignItems: 'center', padding: wp(13), gap: wp(11) },
   detailBorder: { borderTopWidth: 1, borderTopColor: '#F1F5F9' },
   detailIcon: {
-    width: wp(42),
-    height: wp(42),
+    width: wp(36),
+    height: wp(36),
     borderRadius: wp(13),
     alignItems: 'center',
     justifyContent: 'center',
@@ -312,8 +317,8 @@ const styles = StyleSheet.create({
   detailLabel: { fontSize: fontSize(12), color: '#64748B' },
   detailValue: {
     marginTop: hp(3),
-    fontSize: fontSize(15),
-    fontWeight: '700',
+    fontSize: fontSize(14),
+    fontWeight: '600',
     color: '#1E293B',
   },
   referenceValue: {

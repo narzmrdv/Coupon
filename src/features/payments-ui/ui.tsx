@@ -205,7 +205,7 @@ export function PrimaryButton({
               {label}
             </Text>
             <View style={styles.chevron} pointerEvents="none">
-              <ChevronRight size={wp(22)} color="#FFFFFF" strokeWidth={2.8} />
+              <ChevronRight size={wp(19)} color="#FFFFFF" strokeWidth={2.6} />
             </View>
           </>
         )}
@@ -238,7 +238,7 @@ export function SecondaryButton({
         {label}
       </Text>
       <View style={styles.chevron} pointerEvents="none">
-        <ChevronRight size={wp(22)} color={LOGO_BLUE} strokeWidth={2.6} />
+        <ChevronRight size={wp(19)} color={LOGO_BLUE} strokeWidth={2.4} />
       </View>
     </PulsePressable>
   );
@@ -388,7 +388,7 @@ const styles = StyleSheet.create({
   },
 
   primaryShadow: {
-    borderRadius: wp(26),
+    borderRadius: wp(23),
     shadowColor: BRAND_BLUE,
     shadowOpacity: 0.35,
     shadowRadius: 12,
@@ -400,10 +400,12 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: wp(12),
-    minHeight: wp(54),
-    paddingHorizontal: wp(48),
-    borderRadius: wp(27),
+    gap: wp(10),
+    // David 17.11: the payment screens read as zoomed in next to Home; the
+    // buttons stay the same, a step smaller and lighter
+    minHeight: wp(46),
+    paddingHorizontal: wp(44),
+    borderRadius: wp(23),
     overflow: 'hidden',
   },
   chevron: {
@@ -424,8 +426,8 @@ const styles = StyleSheet.create({
   },
   primaryText: {
     flexShrink: 1,
-    fontSize: fontSize(20),
-    fontWeight: '800',
+    fontSize: fontSize(17),
+    fontWeight: '700',
     color: '#FFFFFF',
   },
   dim: { opacity: 0.55 },
@@ -434,10 +436,10 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: wp(12),
-    minHeight: wp(50),
-    paddingHorizontal: wp(48),
-    borderRadius: wp(26),
+    gap: wp(10),
+    minHeight: wp(43),
+    paddingHorizontal: wp(44),
+    borderRadius: wp(22),
     backgroundColor: '#FFFFFF',
     borderWidth: 1,
     borderColor: '#D6E6FF',
@@ -449,8 +451,8 @@ const styles = StyleSheet.create({
   },
   secondaryText: {
     flexShrink: 1,
-    fontSize: fontSize(17),
-    fontWeight: '800',
+    fontSize: fontSize(15),
+    fontWeight: '700',
     color: BRAND_BLUE, // David 13.11: the buttons' blue, text too
   },
 
