@@ -1,15 +1,14 @@
 import React, { useCallback, useState } from 'react';
 import {
-  Image,
   ActivityIndicator,
   ScrollView,
   StyleSheet,
   Text,
   TouchableOpacity,
   View,
-  useWindowDimensions,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { LinearGradient } from 'expo-linear-gradient';
 import {
   ArrowLeft,
   CalendarClock,
@@ -25,13 +24,7 @@ import { installmentService } from '@/entities/installment/model/installmentServ
 import { formatMoney } from '@/features/installment/lib/money';
 import { useLanguage } from '@/shared/lib/hooks';
 import type { Installment } from '@/shared/types/installment';
-import {
-  PAY_EMPTY_ART,
-  PayWaves,
-  PrimaryButton,
-  SecondaryButton,
-  SkyBackground,
-} from '@/features/payments-ui/ui';
+import { PrimaryButton, SecondaryButton, SkyBackground } from '@/features/payments-ui/ui';
 import { PLANE_PATH } from '@/shared/ui/three-d';
 import Svg, { Path } from 'react-native-svg';
 import { fontSize, hp, wp } from '@/shared/lib/responsive';
@@ -45,7 +38,6 @@ export const InstallmentsListScreen = () => {
   const { t, language } = useLanguage();
   const copy = t.main.installment;
   const barSpace = useTabBarSpace(); // a small gap above the tab bar
-  const { width: winW } = useWindowDimensions();
   const [installments, setInstallments] = useState<Installment[]>([]);
   const [loading, setLoading] = useState(true);
   useScreenBusy(loading);
@@ -83,8 +75,7 @@ export const InstallmentsListScreen = () => {
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
-      {/* the empty state lays its waves itself, right under the card */}
-      <SkyBackground waves={loading || installments.length > 0} />
+      <SkyBackground waves={false} />
       <View style={styles.header}>
         <TouchableOpacity
           accessibilityRole="button"
@@ -121,24 +112,17 @@ export const InstallmentsListScreen = () => {
         <ScrollView
           showsVerticalScrollIndicator={false}
           contentContainerStyle={styles.emptyScroll}>
-          {/* David's mockup 07.11 / 13.11: the picture right under the buttons,
-              the card over its lower edge, the waves from the card down */}
-          <Image
-            source={PAY_EMPTY_ART.src}
-            // explicit size: on Android a local image without a height
-            // takes it from the file (748 dp) and came out blown up (16.11)
-            style={[styles.emptyArt, { width: winW, height: winW / PAY_EMPTY_ART.ar }]}
-            resizeMode="contain"
-          />
           <View style={styles.emptyState}>
-            <View style={styles.emptyIcon}>
-              <CalendarClock size={36} color="#0EA5E9" strokeWidth={1.9} />
-            </View>
+            <LinearGradient
+              colors={['#3FA9FF', '#0B6FEC']}
+              start={{ x: 0.2, y: 0 }}
+              end={{ x: 0.8, y: 1 }}
+              style={styles.emptyIcon}>
+              <CalendarClock size={32} color="#FFFFFF" strokeWidth={2} />
+            </LinearGradient>
             <Text style={styles.emptyTitle}>{copy.noInstallments}</Text>
             <Text style={styles.emptyText}>{copy.emptyInstallmentsDescription}</Text>
           </View>
-          {/* «волны больше, чтобы до таблички доставало прямо» (David 13.11) */}
-          <PayWaves style={[styles.emptyWaves, { minHeight: barSpace + hp(40) }]} />
         </ScrollView>
       ) : (
         <ScrollView
@@ -324,22 +308,8 @@ const styles = StyleSheet.create({
   nextPaymentLabel: { flex: 1, fontSize: fontSize(12), fontWeight: '600', color: '#0369A1' },
   nextPaymentValue: { fontSize: fontSize(12), fontWeight: '700', color: '#0C4A6E' },
   emptyScroll: { flexGrow: 1, paddingHorizontal: wp(16), paddingTop: 0 },
-  // the waves go edge to edge and start just under the card's middle, so the
-  // card stands in them as on the mockup
-  emptyWaves: { marginHorizontal: -wp(16), marginTop: -wp(56), zIndex: 0 },
-  // full width, its faded sky under the buttons: no gap between them
-  // full screen width, centred over the padded column: edge to edge
-  emptyArt: { alignSelf: 'center', marginTop: -wp(8) },
-  emptyArtImage: { borderRadius: wp(24) },
-  emptyArtBadge: {
-    padding: wp(14),
-    borderRadius: wp(28),
-    backgroundColor: 'rgba(255, 255, 255, 0.55)',
-    borderWidth: 1.5,
-    borderColor: 'rgba(255, 255, 255, 0.9)',
-  },
   emptyState: {
-    marginTop: -wp(26),
+    marginTop: hp(28),
     zIndex: 1,
     alignItems: 'center',
     paddingHorizontal: wp(20),
@@ -355,7 +325,7 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 6 },
     elevation: 3,
   },
-  // stands on the card's top edge, half above it (mockup)
+  // stands on the card's top edge, half above it
   emptyIcon: {
     width: wp(66),
     height: wp(66),
@@ -363,7 +333,6 @@ const styles = StyleSheet.create({
     borderRadius: wp(20),
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#E6F2FF',
     borderWidth: 3,
     borderColor: '#FFFFFF',
     shadowColor: '#1D6FE0',

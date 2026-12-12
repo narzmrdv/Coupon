@@ -14,7 +14,13 @@ export const TopPlayersScreen = () => {
   const [avatarUri, setAvatarUri] = useState<string | null>(null);
 
   useEffect(() => {
-    AsyncStorage.getItem('@profile_avatar').then(setAvatarUri, () => {});
+    // Prefer the uploaded server URL (survives app updates/reinstalls) over
+    // the device-local picker path, same reasoning as HomePage's avatar.
+    AsyncStorage.multiGet(['@profile_avatar_url', '@profile_avatar']).then((pairs) => {
+      const avatarUrl = pairs[0][1];
+      const localAvatar = pairs[1][1];
+      setAvatarUri(avatarUrl || localAvatar || null);
+    }, () => {});
   }, []);
 
   const lang = language === 'en' || language === 'uk' ? language : 'ru';

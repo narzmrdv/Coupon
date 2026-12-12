@@ -8,15 +8,18 @@ import {
   Platform,
   Image,
   ActivityIndicator,
-  Alert,
+  AppState,
+  Modal,
+  type AppStateStatus,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTabBarSpace } from '@/shared/ui/TabBar/FloatingTab';
 import { KeyboardSafeView } from '@/shared/ui/KeyboardSafeView';
-import { Send, Paperclip } from 'lucide-react-native';
-import { useState, useRef, useEffect, useMemo } from 'react';
+import { Send, Paperclip, Mic, Trash2, Bell, X } from 'lucide-react-native';
+import { useState, useRef, useEffect, useMemo, useCallback } from 'react';
 import { LinearGradient } from 'expo-linear-gradient';
 import * as ImagePicker from 'expo-image-picker';
+import * as WebBrowser from 'expo-web-browser';
 import {
   useLanguage,
   useMessageHistory,
@@ -29,20 +32,29 @@ import {
 import { socketService } from '../../shared/lib/socket/socketService';
 import { apiClient } from '../../shared/lib/api/apiClient';
 import { API_CONFIG } from '../../shared/config/api';
-import type { PrivateMessage } from '../../shared/types/message';
+import type { PrivateMessage, ChatButton } from '../../shared/types/message';
 import { AirplaneBackground } from '../../shared/ui/AirplaneBackground';
 import { LinkifiedText } from '../../shared/ui/LinkifiedText';
 import { wp, hp, fontSize, sizes, responsive } from '../../shared/lib/responsive';
+import { AppAlert, useAppAlert } from '../../shared/ui/AppAlert';
 import {
   formatChatDayLabel,
   formatChatMessageDateTime,
   getChatDayKey,
 } from '../../shared/lib/utils/formatChatDate';
 import { useQueryClient } from '@tanstack/react-query';
-import { useRoute, useNavigation, RouteProp } from '@react-navigation/native';
+import { useRoute, useNavigation, useFocusEffect, RouteProp } from '@react-navigation/native';
 import type { MainTabParamList } from '@/app/navigation/MainStack';
+import { useVoiceRecorder } from '@/features/voice-message/lib/useVoiceRecorder';
+import { VoiceMessageBubble } from '@/features/voice-message/ui/VoiceMessageBubble';
 
 const { screenWidth: SCREEN_WIDTH, screenHeight: SCREEN_HEIGHT } = sizes;
+
+function formatDuration(sec: number): string {
+  const m = Math.floor(sec / 60);
+  const s = sec % 60;
+  return `${m}:${s.toString().padStart(2, '0')}`;
+}
 
 type ChatRouteProp = RouteProp<MainTabParamList, 'Chat'>;
 
@@ -61,9 +73,12 @@ export const ChatScreen = () => {
   const [isTyping, setIsTyping] = useState(false);
   const [typingTimeout, setTypingTimeout] = useState<NodeJS.Timeout | null>(null);
   const [isUploading, setIsUploading] = useState(false);
+  const [managerModalVisible, setManagerModalVisible] = useState(false);
+  const { showAlert, alertProps } = useAppAlert();
   const scrollViewRef = useRef<ScrollView>(null);
   const autoSendDraftRef = useRef(false);
   const queryClient = useQueryClient();
+  const voiceRecorder = useVoiceRecorder();
 
   // Получаем текущего пользователя
   const { data: profile } = useProfile();
@@ -92,6 +107,44 @@ export const ChatScreen = () => {
   const markAsReadMutation = useMarkAsRead();
 
   const isLoading = isLoadingAdmin || isLoadingMessages;
+
+  // A message sent while this screen's socket wasn't connected (app
+  // backgrounded, or the bot/admin wrote while the tourist was elsewhere)
+  // only ever reaches the device as a push — the live `newPrivateMessage`
+  // socket event has nobody to deliver to, so the cache never learns about
+  // it. Force a real refetch (ignoring the 30s staleTime) every time this
+  // tab is looked at, and again if the whole app comes back from the
+  // background while already on it, so the backend's own history is what
+  // decides what's shown instead of a stale cache.
+  //
+  // Also tells the backend when this screen is actually the one on screen,
+  // so it can skip the push for a message that's about to show up live
+  // anyway (see isViewingChat() server-side) — tracked in a ref rather than
+  // relied on from closures, since the AppState listener below needs the
+  // latest value without resubscribing on every focus change.
+  const isFocusedRef = useRef(false);
+  useFocusEffect(
+    useCallback(() => {
+      isFocusedRef.current = true;
+      socketService.notifyChatOpen();
+      void refetch();
+      return () => {
+        isFocusedRef.current = false;
+        socketService.notifyChatClose();
+      };
+    }, [refetch])
+  );
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (state: AppStateStatus) => {
+      if (state === 'active') {
+        if (isFocusedRef.current) socketService.notifyChatOpen();
+        void refetch();
+      } else if (isFocusedRef.current) {
+        socketService.notifyChatClose();
+      }
+    });
+    return () => sub.remove();
+  }, [refetch]);
 
   // Auto-send a message handed off from another screen (e.g. Bonus Shop
   // "Apply reward" — should land in chat already sent, not just typed).
@@ -224,8 +277,10 @@ export const ChatScreen = () => {
 
     return () => {
       cancelled = true;
-      if (__DEV__) console.log('[ChatScreen] 🔌 Disconnecting and cleaning up...');
-      socketService.disconnect();
+      // Not disconnecting here: the socket is a shared, app-wide connection
+      // now (see RootNavigator) — incoming calls need it alive on every
+      // screen, not just this one. Only this screen's own listeners go.
+      if (__DEV__) console.log('[ChatScreen] 🔌 Cleaning up this screen\'s listeners...');
       socketService.removeAllListeners();
     };
   }, [currentUserId, queryClient]);
@@ -277,10 +332,33 @@ export const ChatScreen = () => {
       // The input was already cleared optimistically above — without this,
       // a failed send just silently disappears with no way to retry it.
       setInputText((current) => current || messageText);
-      Alert.alert(
+      showAlert(
         t.main.chat.error || 'Error',
         t.main.chat.sendError || 'Failed to send the message. Please try again.'
       );
+    }
+  };
+
+  // Bot message buttons (PROMPT_twaio_app_bot.md): a 'url' button opens an
+  // in-app browser tab, a 'reply' button sends its text as a normal message,
+  // exactly as if the tourist had typed it. Buttons stay pressable after use —
+  // the bot itself ignores a repeat.
+  const handleButtonPress = async (btn: ChatButton) => {
+    if (btn.type === 'url') {
+      try {
+        await WebBrowser.openBrowserAsync(btn.url);
+      } catch (error) {
+        if (__DEV__) console.error('[ChatScreen] Failed to open button url:', error);
+      }
+      return;
+    }
+    try {
+      await sendMessageMutation.mutateAsync({ receiverId: ADMIN_ID, message: btn.reply });
+      setTimeout(() => {
+        scrollViewRef.current?.scrollToEnd({ animated: true });
+      }, 100);
+    } catch (error) {
+      if (__DEV__) console.error('[ChatScreen] Failed to send reply button:', error);
     }
   };
 
@@ -290,7 +368,7 @@ export const ChatScreen = () => {
       const permissionResult = await ImagePicker.requestMediaLibraryPermissionsAsync();
 
       if (!permissionResult.granted) {
-        Alert.alert(
+        showAlert(
           t.main.chat.permissionRequired || 'Permission required',
           t.main.chat.galleryPermission ||
             'Please allow access to your photo library to send images.'
@@ -348,12 +426,64 @@ export const ChatScreen = () => {
       // a generic message — this endpoint has never been confirmed working
       // against the real backend, so guessing at the cause wastes a round trip.
       const detail = [error?.message, error?.requestUrl].filter(Boolean).join(' — ');
-      Alert.alert(
+      showAlert(
         t.main.chat.error || 'Error',
         detail || t.main.chat.imageSendError || 'Failed to send image. Please try again.'
       );
     } finally {
       setIsUploading(false);
+    }
+  };
+
+  // Mic tap: start recording. Second tap (while recording): stop, upload,
+  // and send — same upload-image endpoint (it stores any file, not just
+  // images; see MESSAGES.UPLOAD_IMAGE).
+  const handleMicPress = async () => {
+    if (voiceRecorder.isRecording) {
+      const uri = await voiceRecorder.stopAndGetUri();
+      if (!uri) return;
+      setIsUploading(true);
+      try {
+        const formData = new FormData();
+        formData.append('file', {
+          uri,
+          name: 'voice-message.m4a',
+          type: 'audio/m4a',
+        } as any);
+
+        const uploadResponse = await apiClient
+          .getInstance()
+          .post<{ imageUrl: string }>(API_CONFIG.ENDPOINTS.MESSAGES.UPLOAD_IMAGE, formData, {
+            headers: { 'Content-Type': 'multipart/form-data' },
+          });
+
+        await sendMessageMutation.mutateAsync({
+          receiverId: ADMIN_ID,
+          message: '',
+          audioUrl: uploadResponse.data.imageUrl,
+        });
+
+        setTimeout(() => {
+          scrollViewRef.current?.scrollToEnd({ animated: true });
+        }, 100);
+      } catch (error: any) {
+        const detail = [error?.message, error?.requestUrl].filter(Boolean).join(' — ');
+        showAlert(
+          t.main.chat.error || 'Error',
+          detail || t.main.chat.voiceSendError || 'Failed to send voice message. Please try again.'
+        );
+      } finally {
+        setIsUploading(false);
+      }
+      return;
+    }
+
+    const granted = await voiceRecorder.start();
+    if (!granted) {
+      showAlert(
+        t.main.chat.permissionRequired || 'Permission required',
+        t.main.chat.micPermission || 'Please allow microphone access to send voice messages.'
+      );
     }
   };
 
@@ -387,14 +517,18 @@ export const ChatScreen = () => {
 
   type ChatListItem =
     | { kind: 'date'; id: string; label: string }
+    | { kind: 'notice'; id: string; text: string; time: string }
     | {
         kind: 'message';
-        id: number;
+        id: string;
         text: string;
         imageUrl?: string | null;
+        audioUrl?: string | null;
         isUser: boolean;
         time: string;
         isRead: boolean;
+        buttons?: ChatButton[];
+        card?: { title: string; subtitle: string; imageUrl: string; buttons?: ChatButton[] };
       };
 
   const chatListItems = useMemo((): ChatListItem[] => {
@@ -411,14 +545,30 @@ export const ChatScreen = () => {
         });
         lastDayKey = dayKey;
       }
+      // 'bot' is a notice_type too (so the backend/admin panel can tell its
+      // messages apart) but it must show like a normal support bubble, not a
+      // centered system pill — only the other notice kinds (call, eSIM) do.
+      if (msg.noticeType && msg.noticeType !== 'bot') {
+        items.push({
+          kind: 'notice',
+          id: msg.id,
+          text: msg.message,
+          time: formatChatMessageDateTime(msg.createdAt, language, dateLabels),
+        });
+        continue;
+      }
+
       items.push({
         kind: 'message',
         id: msg.id,
         text: msg.message,
         imageUrl: msg.imageUrl,
+        audioUrl: msg.audioUrl,
         isUser: msg.senderId !== ADMIN_ID,
         time: formatChatMessageDateTime(msg.createdAt, language, dateLabels),
         isRead: msg.isRead,
+        buttons: msg.buttons,
+        card: msg.card,
       });
     }
 
@@ -459,8 +609,51 @@ export const ChatScreen = () => {
               </Text>
             </View>
           </View>
+
+          <TouchableOpacity
+            style={styles.managerButton}
+            activeOpacity={0.75}
+            onPress={() => setManagerModalVisible(true)}
+            accessibilityLabel={t.main.chat.callManager}>
+            <Bell size={wp(20)} color="#0EA5E9" strokeWidth={2.3} fill="#0EA5E9" />
+          </TouchableOpacity>
         </View>
       </LinearGradient>
+
+      {/* "Вызвать менеджера" modal */}
+      <Modal
+        visible={managerModalVisible}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setManagerModalVisible(false)}>
+        <View style={styles.managerModalOverlay}>
+          <TouchableOpacity
+            style={StyleSheet.absoluteFillObject}
+            activeOpacity={1}
+            onPress={() => setManagerModalVisible(false)}
+          />
+          <View style={styles.managerModalBox}>
+            <TouchableOpacity
+              style={styles.managerModalClose}
+              onPress={() => setManagerModalVisible(false)}>
+              <X size={wp(18)} color="#94A3B8" strokeWidth={2.4} />
+            </TouchableOpacity>
+            <View style={styles.managerModalIcon}>
+              <Bell size={wp(26)} color="#FFFFFF" strokeWidth={2} fill="#FFFFFF" />
+            </View>
+            <Text style={styles.managerModalText}>{t.main.chat.callManagerModalText}</Text>
+            <TouchableOpacity
+              style={styles.managerModalButton}
+              activeOpacity={0.85}
+              onPress={() => {
+                socketService.requestManagerCall();
+                setManagerModalVisible(false);
+              }}>
+              <Text style={styles.managerModalButtonText}>{t.main.chat.callManager}</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
 
       <KeyboardSafeView
         style={styles.chatContainer}
@@ -492,6 +685,10 @@ export const ChatScreen = () => {
                 item.kind === 'date' ? (
                   <View key={item.id} style={styles.dateContainer}>
                     <Text style={styles.dateText}>{item.label}</Text>
+                  </View>
+                ) : item.kind === 'notice' ? (
+                  <View key={item.id} style={styles.noticeContainer}>
+                    <Text style={styles.noticeText}>{item.text}</Text>
                   </View>
                 ) : (
                   <View
@@ -525,6 +722,9 @@ export const ChatScreen = () => {
                             resizeMode="cover"
                           />
                         )}
+                        {item.audioUrl && (
+                          <VoiceMessageBubble uri={getImageFullUrl(item.audioUrl)} tone="user" />
+                        )}
                         {item.text ? (
                           <LinkifiedText
                             text={item.text}
@@ -539,6 +739,33 @@ export const ChatScreen = () => {
                           <Text style={styles.readStatus}>{item.isRead ? '✓✓' : '✓'}</Text>
                         </View>
                       </LinearGradient>
+                    ) : item.card ? (
+                      // Bot's tour-selection card (PROMPT_twaio_app_bot.md): image +
+                      // title/subtitle + buttons, in its own wider bubble — not the
+                      // plain text layout below.
+                      <View style={styles.cardBubble}>
+                        <Image
+                          source={{ uri: getImageFullUrl(item.card.imageUrl) }}
+                          style={styles.cardImage}
+                          resizeMode="cover"
+                        />
+                        <View style={styles.cardBody}>
+                          <Text style={styles.cardTitle}>{item.card.title}</Text>
+                          <Text style={styles.cardSubtitle}>{item.card.subtitle}</Text>
+                          {(item.card.buttons ?? []).map((btn, i) => (
+                            <TouchableOpacity
+                              key={i}
+                              style={styles.chatButton}
+                              activeOpacity={0.8}
+                              onPress={() => void handleButtonPress(btn)}>
+                              <Text style={styles.chatButtonText}>{btn.caption}</Text>
+                            </TouchableOpacity>
+                          ))}
+                          <Text style={[styles.messageTime, styles.supportMessageTime]}>
+                            {item.time}
+                          </Text>
+                        </View>
+                      </View>
                     ) : (
                       <View style={[styles.messageBubble, styles.supportMessage]}>
                         {item.imageUrl && (
@@ -548,12 +775,24 @@ export const ChatScreen = () => {
                             resizeMode="cover"
                           />
                         )}
+                        {item.audioUrl && (
+                          <VoiceMessageBubble uri={getImageFullUrl(item.audioUrl)} tone="support" />
+                        )}
                         {item.text ? (
                           <LinkifiedText
                             text={item.text}
                             style={[styles.messageText, styles.supportMessageText]}
                           />
                         ) : null}
+                        {(item.buttons ?? []).map((btn, i) => (
+                          <TouchableOpacity
+                            key={i}
+                            style={styles.chatButton}
+                            activeOpacity={0.8}
+                            onPress={() => void handleButtonPress(btn)}>
+                            <Text style={styles.chatButtonText}>{btn.caption}</Text>
+                          </TouchableOpacity>
+                        ))}
                         <Text style={[styles.messageTime, styles.supportMessageTime]}>
                           {item.time}
                         </Text>
@@ -585,45 +824,77 @@ export const ChatScreen = () => {
 
         {/* Input */}
         <View style={[styles.inputContainer, { paddingBottom: hp(12) + barSpace }]}>
+          {voiceRecorder.isRecording ? (
+            <>
+              <TouchableOpacity
+                style={styles.cancelRecordingButton}
+                activeOpacity={0.7}
+                onPress={voiceRecorder.cancel}>
+                <Trash2 size={wp(20)} color="#EF4444" strokeWidth={2} />
+              </TouchableOpacity>
+              <View style={styles.recordingIndicator}>
+                <View style={styles.recordingDot} />
+                <Text style={styles.recordingText}>
+                  {(t.main.chat.recording || 'Recording...') + ' ' + formatDuration(voiceRecorder.durationSec)}
+                </Text>
+              </View>
+            </>
+          ) : (
+            <>
+              <TouchableOpacity
+                style={[styles.attachButton, isUploading && styles.attachButtonDisabled]}
+                activeOpacity={0.7}
+                onPress={pickAndSendImage}
+                disabled={isUploading}>
+                {isUploading ? (
+                  <ActivityIndicator size="small" color="#0EA5E9" />
+                ) : (
+                  <Paperclip size={wp(22)} color="#64748B" strokeWidth={2} />
+                )}
+              </TouchableOpacity>
+              <TextInput
+                style={styles.textInput}
+                value={inputText}
+                onChangeText={handleTextChange}
+                placeholder={t.main.chat.message}
+                placeholderTextColor="#94A3B8"
+                multiline
+                maxLength={1000}
+              />
+            </>
+          )}
           <TouchableOpacity
-            style={[styles.attachButton, isUploading && styles.attachButtonDisabled]}
+            style={[
+              styles.sendButton,
+              (inputText.trim() || voiceRecorder.isRecording) && styles.sendButtonActive,
+            ]}
+            onPress={inputText.trim() ? sendMessage : () => void handleMicPress()}
             activeOpacity={0.7}
-            onPress={pickAndSendImage}
-            disabled={isUploading}>
-            {isUploading ? (
-              <ActivityIndicator size="small" color="#0EA5E9" />
-            ) : (
-              <Paperclip size={wp(22)} color="#64748B" strokeWidth={2} />
-            )}
-          </TouchableOpacity>
-          <TextInput
-            style={styles.textInput}
-            value={inputText}
-            onChangeText={handleTextChange}
-            placeholder={t.main.chat.message}
-            placeholderTextColor="#94A3B8"
-            multiline
-            maxLength={1000}
-          />
-          <TouchableOpacity
-            style={[styles.sendButton, inputText.trim() && styles.sendButtonActive]}
-            onPress={sendMessage}
-            activeOpacity={0.7}
-            disabled={!inputText.trim() || sendMessageMutation.isPending}>
+            disabled={
+              inputText.trim()
+                ? sendMessageMutation.isPending
+                : !voiceRecorder.isRecording && isUploading
+            }>
             <LinearGradient
-              colors={inputText.trim() ? ['#0EA5E9', '#0284C7'] : ['#E2E8F0', '#E2E8F0']}
+              colors={
+                inputText.trim() || voiceRecorder.isRecording
+                  ? ['#0EA5E9', '#0284C7']
+                  : ['#E2E8F0', '#E2E8F0']
+              }
               start={{ x: 0, y: 0 }}
               end={{ x: 1, y: 1 }}
               style={styles.sendButtonGradient}>
-              <Send
-                size={wp(20)}
-                color={inputText.trim() ? '#FFFFFF' : '#94A3B8'}
-                strokeWidth={2}
-              />
+              {inputText.trim() || voiceRecorder.isRecording ? (
+                <Send size={wp(20)} color="#FFFFFF" strokeWidth={2} />
+              ) : (
+                <Mic size={wp(20)} color="#0EA5E9" strokeWidth={2} />
+              )}
             </LinearGradient>
           </TouchableOpacity>
         </View>
       </KeyboardSafeView>
+
+      <AppAlert {...alertProps} />
     </SafeAreaView>
   );
 };
@@ -705,6 +976,80 @@ const styles = StyleSheet.create({
     color: 'rgba(255, 255, 255, 0.85)',
     fontWeight: '500',
   },
+  managerButton: {
+    width: wp(42),
+    height: wp(42),
+    borderRadius: wp(21),
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#FFFFFF',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: hp(2) },
+    shadowOpacity: 0.18,
+    shadowRadius: wp(4),
+    elevation: 4,
+  },
+  managerModalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(15, 23, 42, 0.5)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: wp(28),
+  },
+  managerModalBox: {
+    width: '100%',
+    backgroundColor: '#FFFFFF',
+    borderRadius: wp(24),
+    paddingTop: hp(28),
+    paddingBottom: hp(22),
+    paddingHorizontal: wp(24),
+    alignItems: 'center',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.2,
+    shadowRadius: 20,
+    elevation: 12,
+  },
+  managerModalClose: {
+    position: 'absolute',
+    top: hp(14),
+    right: wp(14),
+    padding: wp(4),
+  },
+  managerModalIcon: {
+    width: wp(56),
+    height: wp(56),
+    borderRadius: wp(28),
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#0EA5E9',
+    marginBottom: hp(16),
+  },
+  managerModalText: {
+    fontSize: fontSize(15),
+    lineHeight: fontSize(21),
+    color: '#334155',
+    textAlign: 'center',
+    fontWeight: '500',
+    marginBottom: hp(20),
+  },
+  managerModalButton: {
+    width: '100%',
+    paddingVertical: hp(15),
+    borderRadius: wp(16),
+    alignItems: 'center',
+    backgroundColor: '#0EA5E9',
+    shadowColor: '#0EA5E9',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 10,
+    elevation: 4,
+  },
+  managerModalButtonText: {
+    fontSize: fontSize(16),
+    fontWeight: '700',
+    color: '#FFFFFF',
+  },
   chatContainer: {
     flex: 1,
   },
@@ -739,6 +1084,24 @@ const styles = StyleSheet.create({
     paddingHorizontal: wp(12),
     paddingVertical: hp(6),
     borderRadius: wp(12),
+  },
+  // Telegram-style system notice (call ended, eSIM ready, ...) — centered,
+  // no avatar, no bubble side, so it never looks like a person wrote it.
+  noticeContainer: {
+    alignItems: 'center',
+    marginBottom: hp(14),
+  },
+  noticeText: {
+    fontSize: fontSize(12.5),
+    color: '#64748B',
+    fontWeight: '600',
+    textAlign: 'center',
+    backgroundColor: '#EEF2F7',
+    paddingHorizontal: wp(14),
+    paddingVertical: hp(8),
+    borderRadius: wp(14),
+    maxWidth: '80%',
+    overflow: 'hidden',
   },
   messageWrapper: {
     marginBottom: hp(12),
@@ -831,6 +1194,54 @@ const styles = StyleSheet.create({
   supportMessageTime: {
     color: '#94A3B8',
   },
+  // Bot card message (tour selection) — its own bubble, not the plain-text one.
+  cardBubble: {
+    width: '80%',
+    borderRadius: wp(18),
+    backgroundColor: '#FFFFFF',
+    borderWidth: wp(1),
+    borderColor: '#E2E8F0',
+    overflow: 'hidden',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: hp(1) },
+    shadowOpacity: 0.05,
+    shadowRadius: wp(3),
+    elevation: 1,
+  },
+  cardImage: {
+    width: '100%',
+    aspectRatio: 16 / 9,
+  },
+  cardBody: {
+    padding: wp(14),
+  },
+  cardTitle: {
+    fontSize: fontSize(15),
+    fontWeight: '800',
+    color: '#1E293B',
+  },
+  cardSubtitle: {
+    marginTop: hp(2),
+    fontSize: fontSize(14),
+    fontWeight: '700',
+    color: '#0EA5E9',
+  },
+  // Buttons under a bot message (reply or url) — full width of the bubble,
+  // rounded, brand color, per PROMPT_twaio_app_bot.md.
+  chatButton: {
+    marginTop: hp(10),
+    alignSelf: 'stretch',
+    backgroundColor: '#0EA5E9',
+    borderRadius: wp(14),
+    paddingVertical: hp(11),
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  chatButtonText: {
+    fontSize: fontSize(14),
+    fontWeight: '700',
+    color: '#FFFFFF',
+  },
   inputContainer: {
     flexDirection: 'row',
     alignItems: 'flex-end',
@@ -854,6 +1265,36 @@ const styles = StyleSheet.create({
   },
   attachButtonDisabled: {
     opacity: 0.6,
+  },
+  cancelRecordingButton: {
+    width: wp(44),
+    height: wp(44),
+    borderRadius: wp(22),
+    backgroundColor: '#FEF2F2',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: wp(10),
+  },
+  recordingIndicator: {
+    flex: 1,
+    minHeight: hp(44),
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: wp(8),
+    backgroundColor: '#F8FAFC',
+    borderRadius: wp(22),
+    paddingHorizontal: wp(16),
+  },
+  recordingDot: {
+    width: wp(8),
+    height: wp(8),
+    borderRadius: wp(4),
+    backgroundColor: '#EF4444',
+  },
+  recordingText: {
+    fontSize: fontSize(14),
+    fontWeight: '600',
+    color: '#1E293B',
   },
   textInput: {
     flex: 1,

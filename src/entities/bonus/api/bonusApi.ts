@@ -7,9 +7,8 @@ import {
   BonusShopItem,
   BonusShopPurchase,
   PurchaseResponse,
-  AdViewRequest,
-  AdRewardResponse,
-  CanWatchAdResponse,
+  AdsNextResponse,
+  AdRequestResult,
   TransactionsResponse,
 } from '@/shared/types/bonus';
 
@@ -62,48 +61,42 @@ class BonusApi {
   }
 
   /**
-   * Проверить возможность просмотра рекламы. Сервер — источник истины по
-   * паузам (view_pause / block_pause / daily_limit); coerce на случай если
-   * numeric-поля снова придут строками, как это уже бывало с балансом.
+   * Узнать, когда доступен следующий показ рекламы (очередь + паузы считает
+   * сервер целиком — см. ТЗ "tz-prilozhenie-reklama"). Опрашивается на
+   * фокусе экрана и при возврате из фона; coerce на случай если numeric-поля
+   * придут строками, как уже бывало с балансом.
    */
-  async canWatchAd(): Promise<CanWatchAdResponse> {
-    const data = await apiClient.get<CanWatchAdResponse>(API_CONFIG.ENDPOINTS.BONUS.CAN_WATCH_AD);
+  async getAdsNext(): Promise<AdsNextResponse> {
+    const data = await apiClient.get<AdsNextResponse>(API_CONFIG.ENDPOINTS.BONUS.ADS_NEXT);
     return {
-      canWatch: !!data.canWatch,
-      viewsToday: Number(data.viewsToday) || 0,
-      limit: Number(data.limit) || 0,
-      nextAvailableInSec: Number(data.nextAvailableInSec) || 0,
-      reason: data.reason ?? null,
+      allowed: !!data.allowed,
+      seq: Number(data.seq) || 0,
+      network: data.network ?? 'appodeal',
+      waitSeconds: Number(data.waitSeconds) || 0,
+      availableAt: data.availableAt,
+      reward: Number(data.reward) || 0,
+      doneToday: Number(data.doneToday) || 0,
+      totalPerDay: Number(data.totalPerDay) || 0,
     };
   }
 
   /**
-   * Начислить бонусы за просмотр рекламы (Legacy - без SSV)
+   * Начислить бонусы за просмотр рекламы (Legacy - без SSV, используется
+   * только отдельным "Счастливым билетом", не основной очередью показов)
    */
   async earnAdViewBonus(): Promise<BonusTransaction> {
     return apiClient.post<BonusTransaction>(API_CONFIG.ENDPOINTS.BONUS.EARN_AD_VIEW);
   }
 
-  // ========== SSV Ad Methods ==========
-
   /**
-   * SSV Шаг 1: Запросить просмотр рекламы
-   * Возвращает adViewId и customData для передачи в рекламный SDK
+   * Запросить показ рекламы перед тем, как её показать. Начисление клиент
+   * не инициирует и не подтверждает — оно приходит сокет-событием
+   * `bonusUpdated` после того, как сервер обработает S2S-колбэк Appodeal.
    */
-  async requestAdView(adNetwork?: string): Promise<AdViewRequest> {
-    const timezoneOffsetMinutes = -new Date().getTimezoneOffset();
-    return apiClient.post<AdViewRequest>(API_CONFIG.ENDPOINTS.BONUS.AD_REQUEST, {
-      adNetwork,
-      timezoneOffsetMinutes,
+  async requestAd(): Promise<AdRequestResult> {
+    return apiClient.post<AdRequestResult>(API_CONFIG.ENDPOINTS.BONUS.AD_REQUEST, {
+      network: 'appodeal',
     });
-  }
-
-  /**
-   * SSV Шаг 3 (Fallback): Запросить награду вручную
-   * Используется если SSV callback не сработал
-   */
-  async rewardAdView(adViewId: string): Promise<AdRewardResponse> {
-    return apiClient.post<AdRewardResponse>(`${API_CONFIG.ENDPOINTS.BONUS.AD_REWARD}/${adViewId}`);
   }
 
   /**

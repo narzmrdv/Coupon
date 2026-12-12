@@ -8,7 +8,6 @@ import {
   TextInput,
   ActivityIndicator,
   RefreshControl,
-  Alert,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { FileText, Download, Search } from 'lucide-react-native';
@@ -23,6 +22,7 @@ import { DocumentViewer } from '../../shared/ui/DocumentViewer';
 import { downloadDocumentToDevice } from '../../shared/lib/utils/downloadDocument';
 import { wp, hp, fontSize } from '../../shared/lib/responsive';
 import { useTabBarSpace } from '@/shared/ui/TabBar/FloatingTab';
+import { AppAlert, useAppAlert } from '@/shared/ui/AppAlert';
 
 const getFullUrl = (url: string) =>
   url.startsWith('http') ? url : `https://twaio.net${url.startsWith('/') ? '' : '/'}${url}`;
@@ -34,6 +34,7 @@ export const DocumentsScreen = () => {
   const [refreshing, setRefreshing] = useState(false);
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
   const [viewerDoc, setViewerDoc] = useState<ApiDocument | null>(null);
+  const { showAlert, alertProps } = useAppAlert();
 
   const { data: documents = [], isLoading, refetch } = useDocuments();
 
@@ -69,16 +70,16 @@ export const DocumentsScreen = () => {
         mimeType: doc.mimetype,
       });
       if (outcome === 'saved') {
-        Alert.alert(
+        showAlert(
           t.main.documents.downloadedTitle,
           t.main.documents.downloadedToDownloadsMessage
         );
       } else if (outcome === 'shared') {
-        Alert.alert(t.main.documents.downloadedTitle, t.main.documents.downloadedMessage);
+        showAlert(t.main.documents.downloadedTitle, t.main.documents.downloadedMessage);
       }
     } catch (error) {
       if (__DEV__) console.error('[DocumentsScreen] Failed to download document:', error);
-      Alert.alert(t.main.documents.downloadErrorTitle, t.main.documents.downloadError);
+      showAlert(t.main.documents.downloadErrorTitle, t.main.documents.downloadError);
     } finally {
       setDownloadingId(null);
     }
@@ -211,6 +212,8 @@ export const DocumentsScreen = () => {
           onClose={() => setViewerDoc(null)}
         />
       )}
+
+      <AppAlert {...alertProps} />
     </SafeAreaView>
   );
 };

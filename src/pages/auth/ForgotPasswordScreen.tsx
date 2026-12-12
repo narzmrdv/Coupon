@@ -7,7 +7,6 @@ import {
   ScrollView,
   TouchableOpacity,
   StyleSheet,
-  Alert,
   ActivityIndicator,
 } from 'react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
@@ -17,6 +16,7 @@ import { Button } from '../../shared/ui/Button/Button';
 import { useLanguage, useRequestPasswordReset } from '../../shared/lib/hooks';
 import { AirplaneBackground } from '../../shared/ui/AirplaneBackground';
 import { wp, hp, fontSize, responsive } from '../../shared/lib/responsive';
+import { AppAlert, useAppAlert } from '../../shared/ui/AppAlert';
 
 type Props = NativeStackScreenProps<AuthStackParamList, 'ForgotPassword'>;
 
@@ -25,6 +25,7 @@ export default function ForgotPasswordScreen({ navigation }: Props) {
   const requestResetMutation = useRequestPasswordReset();
   const [email, setEmail] = useState('');
   const [error, setError] = useState<string | undefined>();
+  const { showAlert, alertProps } = useAppAlert();
 
   const validateEmail = (value: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
 
@@ -42,7 +43,7 @@ export default function ForgotPasswordScreen({ navigation }: Props) {
       await requestResetMutation.mutateAsync({ email });
       navigation.replace('ResetPassword', { email });
     } catch {
-      Alert.alert(t.common.error, t.auth.forgotPassword.requestError);
+      showAlert(t.common.error, t.auth.forgotPassword.requestError);
     }
   };
 
@@ -89,6 +90,7 @@ export default function ForgotPasswordScreen({ navigation }: Props) {
           </View>
         </View>
       </ScrollView>
+      <AppAlert {...alertProps} />
     </KeyboardAvoidingView>
   );
 }

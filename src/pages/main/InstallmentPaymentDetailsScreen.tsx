@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   ScrollView,
   StyleSheet,
   Text,
@@ -21,6 +20,7 @@ import type { Installment, InstallmentPayment } from '@/shared/types/installment
 import { Button } from '@/shared/ui/Button';
 import { AirplaneBackground } from '@/shared/ui/AirplaneBackground';
 import { fontSize, hp, wp } from '@/shared/lib/responsive';
+import { AppAlert, useAppAlert } from '@/shared/ui/AppAlert';
 
 type NavigationProp = NativeStackNavigationProp<
   RootStackParamList,
@@ -38,6 +38,7 @@ export const InstallmentPaymentDetailsScreen = () => {
   const [payment, setPayment] = useState<InstallmentPayment>();
   const [loading, setLoading] = useState(true);
   const [paying, setPaying] = useState(false);
+  const { showAlert, alertProps } = useAppAlert();
 
   useEffect(() => {
     let active = true;
@@ -118,7 +119,7 @@ export const InstallmentPaymentDetailsScreen = () => {
       );
       navigation.navigate('PaymentWebView', { paymentUrl, orderReference });
     } catch {
-      Alert.alert(copy.paymentStartErrorTitle, copy.paymentStartErrorText, [
+      showAlert(copy.paymentStartErrorTitle, copy.paymentStartErrorText, [
         { text: t.common.ok },
       ]);
     } finally {
@@ -213,6 +214,8 @@ export const InstallmentPaymentDetailsScreen = () => {
           </View>
         )}
       </ScrollView>
+
+      <AppAlert {...alertProps} />
     </SafeAreaView>
   );
 };

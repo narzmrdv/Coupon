@@ -10,6 +10,8 @@ import type {
   SocketReadEvent,
   SocketNotificationEvent,
 } from '../../types/message';
+import type { IncomingCallEvent, CallEndedEvent } from '../../types/call';
+import type { BonusUpdatedEvent } from '../../types/bonus';
 
 class SocketService {
   private socket: Socket | null = null;
@@ -221,6 +223,24 @@ class SocketService {
     this.socket.emit('markAsRead', { partnerId });
   }
 
+  // Говорим бэкенду, что чат сейчас открыт/закрыт — пока он открыт, пуш на
+  // новое сообщение не шлётся (оно и так придёт сразу через сокет).
+  notifyChatOpen(): void {
+    if (!this.socket) return;
+    this.socket.emit('chatOpen');
+  }
+  notifyChatClose(): void {
+    if (!this.socket) return;
+    this.socket.emit('chatClose');
+  }
+
+  // «Вызвать менеджера» — бэкенд логирует это как обычное уведомление в чат
+  // (видно и туристу как подтверждение, и персоналу в админке).
+  requestManagerCall(): void {
+    if (!this.socket) return;
+    this.socket.emit('callManagerRequest');
+  }
+
   // Индикатор печати
   sendTyping(data: TypingDto): void {
     if (!this.socket) return;
@@ -286,6 +306,33 @@ class SocketService {
     });
   }
 
+  // ===== Voice call (support → tourist; only managers can start one) =====
+  // Simple server push over the same chat socket — only reaches the tourist
+  // while the app is actually connected (open/recently backgrounded), not
+  // from a killed state. Answer/decline still shows the native CallKit /
+  // Core-Telecom screen (see useCall) — only the ring delivery is simpler.
+
+  onIncomingCall(callback: (data: IncomingCallEvent) => void): void {
+    this.on('incomingCall', callback);
+  }
+
+  onCallEnded(callback: (data: CallEndedEvent) => void): void {
+    this.on('callEnded', callback);
+  }
+
+  // Tourist ends an already-answered call.
+  hangupCall(callId: string): void {
+    this.emit('hangupCall', { callId });
+  }
+
+  // Начисление бонуса за просмотр рекламы — сервер шлёт это после обработки
+  // S2S-колбэка от Appodeal (см. ТЗ "tz-prilozhenie-reklama"). Клиент никогда
+  // не инициирует начисление сам, только слушает это событие (с опросом
+  // баланса как fallback — см. RewardedAdButton).
+  onBonusUpdated(callback: (data: BonusUpdatedEvent) => void): void {
+    this.on('bonusUpdated', callback);
+  }
+
   // Отписка от события
   off(event: string, callback?: (...args: any[]) => void): void {
     // Also drop any still-queued (not yet attached) registration so it
@@ -344,6 +391,7 @@ class SocketService {
     this.socket.off('messagesRead');
     this.socket.off('userTypingPrivate');
     this.socket.off('privateNotification');
+    this.socket.off('bonusUpdated');
   }
 }
 

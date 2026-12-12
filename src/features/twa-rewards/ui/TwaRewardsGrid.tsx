@@ -2,7 +2,6 @@ import React, { useState, useEffect } from 'react';
 import {
   Image,
   ImageBackground,
-  Alert,
   View,
   Text,
   StyleSheet,
@@ -28,6 +27,7 @@ import {
 import { useScreenBusy } from '@/shared/ui/ScreenLoader/ScreenLoader';
 import { wp, hp, fontSize } from '@/shared/lib/responsive';
 import { getCashDue, getOnlineDeposit } from '@/features/twa-rewards/lib/bonusShopPricing';
+import { AppAlert, useAppAlert } from '@/shared/ui/AppAlert';
 
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
 const GAP = wp(10);
@@ -109,6 +109,7 @@ export const TwaRewardsGrid: React.FC<Props> = ({
   const [applyingId, setApplyingId] = useState<string | null>(null);
   const [selectedItem, setSelectedItem] = useState<RewardItem | null>(null);
   const [confirmVisible, setConfirmVisible] = useState(false);
+  const { showAlert, alertProps } = useAppAlert();
 
   const L = LABELS[language] ?? LABELS.ru;
 
@@ -130,7 +131,7 @@ export const TwaRewardsGrid: React.FC<Props> = ({
     if (applyingId !== null) return; // guard against double-tap while a request is in flight
     const itemId = getRealId(item.id);
     if (itemId === null) {
-      Alert.alert(L.errorTitle, t.bonusShop.applyFailed);
+      showAlert(L.errorTitle, t.bonusShop.applyFailed);
       return;
     }
     setApplyingId(item.id);
@@ -141,7 +142,7 @@ export const TwaRewardsGrid: React.FC<Props> = ({
         // silent `setError` here would never be seen — surface it directly.
         const message = result.error || t.bonusShop.applyFailed;
         setConfirmVisible(false);
-        Alert.alert(L.errorTitle, message);
+        showAlert(L.errorTitle, message);
         return;
       }
       const code = result.data.code;
@@ -159,7 +160,7 @@ export const TwaRewardsGrid: React.FC<Props> = ({
       });
     } catch (e: any) {
       setConfirmVisible(false);
-      Alert.alert(L.errorTitle, e?.message ?? 'Unknown error');
+      showAlert(L.errorTitle, e?.message ?? 'Unknown error');
     } finally {
       setApplyingId(null);
     }
@@ -460,6 +461,7 @@ export const TwaRewardsGrid: React.FC<Props> = ({
           </View>
         </View>
       </Modal>
+      <AppAlert {...alertProps} />
     </View>
   );
 };

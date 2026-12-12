@@ -53,6 +53,17 @@ function withTimeout<T>(promise: Promise<T>, ms: number, timeoutMessage: string)
 }
 
 export async function signInWithGoogle(): Promise<GoogleSignInResult> {
+  // A missing webClientId is exactly what produced "Google did not return an
+  // ID token" below — this build's .env never reached EAS (it's gitignored,
+  // and EAS builds don't bundle it unless the values are also in eas.json's
+  // build.*.env, see there). Catching it here turns a confusing runtime
+  // symptom into a clear, fixable message instead.
+  if (!process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID) {
+    return {
+      status: 'error',
+      message: 'Google sign-in is not configured (missing webClientId) — this build needs a fix, not a retry.',
+    };
+  }
   ensureConfigured();
   try {
     await withTimeout(

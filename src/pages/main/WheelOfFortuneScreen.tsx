@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import {
-  View, Text, StyleSheet, TouchableOpacity, ActivityIndicator, Alert,
+  View, Text, StyleSheet, TouchableOpacity, ActivityIndicator,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import WebView, { type WebViewMessageEvent } from 'react-native-webview';
@@ -12,6 +12,7 @@ import { useLanguage } from '@/shared/lib/hooks';
 import { bonusApi } from '@/entities/bonus/api/bonusApi';
 import { socketService } from '@/shared/lib/socket/socketService';
 import { notificationsApi } from '@/shared/api/notificationsApi';
+import { AppAlert, useAppAlert } from '@/shared/ui/AppAlert';
 
 const NICK_KEY = '@profile_nickname';
 const AVATAR_URL_KEY = '@profile_avatar_url';
@@ -694,6 +695,7 @@ export const WheelOfFortuneScreen: React.FC = () => {
   // if that confirmation is ever slow, or the players list doesn't include
   // the bettor for a beat or two.
   const localBetThisRoundRef = useRef(false);
+  const { showAlert, alertProps } = useAppAlert();
 
   // Only for someone who actually has a bet in, and only when the shared
   // cooldown/send-cap allows it — but the server has the final say (e.g.
@@ -720,21 +722,21 @@ export const WheelOfFortuneScreen: React.FC = () => {
         // Someone beat us to it, or the shared cooldown kicked in between
         // our pre-emptive check and the server's — sync via the next state
         // push rather than guessing a cooldown value here.
-        Alert.alert(
+        showAlert(
           language === 'en' ? 'Not available yet' : 'Пока недоступно',
           language === 'en'
             ? 'The invite was just sent by another player — try again later.'
             : 'Приглашение только что отправил другой игрок — попробуйте позже.',
         );
       } else if (e?.statusCode === 403) {
-        Alert.alert(
+        showAlert(
           language === 'en' ? 'Place a bet first' : 'Сначала сделайте ставку',
           language === 'en'
             ? 'You need an active bet this round to notify others.'
             : 'Чтобы оповестить других, сначала сделайте ставку в этом раунде.',
         );
       } else {
-        Alert.alert(
+        showAlert(
           language === 'en' ? 'Error' : 'Ошибка',
           language === 'en'
             ? 'Could not notify players. Try again.'
@@ -959,6 +961,8 @@ export const WheelOfFortuneScreen: React.FC = () => {
           <ActivityIndicator size="large" color="#0EA5E9" />
         </View>
       )}
+
+      <AppAlert {...alertProps} />
     </SafeAreaView>
   );
 };

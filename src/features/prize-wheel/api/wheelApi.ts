@@ -1,5 +1,5 @@
 import { apiClient } from '@/shared/lib/api/apiClient';
-import type { SectorId, PrizeKind } from '../model/sectors';
+import { SPIN_PRICE, type SectorId, type PrizeKind } from '../model/sectors';
 
 /**
  * Server contract for the prize wheel (implemented in server/wheel on the
@@ -10,7 +10,7 @@ import type { SectorId, PrizeKind } from '../model/sectors';
  *   GET  /wheel/winners  → Winner[]     latest real wins, names already masked
  *   GET  /wheel/prizes   → MyPrize[]    the player's own wins, newest first
  *
- * The server draws the prize, charges 0.01 TWA (or burns a free spin),
+ * The server draws the prize, charges SPIN_PRICE TWA (or burns a free spin),
  * credits TWA / free spins, issues promo codes — all in one transaction.
  * The app only animates to `sectorId`.
  */
@@ -79,7 +79,7 @@ export const wheelApi: WheelApi = {
     return {
       balance: Number(d.balance) || 0,
       freeSpins: Number(d.freeSpins) || 0,
-      spinPrice: Number(d.spinPrice) || 0.01,
+      spinPrice: Number(d.spinPrice) || SPIN_PRICE,
     };
   },
   async spin(useFreeSpin) {

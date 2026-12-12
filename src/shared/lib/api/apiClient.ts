@@ -149,6 +149,7 @@ class ApiClient {
             : undefined,
           nextAvailableInSec: error.response?.data?.nextAvailableInSec,
           reason: error.response?.data?.reason,
+          waitSeconds: error.response?.data?.waitSeconds,
         };
 
         return Promise.reject(apiError);

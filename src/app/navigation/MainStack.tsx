@@ -13,6 +13,7 @@ import { DocumentsScreen } from '../../pages/main/DocumentsScreen';
 import { ChatScreen } from '../../pages/main/ChatScreen';
 import { wp, hp } from '../../shared/lib/responsive';
 import { BonusShopScreen } from '../../pages/main/BonusShopScreen';
+import { CharityScreen } from '../../pages/main/CharityScreen';
 import { MyPurchasesScreen } from '../../pages/main/MyPurchasesScreen';
 import { SettingsScreen } from '../../pages/main/SettingsScreen';
 import { LuckyTicketScreen } from '../../pages/main/LuckyTicketScreen';
@@ -26,6 +27,7 @@ import { InstallmentScheduleScreen } from '../../pages/main/InstallmentScheduleS
 import { InstallmentPaymentDetailsScreen } from '../../pages/main/InstallmentPaymentDetailsScreen';
 import { InstallmentsListScreen } from '../../pages/main/InstallmentsListScreen';
 import { TopPlayersScreen } from '../../pages/main/TopPlayersScreen';
+import { EsimScreen } from '../../pages/main/EsimScreen';
 import { withScreenErrorBoundary } from '../../shared/ui/ScreenErrorBoundary';
 import { withScreenLoader } from '../../shared/ui/ScreenLoader/ScreenLoader';
 
@@ -33,11 +35,13 @@ const SafeHomePage = withScreenErrorBoundary(withScreenLoader(HomePage));
 const SafeChatScreen = withScreenErrorBoundary(ChatScreen);
 const SafeDocumentsScreen = withScreenErrorBoundary(withScreenLoader(DocumentsScreen));
 const SafeBonusShopScreen = withScreenErrorBoundary(withScreenLoader(BonusShopScreen));
+const SafeCharityScreen = withScreenErrorBoundary(CharityScreen);
 const SafeMyPurchasesScreen = withScreenErrorBoundary(withScreenLoader(MyPurchasesScreen));
 const SafeSettingsScreen = withScreenErrorBoundary(SettingsScreen);
 const SafeLuckyTicketScreen = withScreenErrorBoundary(LuckyTicketScreen);
 const SafeWheelOfFortuneScreen = withScreenErrorBoundary(withScreenLoader(PrizeWheelScreen));
 const SafeTopPlayersScreen = withScreenErrorBoundary(withScreenLoader(TopPlayersScreen));
+const SafeEsimScreen = withScreenErrorBoundary(withScreenLoader(EsimScreen));
 const SafeMysteryBoxScreen = withScreenErrorBoundary(MysteryBoxScreen);
 const SafeTopUpScreen = withScreenErrorBoundary(withScreenLoader(TopUpScreen));
 const SafePaymentWebViewScreen = withScreenErrorBoundary(PaymentWebViewScreen);
@@ -69,6 +73,7 @@ export type MainTabParamList = {
 export type RootStackParamList = {
   MainTabs: NavigatorScreenParams<MainTabParamList> | undefined;
   BonusShop: undefined;
+  Charity: undefined;
   MyPurchases: undefined;
   Settings: undefined;
   LuckyTicket: undefined;
@@ -82,6 +87,7 @@ export type RootStackParamList = {
   InstallmentPaymentDetails: { installmentId: string; paymentId: string };
   InstallmentsList: undefined;
   TopPlayers: undefined;
+  Esim: undefined;
 };
 
 const Tab = createBottomTabNavigator<MainTabParamList>();
@@ -198,6 +204,7 @@ export default function MainStack() {
     <Stack.Navigator screenOptions={{ headerShown: false }}>
       <Stack.Screen name="MainTabs" component={TabNavigator} />
       <Stack.Screen name="BonusShop" component={SafeBonusShopScreen} />
+      <Stack.Screen name="Charity" component={SafeCharityScreen} />
       <Stack.Screen name="MyPurchases" component={SafeMyPurchasesScreen} />
       <Stack.Screen name="Settings" component={SafeSettingsScreen} />
       <Stack.Screen name="LuckyTicket" component={SafeLuckyTicketScreen} />
@@ -222,6 +229,7 @@ export default function MainStack() {
       />
       <Stack.Screen name="InstallmentsList" component={SafeInstallmentsListScreen} />
       <Stack.Screen name="TopPlayers" component={SafeTopPlayersScreen} />
+      <Stack.Screen name="Esim" component={SafeEsimScreen} />
     </Stack.Navigator>
   );
 }

@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
-import { TouchableOpacity, Text, View, StyleSheet, Alert, ActivityIndicator } from 'react-native';
+import { TouchableOpacity, Text, View, StyleSheet, ActivityIndicator } from 'react-native';
 import { useLanguage, useGoogleAuth } from '../../lib/hooks';
 import { signInWithGoogle } from '../../lib/auth/googleAuth';
 import { wp, hp, fontSize } from '../../lib/responsive';
+import { AppAlert, useAppAlert } from '../AppAlert';
 
 /**
  * Self-contained — owns the whole tap-to-signed-in flow (native picker,
@@ -14,6 +15,7 @@ export const GoogleSignInButton: React.FC = () => {
   const { t } = useLanguage();
   const googleAuthMutation = useGoogleAuth();
   const [signingIn, setSigningIn] = useState(false);
+  const { showAlert, alertProps } = useAppAlert();
 
   const handlePress = async () => {
     if (signingIn || googleAuthMutation.isPending) return;
@@ -27,13 +29,13 @@ export const GoogleSignInButton: React.FC = () => {
         case 'cancelled':
           break; // user backed out of the picker — nothing to show
         case 'play-services-unavailable':
-          Alert.alert(t.common.error, t.auth.google.playServicesUnavailable);
+          showAlert(t.common.error, t.auth.google.playServicesUnavailable);
           break;
         case 'error':
           // The native picker succeeded (that part is basically never the
           // cause once it opens) — this is a Google-SDK-level failure after
           // the fact, so show its real message instead of a blanket string.
-          Alert.alert(t.common.error, result.message || t.auth.google.signInFailed);
+          showAlert(t.common.error, result.message || t.auth.google.signInFailed);
           break;
       }
     } catch (error: any) {
@@ -41,7 +43,7 @@ export const GoogleSignInButton: React.FC = () => {
       // /auth/google exchange itself failed — surface the real HTTP error
       // instead of a generic "try again" that hides what actually broke.
       const detail = [error?.message, error?.requestUrl].filter(Boolean).join(' — ');
-      Alert.alert(t.common.error, detail || t.auth.google.signInFailed);
+      showAlert(t.common.error, detail || t.auth.google.signInFailed);
     } finally {
       setSigningIn(false);
     }
@@ -73,6 +75,8 @@ export const GoogleSignInButton: React.FC = () => {
           </>
         )}
       </TouchableOpacity>
+
+      <AppAlert {...alertProps} />
     </>
   );
 };

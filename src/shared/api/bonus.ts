@@ -1,7 +1,7 @@
 // Re-export from entities for backwards compatibility
 export { bonusApi } from '@/entities/bonus';
 export type {
-  CanWatchAdResponse,
+  AdsNextResponse,
   TransactionsResponse,
   MaxDiscountResponse,
   ApplyBonusDto,

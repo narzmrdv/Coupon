@@ -140,7 +140,8 @@ function routeNotificationTap(data: unknown): void {
   const type = (data as { type?: string } | undefined)?.type;
   if (type === 'chat') {
     navigateFromNotification('MainStack', { screen: 'MainTabs', params: { screen: 'Chat' } });
-  } else if (type === 'jackpot') {
+  } else if (type === 'jackpot' && Platform.OS !== 'ios') {
+    // Wheel entry point is Android-only for now — see HomePage.tsx.
     navigateFromNotification('MainStack', { screen: 'WheelOfFortune' });
   }
 }

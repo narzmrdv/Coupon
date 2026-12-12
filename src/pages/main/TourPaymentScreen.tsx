@@ -1,6 +1,5 @@
 import React, { useMemo, useRef, useState } from 'react';
 import {
-  Alert,
   ScrollView,
   StyleSheet,
   Text,
@@ -24,6 +23,7 @@ import {
 } from '@/features/installment/lib/money';
 import { useLanguage } from '@/shared/lib/hooks';
 import { fontSize, hp, wp } from '@/shared/lib/responsive';
+import { AppAlert, useAppAlert } from '@/shared/ui/AppAlert';
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList, 'TourPayment'>;
 type ScreenRouteProp = RouteProp<RootStackParamList, 'TourPayment'>;
@@ -45,6 +45,7 @@ export const TourPaymentScreen = () => {
   );
   const [paying, setPaying] = useState(false);
   const payingRef = useRef(false);
+  const { showAlert, alertProps } = useAppAlert();
 
   const baseAmount = useMemo(() => parseMoneyToMinor(amountInput), [amountInput]);
   const isValid = baseAmount !== null && baseAmount > 0;
@@ -61,7 +62,7 @@ export const TourPaymentScreen = () => {
       });
       navigation.replace('PaymentWebView', { paymentUrl, orderReference });
     } catch (error: any) {
-      Alert.alert(t.common.error, error?.error || error?.message || copy.tourPaymentError);
+      showAlert(t.common.error, error?.error || error?.message || copy.tourPaymentError);
     } finally {
       payingRef.current = false;
       setPaying(false);
@@ -148,6 +149,8 @@ export const TourPaymentScreen = () => {
           onPress={() => void handlePay()}
         />
       </View>
+
+      <AppAlert {...alertProps} />
     </SafeAreaView>
   );
 };

@@ -149,49 +149,40 @@ export interface PurchaseResponse {
   newBalance: number;
 }
 
-// ==================== SSV РЕКЛАМА ====================
+// ==================== РЕКЛАМА (Appodeal-медиация) ====================
+// Один сетевой SDK (Appodeal) — AdMob/Unity/AppLovin торгуются за показ
+// внутри него. Бонус начисляется только по серверному S2S-колбэку от
+// Appodeal; приложение никогда не инициирует начисление само — оно либо
+// получает вживую через сокет-событие `bonusUpdated`, либо опросом баланса.
+// Очередь показов, дневной лимит и паузы (нарастающие в течение дня) считает
+// целиком сервер — клиент не хранит и не вычисляет их самостоятельно.
 
-export type AdViewStatus =
-  | 'PENDING' // Ожидает просмотра
-  | 'VERIFIED' // Подтверждено
-  | 'REWARDED' // Бонусы начислены
-  | 'EXPIRED' // Истекло
-  | 'FAILED'; // Ошибка
+/** GET /bonus/ads/next — опрашивается при фокусе экрана и возврате из фона. */
+export interface AdsNextResponse {
+  allowed: boolean;
+  seq: number;
+  network: string;
+  waitSeconds: number;
+  availableAt: string;
+  reward: number;
+  doneToday: number;
+  totalPerDay: number;
+}
 
-export interface AdViewRequest {
+/** Успешный ответ POST /bonus/ad-request — `adViewId` чисто служебный для
+ *  сервера, клиенту хранить/передавать его никуда не нужно. */
+export interface AdRequestResult {
   adViewId: string;
-  rewardAmount: number;
-  expiresAt: string;
-  customData: string; // Base64 для передачи в SDK
+  seq: number;
+  reward: number;
 }
 
-export interface AdRewardResponse {
-  success: boolean;
-  transaction?: BonusTransaction;
-  newBalance?: number;
-  rewardAmount?: number;
-  error?: string;
-  /** Present when the request failed with 429 — the pause hasn't elapsed
-   *  yet. Start a countdown from this instead of treating it as a plain error. */
-  nextAvailableInSec?: number;
-  reason?: AdWatchPauseReason;
-}
-
-/** `view_pause` — 2 min between ads within a batch of 5.
- *  `block_pause` — 30 min between batches.
- *  `daily_limit` — the 25-views-per-day cap is reached. */
-export type AdWatchPauseReason = 'view_pause' | 'block_pause' | 'daily_limit';
-
-/** The server is the sole source of truth for ad-view pacing — it tracks
- *  pauses itself now, so this is polled on screen focus / app foreground
- *  and the returned `nextAvailableInSec` drives a local display-only
- *  countdown (never the other way around). */
-export interface CanWatchAdResponse {
-  canWatch: boolean;
-  viewsToday: number;
-  limit: number;
-  nextAvailableInSec: number;
-  reason: AdWatchPauseReason | null;
+/** Payload сокет-события `bonusUpdated` — приходит, когда сервер обработал
+ *  S2S-колбэк от Appodeal и начислил бонус. */
+export interface BonusUpdatedEvent {
+  balance: number;
+  added: number;
+  source: string;
 }
 
 export interface TransactionsResponse {

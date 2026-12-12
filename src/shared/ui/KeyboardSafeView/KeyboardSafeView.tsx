@@ -43,6 +43,8 @@ export function KeyboardSafeView({ style, children, onKeyboardShow, onLayout, ..
   );
 }
 
+const KEYBOARD_PAD_BUFFER = 20;
+
 function AndroidKeyboardView({ style, children, onKeyboardShow, onLayout, ...rest }: Props) {
   const insets = useSafeAreaInsets();
   const ref = useRef<View>(null);
@@ -61,8 +63,13 @@ function AndroidKeyboardView({ style, children, onKeyboardShow, onLayout, ...res
     }
     ref.current?.measureInWindow((_x, y, _w, h) => {
       // the padding sits inside the view, so its frame and this measure stay
-      // the same whatever padding is applied: no feedback loop
-      setPad(Math.max(0, Math.round(y + h - top)));
+      // the same whatever padding is applied: no feedback loop.
+      // +KEYBOARD_PAD_BUFFER: some devices report screenY a few px below the
+      // keyboard's actual visible top (its own suggestion strip/handle), which
+      // still grazed the input bar even with an earlier, smaller buffer
+      // (+8) — this costs a visible but small gap on devices where the
+      // measurement was exact.
+      setPad(Math.max(0, Math.round(y + h - top) + KEYBOARD_PAD_BUFFER));
       after?.();
     });
   }, []);

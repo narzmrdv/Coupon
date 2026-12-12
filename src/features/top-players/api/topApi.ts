@@ -18,6 +18,17 @@ export type TopRow = {
   wins: number;
   /** This row is the caller. */
   me: boolean;
+  /** The player's own photo, stored server-side — visible to everyone in the ranking, not just the caller. */
+  avatarUrl?: string | null;
+  /**
+   * The admin-set monthly reward for this rank (not the player's own wheel
+   * total above) — places 1 & 2 get a photo + description, place 3 a flat
+   * TWA amount. Optional: the backend doesn't send these yet, see the "Топы"
+   * admin-panel prompt. Undefined until then, so the UI just omits the slot.
+   */
+  prizePhotoUrl?: string;
+  prizeText?: string;
+  prizeTwa?: number;
 };
 
 export type TopBoard = { period: TopPeriod; top: TopRow[]; me: TopRow | null };
@@ -30,6 +41,10 @@ const row = (r: any): TopRow => ({
   total: Number(r?.total) || 0,
   wins: Number(r?.wins) || 0,
   me: !!r?.me,
+  avatarUrl: r?.avatarUrl ? String(r.avatarUrl) : null,
+  prizePhotoUrl: r?.prizePhotoUrl ? String(r.prizePhotoUrl) : undefined,
+  prizeText: r?.prizeText ? String(r.prizeText) : undefined,
+  prizeTwa: r?.prizeTwa != null ? Number(r.prizeTwa) : undefined,
 });
 
 export const topApi: TopApi = {

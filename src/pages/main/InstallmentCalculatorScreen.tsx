@@ -1,7 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   ScrollView,
   StyleSheet,
   Text,
@@ -29,6 +28,7 @@ import type { InstallmentCalculation } from '@/shared/types/installment';
 import { Input } from '@/shared/ui/Input';
 import { CalendarDatePicker } from '@/shared/ui/CalendarDatePicker';
 import { fontSize, hp, wp } from '@/shared/lib/responsive';
+import { AppAlert, useAppAlert } from '@/shared/ui/AppAlert';
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList, 'InstallmentCalculator'>;
 type ScreenRouteProp = RouteProp<RootStackParamList, 'InstallmentCalculator'>;
@@ -63,6 +63,7 @@ export const InstallmentCalculatorScreen = () => {
   const [creating, setCreating] = useState(false);
   const creatingRef = useRef(false);
   const requestIdRef = useRef(0);
+  const { showAlert, alertProps } = useAppAlert();
 
   const baseAmount = useMemo(() => parseMoneyToMinor(amountInput), [amountInput]);
   const isAmountValid = baseAmount !== null && baseAmount > 0;
@@ -143,7 +144,7 @@ export const InstallmentCalculatorScreen = () => {
       });
       navigation.replace('InstallmentSchedule', { installmentId: installment.id });
     } catch (error: any) {
-      Alert.alert(t.common.error, error?.error || error?.message || copy.createError);
+      showAlert(t.common.error, error?.error || error?.message || copy.createError);
     } finally {
       creatingRef.current = false;
       setCreating(false);
@@ -283,6 +284,8 @@ export const InstallmentCalculatorScreen = () => {
         }}
         onClose={() => setPickerVisible(false)}
       />
+
+      <AppAlert {...alertProps} />
     </SafeAreaView>
   );
 };

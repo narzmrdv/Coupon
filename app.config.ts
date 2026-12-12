@@ -4,6 +4,16 @@ import type { ExpoConfig } from 'expo/config';
 const withAdMobMediationAndroid = require('./plugins/withAdMobMediationAndroid') as (
   config: ExpoConfig
 ) => ExpoConfig;
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const withAppodealAndroid = require('./plugins/withAppodealAndroid') as (
+  config: ExpoConfig
+) => ExpoConfig;
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const withAppodealIOS = require('./plugins/withAppodealIOS') as (
+  config: ExpoConfig
+) => ExpoConfig;
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const withLiveKitIOS = require('./plugins/withLiveKitIOS') as (config: ExpoConfig) => ExpoConfig;
 
 const ADMOB_ANDROID_APP_ID =
   process.env.EXPO_PUBLIC_ADMOB_APP_ID_ANDROID || 'ca-app-pub-3940256099942544~3347511713';
@@ -15,7 +25,7 @@ export default (): ExpoConfig =>
   ({
     name: 'Travel with Alina',
     slug: 'travel-with-alina',
-    version: '1.0.61',
+    version: '1.0.83',
     orientation: 'portrait',
     icon: './assets/logo.png',
     userInterfaceStyle: 'light',
@@ -32,7 +42,7 @@ export default (): ExpoConfig =>
       tsconfigPaths: true,
     },
     android: {
-      versionCode: 61,
+      versionCode: 75,
       adaptiveIcon: {
         foregroundImage: './assets/logo.png',
         backgroundColor: '#ffffff',
@@ -45,6 +55,7 @@ export default (): ExpoConfig =>
       buildNumber: '3',
       supportsTablet: false,
       googleServicesFile: './GoogleService-Info.plist',
+      usesAppleSignIn: true,
       infoPlist: {
         ITSAppUsesNonExemptEncryption: false,
         CFBundleDisplayName: 'Travel with Alina',
@@ -55,7 +66,7 @@ export default (): ExpoConfig =>
         NSPhotoLibraryAddUsageDescription:
           'Travel with Alina saves images to your photo library only when you choose to save them.',
         NSMicrophoneUsageDescription:
-          'Travel with Alina uses the microphone only when you choose to record media with audio.',
+          'Travel with Alina uses the microphone when you choose to record media with audio or start a voice call with support.',
       },
     },
     plugins: [
@@ -63,7 +74,10 @@ export default (): ExpoConfig =>
         'expo-build-properties',
         {
           android: {
-            extraMavenRepos: ['https://android-sdk.is.com/'],
+            extraMavenRepos: [
+              'https://android-sdk.is.com/',
+              'https://artifactory.appodeal.com/appodeal',
+            ],
             // AAPT2 daemon repeatedly timed out crunching large background
             // images (koleso.png/header.png) on this machine's limited RAM.
             enablePngCrunchInReleaseBuilds: false,
@@ -78,7 +92,31 @@ export default (): ExpoConfig =>
         },
       ],
       withAdMobMediationAndroid,
+      withAppodealAndroid,
+      withAppodealIOS,
       'expo-notifications',
+      'expo-apple-authentication',
+      'expo-asset',
+      'expo-audio',
+      'expo-localization',
+      'expo-sharing',
+      'expo-web-browser',
+      [
+        '@livekit/react-native-expo-plugin',
+        { android: { audioType: 'communication' } },
+      ],
+      '@config-plugins/react-native-webrtc',
+      withLiveKitIOS,
+      [
+        'expo-callkit-telecom',
+        {
+          sounds: ['./assets/sounds/ringtone.wav'],
+          defaultRingtoneIos: 'ringtone.wav',
+          defaultRingtoneAndroid: 'ringtone.wav',
+          supportsVideo: false,
+          includesCallsInRecents: false,
+        },
+      ],
       [
         '@react-native-google-signin/google-signin',
         // iosUrlScheme comes from the iOS OAuth client's "REVERSED_CLIENT_ID"

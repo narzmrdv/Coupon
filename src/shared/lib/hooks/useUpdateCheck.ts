@@ -1,5 +1,5 @@
-import { useEffect } from 'react';
-import { Alert, Linking, Platform } from 'react-native';
+import { useCallback, useEffect, useState } from 'react';
+import { Linking, Platform } from 'react-native';
 import * as Application from 'expo-application';
 
 const PLAY_STORE_URL =
@@ -15,7 +15,11 @@ function isNewer(latest: string, current: string): boolean {
   return lc > cc;
 }
 
+/** Drives the styled "new version available" modal (UpdateAvailableModal) —
+ *  `latestVersion` is null until a real newer version is confirmed. */
 export function useUpdateCheck() {
+  const [latestVersion, setLatestVersion] = useState<string | null>(null);
+
   useEffect(() => {
     const checkForUpdate = async () => {
       if (Platform.OS === 'ios') {
@@ -32,25 +36,12 @@ export function useUpdateCheck() {
         if (!res.ok) return;
 
         const data = (await res.json()) as { version?: string; latestVersion?: string };
-        const latestVersion = data.version ?? data.latestVersion;
-        if (!latestVersion) return;
+        const latest = data.version ?? data.latestVersion;
+        if (!latest) return;
 
         const currentVersion = Application.nativeApplicationVersion ?? '0.0.0';
-
-        if (isNewer(latestVersion, currentVersion)) {
-          Alert.alert(
-            'Доступно обновление',
-            `Новая версия ${latestVersion} уже доступна в Google Play. Обновите приложение для улучшенного опыта!`,
-            [
-              { text: 'Позже', style: 'cancel' },
-              {
-                text: 'Обновить',
-                onPress: () => {
-                  void Linking.openURL(PLAY_STORE_URL);
-                },
-              },
-            ],
-          );
+        if (isNewer(latest, currentVersion)) {
+          setLatestVersion(latest);
         }
       } catch {
         // Silent fail — don't block user if version check is unavailable
@@ -59,4 +50,12 @@ export function useUpdateCheck() {
 
     void checkForUpdate();
   }, []);
+
+  const dismiss = useCallback(() => setLatestVersion(null), []);
+  const openStore = useCallback(() => {
+    void Linking.openURL(PLAY_STORE_URL);
+    setLatestVersion(null);
+  }, []);
+
+  return { latestVersion, dismiss, openStore };
 }

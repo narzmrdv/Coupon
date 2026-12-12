@@ -1,7 +1,6 @@
 import React, { useCallback, useRef, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   Modal,
   Pressable,
   ScrollView,
@@ -37,6 +36,7 @@ import type { Installment, InstallmentPaymentStatus } from '@/shared/types/insta
 import { AirplaneBackground } from '@/shared/ui/AirplaneBackground';
 import { Input } from '@/shared/ui/Input';
 import { fontSize, hp, wp } from '@/shared/lib/responsive';
+import { AppAlert, useAppAlert } from '@/shared/ui/AppAlert';
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList, 'InstallmentSchedule'>;
 type ScreenRouteProp = RouteProp<RootStackParamList, 'InstallmentSchedule'>;
@@ -61,6 +61,7 @@ export const InstallmentScheduleScreen = () => {
   const [payingCustom, setPayingCustom] = useState(false);
   const [payingOff, setPayingOff] = useState(false);
   const submittingRef = useRef(false);
+  const { showAlert, alertProps } = useAppAlert();
 
   useFocusEffect(
     useCallback(() => {
@@ -128,7 +129,7 @@ export const InstallmentScheduleScreen = () => {
       setCustomAmountInput('');
       navigation.navigate('PaymentWebView', { paymentUrl, orderReference });
     } catch (error: any) {
-      Alert.alert(t.common.error, error?.error || error?.message || copy.customPaymentError);
+      showAlert(t.common.error, error?.error || error?.message || copy.customPaymentError);
     } finally {
       submittingRef.current = false;
       setPayingCustom(false);
@@ -145,7 +146,7 @@ export const InstallmentScheduleScreen = () => {
       );
       navigation.navigate('PaymentWebView', { paymentUrl, orderReference });
     } catch (error: any) {
-      Alert.alert(t.common.error, error?.error || error?.message || copy.customPaymentError);
+      showAlert(t.common.error, error?.error || error?.message || copy.customPaymentError);
     } finally {
       submittingRef.current = false;
       setPayingOff(false);
@@ -153,7 +154,7 @@ export const InstallmentScheduleScreen = () => {
   };
 
   const handlePayOffEarly = () => {
-    Alert.alert(
+    showAlert(
       copy.payOffEarlyConfirmTitle,
       copy.payOffEarlyConfirmText.replace(
         '{amount}',
@@ -426,6 +427,8 @@ export const InstallmentScheduleScreen = () => {
           </Pressable>
         </Pressable>
       </Modal>
+
+      <AppAlert {...alertProps} />
     </SafeAreaView>
   );
 };

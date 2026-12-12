@@ -7,7 +7,6 @@ import {
   ScrollView,
   TouchableOpacity,
   StyleSheet,
-  Alert,
   ActivityIndicator,
   Linking,
 } from 'react-native';
@@ -18,7 +17,9 @@ import { Button } from '../../shared/ui/Button/Button';
 import { useLanguage, useRegister } from '../../shared/lib/hooks';
 import { AirplaneBackground } from '../../shared/ui/AirplaneBackground';
 import { GoogleSignInButton } from '../../shared/ui/GoogleSignInButton/GoogleSignInButton';
+import { AppleSignInButton } from '../../shared/ui/AppleSignInButton/AppleSignInButton';
 import { wp, hp, fontSize, responsive } from '../../shared/lib/responsive';
+import { AppAlert, useAppAlert } from '../../shared/ui/AppAlert';
 
 type Props = NativeStackScreenProps<AuthStackParamList, 'Register'>;
 
@@ -35,6 +36,7 @@ export default function RegisterScreen({ navigation }: Props) {
     confirmPassword?: string;
     terms?: string;
   }>({});
+  const { showAlert, alertProps } = useAppAlert();
 
   const validateEmail = (email: string) => {
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -87,7 +89,7 @@ export default function RegisterScreen({ navigation }: Props) {
         const statusCode = error?.statusCode ?? error?.status;
         const message =
           statusCode === 409 ? t.auth.register.emailTaken : t.common.registrationFailed;
-        Alert.alert(t.common.error, message);
+        showAlert(t.common.error, message);
       }
     }
   };
@@ -180,6 +182,7 @@ export default function RegisterScreen({ navigation }: Props) {
             )}
 
             <GoogleSignInButton />
+            <AppleSignInButton />
           </View>
 
           {/* Footer */}
@@ -193,6 +196,7 @@ export default function RegisterScreen({ navigation }: Props) {
           </View>
         </View>
       </ScrollView>
+      <AppAlert {...alertProps} />
     </KeyboardAvoidingView>
   );
 }

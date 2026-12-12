@@ -70,6 +70,10 @@ export const translations = {
         signInFailed: 'Google sign-in failed. Please try again.',
         playServicesUnavailable: 'Google Play Services is not available on this device.',
       },
+      apple: {
+        signInFailed: 'Sign in with Apple failed. Please try again.',
+        accountBlocked: 'This account has been blocked.',
+      },
       forgotPassword: {
         title: 'Reset password',
         subtitle: 'Enter your email and we’ll send you a code to reset your password',
@@ -149,7 +153,11 @@ export const translations = {
         installCta: 'Get an installment plan',
         tourPriceLine1: 'I WANT TO KNOW',
         tourPriceLine2: 'THE TOUR PRICE',
-        tourPriceDraft: 'Hello! I would like to know the price of a tour.',
+        tourPriceDraft: 'Hello! I want to know the price of a tour.',
+        tourPriceButton: 'Tour price',
+        esimTitle: 'eSIM',
+        esimSubtitle: 'Internet while traveling',
+        esimDraft: 'Hello! I would like to know more about eSIM for my trip.',
       },
       installment: {
         homeTitle: 'Travel installments',
@@ -240,6 +248,8 @@ export const translations = {
         title: 'Chat',
         online: 'Online',
         fastResponse: 'Fast response',
+        callManager: 'Call a manager',
+        callManagerModalText: 'You can call a manager — a free manager will get back to you shortly.',
         message: 'Write a message...',
         send: 'Send',
         typing: 'Admin is typing...',
@@ -248,6 +258,9 @@ export const translations = {
         imageSendError: 'Failed to send image. Please try again.',
         permissionRequired: 'Permission required',
         galleryPermission: 'Please allow access to your photo library to send images.',
+        micPermission: 'Please allow microphone access to send voice messages.',
+        voiceSendError: 'Failed to send voice message. Please try again.',
+        recording: 'Recording...',
       },
       documents: {
         title: 'My Documents',
@@ -299,6 +312,7 @@ export const translations = {
         adLoading: 'Loading...',
         adLoadingMessage: 'Activity is still loading. Please try again in a few seconds.',
         bonusReceived: 'You received {amount}!',
+        received: 'You received',
         great: 'Great!',
         bonusError: 'Failed to credit bonuses. Please try again later.',
         adError: 'Failed to load. Please try again later.',
@@ -328,6 +342,8 @@ export const translations = {
         pauseViewMessage: 'Next video in {time}',
         pauseBlockMessage: 'Break between blocks, next video in {time}',
         pauseDailyLimitMessage: 'Daily limit of {limit} views reached',
+        creditPendingTitle: 'Bonus on its way',
+        creditPendingMessage: 'The bonus will arrive within a minute — your balance will update automatically.',
         periodResetsAt: 'Quota renews at 12:00',
         transactionTypes: {
           EARNED_AD_VIEW: 'Activity reward',
@@ -392,8 +408,50 @@ export const translations = {
       registrationFailed: 'Registration failed. Please try again.',
       deleteAccount: 'Delete Account',
       deleteAccountConfirm: 'Are you sure you want to delete your account? This action cannot be undone. All your data will be permanently removed.',
+      privacyPolicyLink: 'Privacy Policy',
       deleteAccountSuccess: 'Your account has been deleted.',
       deleteAccountFailed: 'Failed to delete account. Please try again.',
+    },
+
+    // Charity
+    charity: {
+      title: 'Charity',
+      infoText: 'Every month we collect donations from the whole community and spend them on food, treatment and better conditions for shelter animals — with a video report in the shelter group.',
+      donatedLabel: 'Donated in TWA:',
+      goalLabel: "This month's goal:",
+      donateButton: 'Donate in TWA',
+      tagline: 'Change the life of many animals 🐾',
+      modalTitle: 'Make a donation',
+      amountLabel: 'Amount in TWA',
+      amountPlaceholder: '0.00',
+      confirm: 'Donate',
+      cancel: 'Cancel',
+      invalidAmount: 'Enter an amount greater than zero',
+      insufficientBalance: 'Not enough TWA on your balance',
+      donateError: 'Could not send the donation. Please try again.',
+      donateSuccessTitle: 'Thank you! ❤️',
+      donateSuccessText: 'Your donation of {amount} will help shelter animals 🐾',
+      great: 'Great!',
+      loadError: 'Could not load charity progress',
+    },
+
+    // App update available
+    update: {
+      title: 'New version available',
+      text: 'Version {version} is live — better, prettier, and matched to the new style. Update now for the best experience.',
+      later: 'Later',
+      update: 'Update',
+    },
+
+    // Incoming voice call from a support manager (ringing/answer/decline is
+    // the system CallKit/Core-Telecom screen — this only covers the in-app
+    // in-call screen once answered)
+    call: {
+      connecting: 'Connecting...',
+      ended: 'Call ended',
+      error: 'Call failed',
+      close: 'Close',
+      supportName: 'Support',
     },
 
     // Bonus Rules
@@ -511,7 +569,7 @@ export const translations = {
       totalPriceLabel: 'Full value',
       onlineDepositLabel: 'Prepayment',
       cashDueLabel: 'Cash',
-      cashDueNote: 'Only {deposit} is charged online now. The remaining {cash} is paid in cash in person when you pick up the reward.',
+      cashDueNote: 'Only {deposit} is charged online now. The remaining {cash} is paid in cash in person.',
       cashDueChatNote: 'Cash due on pickup: {amount}',
       bonusPaid: 'Paid',
       codeCopied: 'Code copied to clipboard',
@@ -602,6 +660,10 @@ export const translations = {
         signInFailed: 'Не удалось войти через Google. Попробуйте снова.',
         playServicesUnavailable: 'Google Play Services недоступны на этом устройстве.',
       },
+      apple: {
+        signInFailed: 'Не удалось войти через Apple. Попробуйте снова.',
+        accountBlocked: 'Этот аккаунт заблокирован.',
+      },
       forgotPassword: {
         title: 'Восстановление пароля',
         subtitle: 'Введите email, и мы отправим код для сброса пароля',
@@ -682,6 +744,10 @@ export const translations = {
         tourPriceLine1: 'ХОЧУ УЗНАТЬ',
         tourPriceLine2: 'СТОИМОСТЬ ТУРА',
         tourPriceDraft: 'Здравствуйте! Хочу узнать стоимость тура.',
+        tourPriceButton: 'Стоимость тура',
+        esimTitle: 'eSIM',
+        esimSubtitle: 'Интернет в путешествиях',
+        esimDraft: 'Здравствуйте! Хочу узнать подробнее про eSIM для поездки.',
       },
       installment: {
         homeTitle: 'Рассрочка на путешествия',
@@ -773,6 +839,8 @@ export const translations = {
         title: 'Чат',
         online: 'В сети',
         fastResponse: 'Быстрый ответ',
+        callManager: 'Вызвать менеджера',
+        callManagerModalText: 'Вы можете вызвать менеджера и в ближайшее время свободный менеджер вам ответит',
         message: 'Напишите сообщение...',
         send: 'Отправить',
         typing: 'Администратор печатает...',
@@ -781,6 +849,9 @@ export const translations = {
         imageSendError: 'Не удалось отправить фото. Попробуйте ещё раз.',
         permissionRequired: 'Нужно разрешение',
         galleryPermission: 'Разрешите доступ к галерее, чтобы отправлять фото.',
+        micPermission: 'Разрешите доступ к микрофону, чтобы отправлять голосовые сообщения.',
+        voiceSendError: 'Не удалось отправить голосовое сообщение. Попробуйте ещё раз.',
+        recording: 'Запись...',
       },
       documents: {
         title: 'Мои документы',
@@ -832,6 +903,7 @@ export const translations = {
         adLoading: 'Загрузка...',
         adLoadingMessage: 'Активность ещё загружается. Попробуйте через несколько секунд.',
         bonusReceived: 'Вы получили {amount}!',
+        received: 'Вы получили',
         great: 'Отлично!',
         bonusError: 'Не удалось начислить бонусы. Попробуйте позже.',
         adError: 'Не удалось загрузить. Попробуйте позже.',
@@ -861,6 +933,8 @@ export const translations = {
         pauseViewMessage: 'Следующий ролик через {time}',
         pauseBlockMessage: 'Перерыв между блоками, следующий ролик через {time}',
         pauseDailyLimitMessage: 'Дневной лимит {limit} просмотров исчерпан',
+        creditPendingTitle: 'Бонус уже в пути',
+        creditPendingMessage: 'Бонус придёт в течение минуты — баланс обновится автоматически.',
         periodResetsAt: 'Лимит обновится в 12:00',
         transactionTypes: {
           EARNED_AD_VIEW: 'Награда за активность',
@@ -926,7 +1000,46 @@ export const translations = {
       deleteAccount: 'Удалить аккаунт',
       deleteAccountConfirm: 'Вы уверены, что хотите удалить аккаунт? Это действие необратимо. Все ваши данные будут удалены.',
       deleteAccountSuccess: 'Ваш аккаунт был удалён.',
+      privacyPolicyLink: 'Политика конфиденциальности',
       deleteAccountFailed: 'Не удалось удалить аккаунт. Попробуйте снова.',
+    },
+
+    // Charity
+    charity: {
+      title: 'Благотворительность',
+      infoText: 'Каждый месяц мы собираем донаты всем сообществом и тратим их на корм, лечение и улучшение условий для приютов — с видеоотчётом в группе приюта.',
+      donatedLabel: 'Уже задонатили в TWA:',
+      goalLabel: 'Цель месяца:',
+      donateButton: 'Сделать вклад в TWA',
+      tagline: 'Измени жизнь многих животных 🐾',
+      modalTitle: 'Сделать вклад',
+      amountLabel: 'Сумма в TWA',
+      amountPlaceholder: '0.00',
+      confirm: 'Задонатить',
+      cancel: 'Отмена',
+      invalidAmount: 'Введите сумму больше нуля',
+      insufficientBalance: 'Недостаточно TWA на балансе',
+      donateError: 'Не удалось отправить вклад. Попробуйте позже.',
+      donateSuccessTitle: 'Спасибо! ❤️',
+      donateSuccessText: 'Ваш вклад {amount} поможет приютам для животных 🐾',
+      great: 'Отлично!',
+      loadError: 'Не удалось загрузить статистику сборов',
+    },
+
+    // Доступно обновление приложения
+    update: {
+      title: 'Доступна новая версия',
+      text: 'Версия {version} уже доступна — стала лучше, красивее и в новом стиле. Обновите для лучшего опыта.',
+      later: 'Позже',
+      update: 'Обновить',
+    },
+
+    call: {
+      connecting: 'Соединение...',
+      ended: 'Звонок завершён',
+      error: 'Не удалось позвонить',
+      close: 'Закрыть',
+      supportName: 'Поддержка',
     },
 
     // Bonus Rules
@@ -1044,7 +1157,7 @@ export const translations = {
       totalPriceLabel: 'Полная стоимость',
       onlineDepositLabel: 'Предоплата',
       cashDueLabel: 'Наличными',
-      cashDueNote: 'Сейчас спишется только {deposit} онлайн. Остаток {cash} оплачивается наличными на месте при получении награды.',
+      cashDueNote: 'Сейчас спишется только {deposit} онлайн. Остаток {cash} оплачивается наличными на месте.',
       cashDueChatNote: 'К оплате наличными на месте: {amount}',
       bonusPaid: 'Оплачено',
       codeCopied: 'Код скопирован',
@@ -1136,6 +1249,10 @@ export const translations = {
         signInFailed: 'Не вдалося увійти через Google. Спробуйте ще раз.',
         playServicesUnavailable: 'Google Play Services недоступні на цьому пристрої.',
       },
+      apple: {
+        signInFailed: 'Не вдалося увійти через Apple. Спробуйте ще раз.',
+        accountBlocked: 'Цей акаунт заблоковано.',
+      },
       forgotPassword: {
         title: 'Відновлення пароля',
         subtitle: 'Введіть email, і ми надішлемо код для скидання пароля',
@@ -1215,7 +1332,11 @@ export const translations = {
         installCta: 'Оформити розстрочку',
         tourPriceLine1: 'ХОЧУ ДІЗНАТИСЬ',
         tourPriceLine2: 'ВАРТІСТЬ ТУРУ',
-        tourPriceDraft: 'Вітаю! Хочу дізнатися вартість туру.',
+        tourPriceDraft: 'Добрий день! Хочу дізнатися про вартість туру.',
+        tourPriceButton: 'Вартість туру',
+        esimTitle: 'eSIM',
+        esimSubtitle: 'Інтернет у подорожах',
+        esimDraft: 'Вітаю! Хочу дізнатися більше про eSIM для поїздки.',
       },
       installment: {
         homeTitle: 'Розстрочка на подорожі',
@@ -1307,6 +1428,8 @@ export const translations = {
         title: 'Чат',
         online: 'Онлайн',
         fastResponse: 'Швидка відповідь',
+        callManager: 'Викликати менеджера',
+        callManagerModalText: 'Ви можете викликати менеджера, і найближчим часом вільний менеджер вам відповість',
         message: 'Напишіть повідомлення...',
         send: 'Відправити',
         typing: 'Адміністратор друкує...',
@@ -1315,6 +1438,9 @@ export const translations = {
         imageSendError: 'Не вдалося надіслати фото. Спробуйте ще раз.',
         permissionRequired: 'Потрібен дозвіл',
         galleryPermission: 'Дозвольте доступ до галереї, щоб надсилати фото.',
+        micPermission: 'Дозвольте доступ до мікрофона, щоб надсилати голосові повідомлення.',
+        voiceSendError: 'Не вдалося надіслати голосове повідомлення. Спробуйте ще раз.',
+        recording: 'Запис...',
       },
       documents: {
         title: 'Мої документи',
@@ -1366,6 +1492,7 @@ export const translations = {
         adLoading: 'Завантаження...',
         adLoadingMessage: 'Активність ще завантажується. Спробуйте через кілька секунд.',
         bonusReceived: 'Ви отримали {amount}!',
+        received: 'Ви отримали',
         great: 'Чудово!',
         bonusError: 'Не вдалося нарахувати бонуси. Спробуйте пізніше.',
         adError: 'Не вдалося завантажити. Спробуйте пізніше.',
@@ -1395,6 +1522,8 @@ export const translations = {
         pauseViewMessage: 'Наступний ролик через {time}',
         pauseBlockMessage: 'Перерва між блоками, наступний ролик через {time}',
         pauseDailyLimitMessage: 'Денний ліміт {limit} переглядів вичерпано',
+        creditPendingTitle: 'Бонус у дорозі',
+        creditPendingMessage: 'Бонус надійде протягом хвилини — баланс оновиться автоматично.',
         periodResetsAt: 'Ліміт оновиться о 12:00',
         transactionTypes: {
           EARNED_AD_VIEW: 'Винагорода за активність',
@@ -1461,6 +1590,45 @@ export const translations = {
       deleteAccountConfirm: 'Ви впевнені, що хочете видалити акаунт? Цю дію не можна скасувати. Усі ваші дані буде видалено.',
       deleteAccountSuccess: 'Ваш акаунт було видалено.',
       deleteAccountFailed: 'Не вдалося видалити акаунт. Спробуйте ще раз.',
+      privacyPolicyLink: 'Політика конфіденційності',
+    },
+
+    // Charity
+    charity: {
+      title: 'Благодійність',
+      infoText: 'Щомісяця ми збираємо донати всією спільнотою і витрачаємо їх на корм, лікування та покращення умов для притулків — з відеозвітом у групі притулку.',
+      donatedLabel: 'Вже задонатили в TWA:',
+      goalLabel: 'Ціль місяця:',
+      donateButton: 'Зробити внесок у TWA',
+      tagline: 'Зміни життя багатьох тварин 🐾',
+      modalTitle: 'Зробити внесок',
+      amountLabel: 'Сума в TWA',
+      amountPlaceholder: '0.00',
+      confirm: 'Задонатити',
+      cancel: 'Скасувати',
+      invalidAmount: 'Введіть суму більше нуля',
+      insufficientBalance: 'Недостатньо TWA на балансі',
+      donateError: 'Не вдалося надіслати внесок. Спробуйте пізніше.',
+      donateSuccessTitle: 'Дякуємо! ❤️',
+      donateSuccessText: 'Ваш внесок {amount} допоможе притулкам для тварин 🐾',
+      great: 'Чудово!',
+      loadError: 'Не вдалося завантажити статистику зборів',
+    },
+
+    // Доступне оновлення застосунку
+    update: {
+      title: 'Доступна нова версія',
+      text: 'Версія {version} уже доступна — стала краще, красивіше і в новому стилі. Оновіть для кращого досвіду.',
+      later: 'Пізніше',
+      update: 'Оновити',
+    },
+
+    call: {
+      connecting: "З'єднання...",
+      ended: 'Дзвінок завершено',
+      error: 'Не вдалося зателефонувати',
+      close: 'Закрити',
+      supportName: 'Підтримка',
     },
 
     // Bonus Rules
@@ -1578,7 +1746,7 @@ export const translations = {
       totalPriceLabel: 'Повна вартість',
       onlineDepositLabel: 'Передоплата',
       cashDueLabel: 'Готівкою',
-      cashDueNote: 'Зараз спишеться лише {deposit} онлайн. Залишок {cash} оплачується готівкою на місці при отриманні нагороди.',
+      cashDueNote: 'Зараз спишеться лише {deposit} онлайн. Залишок {cash} оплачується готівкою на місці.',
       cashDueChatNote: 'До оплати готівкою на місці: {amount}',
       bonusPaid: 'Оплачено',
       codeCopied: 'Код скопійовано',

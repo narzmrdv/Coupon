@@ -65,6 +65,7 @@ export const ART = {
     r: 0.2,
     inset: 0.035,
   },
+  esim: { src: require('../../../../assets/mockup/esim.png'), ar: 2022 / 415, r: 0.48 },
   tourRu: { src: require('../../../../assets/mockup/tour_button_ru.png'), ar: 1157 / 167, r: 0.24 },
   tour: { src: require('../../../../assets/mockup/tour_button.png'), ar: 1157 / 167, r: 0.24 },
 } as const;
@@ -579,6 +580,31 @@ export function TourPriceArt({
               { text: line2, size: 0.34, lh: 0.4, color: '#FFD60A', font: UI_HEAVY },
             ]
       }
+    />
+  );
+}
+
+/* ───────────────────────────── eSIM ──────────────────────────────────── */
+
+export function EsimArt({
+  title,
+  subtitle,
+  onPress,
+}: {
+  title: string;
+  subtitle: string;
+  onPress: () => void;
+}) {
+  return (
+    <ArtCard
+      art={ART.esim}
+      onPress={onPress}
+      accessibilityLabel={`${title}. ${subtitle}`}
+      box={{ left: 0.3, top: 0.17, right: 0.86 }}
+      lines={[
+        { text: title, size: 0.26, lh: 0.3, color: '#0F172A', font: UI_HEAVY },
+        { text: subtitle, size: 0.155, lh: 0.2, color: '#64748B', font: UI_SEMI },
+      ]}
     />
   );
 }
