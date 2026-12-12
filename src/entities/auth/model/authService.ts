@@ -9,6 +9,7 @@ import {
   VerifyEmailDto,
   ResendCodeDto,
   GoogleAuthDto,
+  AppleAuthDto,
   RequestPasswordResetDto,
   ResetPasswordDto,
 } from '../../../shared/types/auth';
@@ -110,6 +111,16 @@ class AuthService {
 
   async googleAuth(data: GoogleAuthDto): Promise<AuthResponse> {
     const response = await apiClient.post<AuthResponse>(API_CONFIG.ENDPOINTS.AUTH_GOOGLE, data);
+
+    if (response.access_token) {
+      await apiClient.setToken(response.access_token);
+    }
+
+    return response;
+  }
+
+  async appleAuth(data: AppleAuthDto): Promise<AuthResponse> {
+    const response = await apiClient.post<AuthResponse>(API_CONFIG.ENDPOINTS.AUTH_APPLE, data);
 
     if (response.access_token) {
       await apiClient.setToken(response.access_token);

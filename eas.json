@@ -9,12 +9,43 @@
       "distribution": "internal"
     },
     "preview": {
-      "distribution": "internal"
+      "distribution": "internal",
+      "corepack": true,
+      "env": {
+        "EXPO_PUBLIC_ADMOB_APP_ID_ANDROID": "ca-app-pub-1262596537647304~1812256568",
+        "EXPO_PUBLIC_ADMOB_REWARDED_ANDROID_ID": "ca-app-pub-1262596537647304/1691358718",
+        "EXPO_PUBLIC_ADMOB_INTERSTITIAL_ANDROID_ID": "ca-app-pub-1262596537647304/8065195371",
+        "EXPO_PUBLIC_ADMOB_BANNER_ANDROID_ID": "ca-app-pub-1262596537647304/3744852582",
+        "EXPO_PUBLIC_ADMOB_APP_ID_IOS": "ca-app-pub-1262596537647304~4182203374",
+        "EXPO_PUBLIC_ADMOB_REWARDED_IOS_ID": "ca-app-pub-1262596537647304/2255880207",
+        "EXPO_PUBLIC_ADMOB_INTERSTITIAL_IOS_ID": "ca-app-pub-1262596537647304/9340163303",
+        "EXPO_PUBLIC_ADMOB_BANNER_IOS_ID": "ca-app-pub-1262596537647304/3739131070",
+        "EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID": "725389255854-oehv08h88l05ish0o5kn6q8oenlqfel7.apps.googleusercontent.com",
+        "EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID": "725389255854-a01uskb9hcok7abk5ujh8e1pnn2pub10.apps.googleusercontent.com",
+        "EXPO_PUBLIC_GOOGLE_IOS_URL_SCHEME": "com.googleusercontent.apps.725389255854-a01uskb9hcok7abk5ujh8e1pnn2pub10",
+        "EXPO_PUBLIC_APPODEAL_APP_KEY_ANDROID": "27d89b88eb2f908c145a57a387ff940b33f515d4c7ba99a4",
+        "EXPO_PUBLIC_APPODEAL_APP_KEY_IOS": "1b60845d269fbaec933caede41771d0bb89794569e8f0872"
+      }
     },
     "production": {
       "autoIncrement": true,
       "corepack": true,
-      "environment": "production"
+      "environment": "production",
+      "env": {
+        "EXPO_PUBLIC_ADMOB_APP_ID_ANDROID": "ca-app-pub-1262596537647304~1812256568",
+        "EXPO_PUBLIC_ADMOB_REWARDED_ANDROID_ID": "ca-app-pub-1262596537647304/1691358718",
+        "EXPO_PUBLIC_ADMOB_INTERSTITIAL_ANDROID_ID": "ca-app-pub-1262596537647304/8065195371",
+        "EXPO_PUBLIC_ADMOB_BANNER_ANDROID_ID": "ca-app-pub-1262596537647304/3744852582",
+        "EXPO_PUBLIC_ADMOB_APP_ID_IOS": "ca-app-pub-1262596537647304~4182203374",
+        "EXPO_PUBLIC_ADMOB_REWARDED_IOS_ID": "ca-app-pub-1262596537647304/2255880207",
+        "EXPO_PUBLIC_ADMOB_INTERSTITIAL_IOS_ID": "ca-app-pub-1262596537647304/9340163303",
+        "EXPO_PUBLIC_ADMOB_BANNER_IOS_ID": "ca-app-pub-1262596537647304/3739131070",
+        "EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID": "725389255854-oehv08h88l05ish0o5kn6q8oenlqfel7.apps.googleusercontent.com",
+        "EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID": "725389255854-a01uskb9hcok7abk5ujh8e1pnn2pub10.apps.googleusercontent.com",
+        "EXPO_PUBLIC_GOOGLE_IOS_URL_SCHEME": "com.googleusercontent.apps.725389255854-a01uskb9hcok7abk5ujh8e1pnn2pub10",
+        "EXPO_PUBLIC_APPODEAL_APP_KEY_ANDROID": "27d89b88eb2f908c145a57a387ff940b33f515d4c7ba99a4",
+        "EXPO_PUBLIC_APPODEAL_APP_KEY_IOS": "1b60845d269fbaec933caede41771d0bb89794569e8f0872"
+      }
     }
   },
   "submit": {

@@ -1,43 +1,49 @@
 import {
+  Dimensions,
+  ImageBackground,
   View,
   Text,
   StyleSheet,
   ScrollView,
   TouchableOpacity,
   Image,
-  ImageBackground,
   TextInput,
   useWindowDimensions,
   RefreshControl,
-  Alert,
   Linking,
+  Animated,
+  Pressable,
+  Platform,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import {
-  Settings,
-  Languages,
-  Plane,
-  User,
-  Camera,
-  Pencil,
-  ChevronRight,
-  ShoppingBag,
-  Trophy,
-  Facebook,
-} from 'lucide-react-native';
+import { LinearGradient } from 'expo-linear-gradient';
+import { Settings, Languages, User, Camera, Pencil, ChevronRight } from 'lucide-react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as ImagePicker from 'expo-image-picker';
 import { apiClient } from '@/shared/lib/api/apiClient';
 import { API_CONFIG } from '@/shared/config/api';
 import { useLanguage, useDeleteAccount, useBonus } from '../../shared/lib/hooks';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
-import { useCallback, useState, useEffect } from 'react';
+import React, { useCallback, useState, useEffect } from 'react';
 import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import type { CompositeNavigationProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { AirplaneBackground } from '../../shared/ui/AirplaneBackground';
 import { AdBanner } from '@/features/ads/ui/AdBanner';
 import { RewardedAdButton } from '@/features/ads/ui/RewardedAdButton';
+import { AdvertiseRow } from '@/features/home/ui/HomeCards';
+import {
+  ArtTile,
+  BalanceArt,
+  EsimArt,
+  QuickArt,
+  TourPriceArt,
+} from '@/features/home/ui/ArtCards';
+import { WinnersTicker } from '@/features/prize-wheel/ui/WinnersTicker';
+import { wheelApi } from '@/features/prize-wheel/api/wheelApi';
+import { usePressPulse, useBreathe } from '@/shared/ui/PressPulse';
+import { AppAlert, useAppAlert } from '@/shared/ui/AppAlert';
+import { HOME_BOLD, HOME_MED } from '@/shared/ui/fonts';
 import {
   wp,
   hp,
@@ -54,30 +60,42 @@ const WHEEL_TITLE: Record<string, string> = {
   uk: 'Колесо удачі',
 };
 
-const FACEBOOK_PAGE_URL = 'https://www.facebook.com/share/g/1JPvHcmJTq';
+// eSIM isn't working yet — hide the entry point until it is. Flip this back
+// to re-show the card; nothing else about it needs to change.
+const ESIM_ENABLED = false;
 
-// buy_twa.png's own aspect ratio (coin icon + "TWA" baked in; "Buy" was
-// erased from the graphic so it can be overlaid as translatable text).
-const BUY_BUTTON_IMAGE_RATIO = 1822 / 544;
+/** Header lettering scales with the width WITHOUT rounding to whole pixels:
+ * wp() rounds, and 11.5 vs 12 is already a visible 8% in the greeting's width. */
+const exact = (n: number) => (n * Dimensions.get('window').width) / 393;
+/** Ink of David's home mockup (name, greeting, header icons). */
+const NAVY = '#13117E';
+const FACEBOOK_PAGE_URL = 'https://www.facebook.com/share/g/1JPvHcmJTq';
+/**
+ * Telegram username (without @) advertisers write to from the "Ваша реклама в
+ * приложении!" tile — David's, 05.11. The link carries a ready message.
+ * Empty → the in-app chat with the manager opens instead.
+ */
+const ADVERTISE_TELEGRAM = 'Bossdavill';
 
 type MainTabParamList = {
   Home: undefined;
-  Chat: undefined;
+  Chat: { draftMessage?: string } | undefined;
   Documents: undefined;
 };
 
 type RootStackParamList = {
   MainTabs: undefined;
   BonusShop: undefined;
+  Charity: undefined;
   Settings: undefined;
   LuckyTicket: undefined;
   WheelOfFortune: undefined;
   MysteryBox: undefined;
   TopUp: undefined;
-  InstallmentCalculator:
-    | { tourId?: number; amount?: number }
-    | undefined;
+  InstallmentCalculator: { tourId?: number; amount?: number } | undefined;
   InstallmentsList: undefined;
+  TopPlayers: undefined;
+  Esim: undefined;
 };
 
 type NavigationProp = CompositeNavigationProp<
@@ -87,6 +105,7 @@ type NavigationProp = CompositeNavigationProp<
 
 export const HomePage = () => {
   const { t, language, setLanguage } = useLanguage();
+  const wheelLang = language === 'en' || language === 'uk' ? language : 'ru';
   const deleteAccountMutation = useDeleteAccount();
   const navigation = useNavigation<NavigationProp>();
   const { width } = useWindowDimensions();
@@ -94,19 +113,52 @@ export const HomePage = () => {
   const userBalance = balance?.available || 0;
 
   const [refreshing, setRefreshing] = useState(false);
-  const DEFAULT_NICKNAME = language === 'en' ? 'User' : language === 'uk' ? 'Користувач' : 'Пользователь';
+  const DEFAULT_NICKNAME = language === 'en' ? 'User' : 'Юзер';
   const [nickname, setNickname] = useState(DEFAULT_NICKNAME);
   const [avatarUri, setAvatarUri] = useState<string | null>(null);
   const [editingNickname, setEditingNickname] = useState(false);
   const [nicknameInput, setNicknameInput] = useState('');
+  const [avatarPickerVisible, setAvatarPickerVisible] = useState(false);
+  const { showAlert, alertProps } = useAppAlert();
 
   useEffect(() => {
-    AsyncStorage.multiGet(['@profile_nickname', '@profile_avatar']).then((pairs) => {
-      const nick = pairs[0][1];
-      const avatar = pairs[1][1];
-      if (nick) setNickname(nick);
-      if (avatar) setAvatarUri(avatar);
-    });
+    AsyncStorage.multiGet(['@profile_nickname', '@profile_avatar_url', '@profile_avatar']).then(
+      (pairs) => {
+        const nick = pairs[0][1];
+        const avatarUrl = pairs[1][1];
+        const localAvatar = pairs[2][1];
+        if (nick) setNickname(nick);
+        // The server URL survives app updates/reinstalls; the device-local
+        // file:// path (from the picker's cache) does not, which is why the
+        // avatar used to "disappear" after updating the app. Prefer the
+        // stable URL and only fall back to the local file for a user who
+        // picked a photo but whose upload hasn't finished/synced yet.
+        if (avatarUrl) setAvatarUri(avatarUrl);
+        else if (localAvatar) setAvatarUri(localAvatar);
+      }
+    );
+    // The nickname used to be AsyncStorage-only too, so it was wiped on every
+    // reinstall exactly like the avatar was. The server copy (set via
+    // handleSaveNickname below) is the source of truth once it exists.
+    apiClient
+      .get<{ name?: string; email?: string; avatarUrl?: string | null }>(
+        API_CONFIG.ENDPOINTS.AUTH_PROFILE
+      )
+      .then((res) => {
+        const serverName = res?.name;
+        const serverAvatar = res?.avatarUrl;
+        // `name` defaults to the account's email until the user picks a
+        // nickname (see /auth/register) — never show that as a "nickname".
+        if (serverName && serverName !== res?.email) {
+          setNickname(serverName);
+          void AsyncStorage.setItem('@profile_nickname', serverName);
+        }
+        if (serverAvatar) {
+          setAvatarUri(serverAvatar);
+          void AsyncStorage.setItem('@profile_avatar_url', serverAvatar);
+        }
+      })
+      .catch(() => {});
   }, []);
 
   // Saves locally for instant display AND uploads to the server so other
@@ -121,14 +173,17 @@ export const HomePage = () => {
       const type = match ? `image/${match[1]}` : 'image/jpeg';
       const formData = new FormData();
       formData.append('file', { uri, name: filename, type } as any);
-      const response = await apiClient.getInstance().post<{ url?: string; filename?: string }>(
-        API_CONFIG.ENDPOINTS.BONUS.UPLOAD,
-        formData,
-        { headers: { 'Content-Type': 'multipart/form-data' } },
-      );
+      const response = await apiClient
+        .getInstance()
+        .post<{ url?: string; filename?: string }>(API_CONFIG.ENDPOINTS.BONUS.UPLOAD, formData, {
+          headers: { 'Content-Type': 'multipart/form-data' },
+        });
       const uploadedUrl = response.data?.url;
       if (uploadedUrl) {
         await AsyncStorage.setItem('@profile_avatar_url', uploadedUrl);
+        // Switch to the stable URL right away so this session already
+        // matches what a fresh app start would show after an update.
+        setAvatarUri(uploadedUrl);
       }
     } catch (error) {
       if (__DEV__) console.error('[HomePage] Failed to upload avatar:', error);
@@ -138,58 +193,54 @@ export const HomePage = () => {
   };
 
   const handleAvatarPress = () => {
-    Alert.alert('Фото профиля', 'Выберите источник', [
-      {
-        text: 'Галерея',
-        onPress: async () => {
-          try {
-            const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
-            if (!perm.granted) {
-              Alert.alert('Нет доступа', 'Нужно разрешение на доступ к галерее');
-              return;
-            }
-            // No native crop step — the avatar circle already clips
-            // whatever's picked via CSS (borderRadius + cover), and the
-            // system crop dialog was a confusing extra step with no clear
-            // "done" affordance on some devices/launchers.
-            const result = await ImagePicker.launchImageLibraryAsync({
-              mediaTypes: ImagePicker.MediaTypeOptions.Images,
-              allowsEditing: false,
-              quality: 0.8,
-            });
-            if (!result.canceled && result.assets[0]) {
-              await persistAvatar(result.assets[0].uri);
-            }
-          } catch (error: any) {
-            if (__DEV__) console.error('[HomePage] Gallery avatar pick failed:', error);
-            Alert.alert('Ошибка', error?.message || 'Не удалось выбрать фото. Попробуйте ещё раз.');
-          }
-        },
-      },
-      {
-        text: 'Камера',
-        onPress: async () => {
-          try {
-            const perm = await ImagePicker.requestCameraPermissionsAsync();
-            if (perm.status !== 'granted') {
-              Alert.alert('Нет доступа', 'Нужно разрешение на использование камеры');
-              return;
-            }
-            const result = await ImagePicker.launchCameraAsync({
-              allowsEditing: false,
-              quality: 0.8,
-            });
-            if (!result.canceled && result.assets[0]) {
-              await persistAvatar(result.assets[0].uri);
-            }
-          } catch (error: any) {
-            if (__DEV__) console.error('[HomePage] Camera avatar pick failed:', error);
-            Alert.alert('Ошибка', error?.message || 'Не удалось сделать фото. Попробуйте ещё раз.');
-          }
-        },
-      },
-      { text: 'Отмена', style: 'cancel' },
-    ]);
+    setAvatarPickerVisible(true);
+  };
+
+  const pickAvatarFromGallery = async () => {
+    setAvatarPickerVisible(false);
+    try {
+      const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (!perm.granted) {
+        showAlert('Нет доступа', 'Нужно разрешение на доступ к галерее');
+        return;
+      }
+      // No native crop step — the avatar circle already clips
+      // whatever's picked via CSS (borderRadius + cover), and the
+      // system crop dialog was a confusing extra step with no clear
+      // "done" affordance on some devices/launchers.
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ImagePicker.MediaTypeOptions.Images,
+        allowsEditing: false,
+        quality: 0.8,
+      });
+      if (!result.canceled && result.assets[0]) {
+        await persistAvatar(result.assets[0].uri);
+      }
+    } catch (error: any) {
+      if (__DEV__) console.error('[HomePage] Gallery avatar pick failed:', error);
+      showAlert('Ошибка', error?.message || 'Не удалось выбрать фото. Попробуйте ещё раз.');
+    }
+  };
+
+  const pickAvatarFromCamera = async () => {
+    setAvatarPickerVisible(false);
+    try {
+      const perm = await ImagePicker.requestCameraPermissionsAsync();
+      if (perm.status !== 'granted') {
+        showAlert('Нет доступа', 'Нужно разрешение на использование камеры');
+        return;
+      }
+      const result = await ImagePicker.launchCameraAsync({
+        allowsEditing: false,
+        quality: 0.8,
+      });
+      if (!result.canceled && result.assets[0]) {
+        await persistAvatar(result.assets[0].uri);
+      }
+    } catch (error: any) {
+      if (__DEV__) console.error('[HomePage] Camera avatar pick failed:', error);
+      showAlert('Ошибка', error?.message || 'Не удалось сделать фото. Попробуйте ещё раз.');
+    }
   };
 
   const handleSaveNickname = async () => {
@@ -197,6 +248,14 @@ export const HomePage = () => {
     setNickname(trimmed);
     setEditingNickname(false);
     await AsyncStorage.setItem('@profile_nickname', trimmed);
+    if (trimmed === DEFAULT_NICKNAME) return;
+    try {
+      // Saves server-side so it survives a reinstall, same as the avatar —
+      // not fatal if it fails, the nickname still shows locally this session.
+      await apiClient.put(API_CONFIG.ENDPOINTS.AUTH_PROFILE, { name: trimmed });
+    } catch (error) {
+      if (__DEV__) console.error('[HomePage] Failed to sync nickname:', error);
+    }
   };
 
   // Обновлять баланс при возврате на экран
@@ -232,16 +291,16 @@ export const HomePage = () => {
       case 'en':
         return 'EN';
       case 'ru':
-        return 'РУ';
+        return 'RU';
       case 'uk':
-        return 'УК';
+        return 'UA';
       default:
         return 'EN';
     }
   };
 
   const handleDeleteAccount = () => {
-    Alert.alert(t.common.deleteAccount, t.common.deleteAccountConfirm, [
+    showAlert(t.common.deleteAccount, t.common.deleteAccountConfirm, [
       {
         text: t.common.cancel,
         style: 'cancel',
@@ -252,7 +311,7 @@ export const HomePage = () => {
           try {
             await deleteAccountMutation.mutateAsync();
           } catch (error: any) {
-            Alert.alert(t.common.error, t.common.deleteAccountFailed);
+            showAlert(t.common.error, t.common.deleteAccountFailed);
           }
         },
         style: 'destructive',
@@ -264,46 +323,67 @@ export const HomePage = () => {
     navigation.navigate('Settings');
   };
 
+  const handleOpenCharity = () => {
+    navigation.navigate('Charity');
+  };
+
   // en uses a period, ru/uk use a comma — toLocaleString() alone doesn't
   // reliably follow app language on Hermes, which defaults to its own locale
   // regardless of what language the user picked in-app.
   const formattedBalance = userBalance.toFixed(2).replace('.', language === 'en' ? '.' : ',');
 
+  const handleAdvertise = () => {
+    const draft = t.main.home.advertiseDraft;
+    if (ADVERTISE_TELEGRAM) {
+      void Linking.openURL(`https://t.me/${ADVERTISE_TELEGRAM}?text=${encodeURIComponent(draft)}`);
+      return;
+    }
+    navigation.navigate('Chat', { draftMessage: draft });
+  };
+
   const handleOpenFacebook = () => {
     if (!FACEBOOK_PAGE_URL) {
-      Alert.alert(t.common.error, 'Facebook page URL is not configured yet.');
+      showAlert(t.common.error, 'Facebook page URL is not configured yet.');
       return;
     }
     void Linking.openURL(FACEBOOK_PAGE_URL);
   };
 
-  const handleOpenTops = () => {
-    // No leaderboard screen/backend yet — placeholder until that feature exists.
-    Alert.alert(t.main.home.topsTitle, language === 'en' ? 'Coming soon' : language === 'uk' ? 'Скоро' : 'Скоро');
-  };
+  const handleOpenTops = () => navigation.navigate('TopPlayers');
+
+  const greetingParts = t.main.home.greeting
+    .replace(/\s*\p{Extended_Pictographic}\uFE0F?/gu, '')
+    .split('TWA');
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
       <AirplaneBackground />
       <ScrollView
-          showsVerticalScrollIndicator={false}
-          refreshControl={
-            <RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={['#0EA5E9']} />
-          }>
+        showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={['#0EA5E9']} />
+        }>
         {/* Header */}
         <View style={styles.header}>
           <View style={styles.profileRow}>
             {/* Avatar */}
-            <TouchableOpacity onPress={handleAvatarPress} activeOpacity={0.8} style={styles.avatarWrapper}>
+            <TouchableOpacity
+              onPress={handleAvatarPress}
+              activeOpacity={0.8}
+              style={styles.avatarWrapper}>
               {avatarUri ? (
-                <Image source={{ uri: avatarUri }} style={styles.avatarImage} />
+                <Image
+                  source={{ uri: avatarUri }}
+                  style={styles.avatarImage}
+                  onError={() => setAvatarUri(null)}
+                />
               ) : (
                 <View style={styles.avatarPlaceholder}>
-                  <User size={30} color="#0EA5E9" strokeWidth={2} />
+                  <User size={wp(34)} color="#0EA5E9" strokeWidth={2} />
                 </View>
               )}
               <View style={styles.cameraOverlay}>
-                <Camera size={14} color="#FFFFFF" strokeWidth={2} />
+                <Camera size={wp(13)} color="#FFFFFF" strokeWidth={2.4} />
               </View>
             </TouchableOpacity>
 
@@ -322,163 +402,185 @@ export const HomePage = () => {
                     maxLength={30}
                   />
                 ) : (
-                  <Text style={styles.nicknameText}>{nickname}</Text>
+                  <View style={styles.nicknameClip}>
+                    <Text style={styles.nicknameText} numberOfLines={1}>
+                      {nickname}
+                    </Text>
+                    {nickname.length > 8 && (
+                      <LinearGradient
+                        colors={['rgba(248, 250, 252, 0)', '#F8FAFC']}
+                        start={{ x: 0, y: 0 }}
+                        end={{ x: 1, y: 0 }}
+                        style={styles.nicknameFade}
+                        pointerEvents="none"
+                      />
+                    )}
+                  </View>
                 )}
                 {!editingNickname && (
                   <TouchableOpacity
-                    onPress={() => { setNicknameInput(nickname); setEditingNickname(true); }}
+                    onPress={() => {
+                      setNicknameInput(nickname);
+                      setEditingNickname(true);
+                    }}
                     hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
-                    <Pencil size={13} color="#64748B" strokeWidth={2} />
+                    <Pencil size={wp(15.5)} color={NAVY} strokeWidth={2.4} />
                   </TouchableOpacity>
                 )}
               </View>
-              <Text style={styles.welcomeText}>{t.main.home.greeting}</Text>
+              {/* David, 11.11: lettering as in his mockup, «TWA» bold, no emoji */}
+              <Text style={styles.welcomeText} numberOfLines={2}>
+                {greetingParts[0]}
+                {greetingParts.length > 1 && <Text style={styles.welcomeBrand}>TWA</Text>}
+                {greetingParts[1]}
+              </Text>
             </View>
           </View>
 
           <View style={styles.headerActions}>
+            {/* Charity hidden on iOS: Apple rejected 1.0.72 under Guideline
+                3.2.2(iv) — in-app charitable donations aren't allowed unless
+                the org is an approved Benevity/Candid nonprofit. Stays
+                Android-only until that's resolved; the screen/route itself
+                is untouched. */}
+            {Platform.OS !== 'ios' && (
+              <TouchableOpacity
+                style={styles.donateIconButton}
+                onPress={handleOpenCharity}
+                activeOpacity={0.7}>
+                <Image source={require('../../../assets/donate_icon.png')} style={styles.donateIcon} />
+              </TouchableOpacity>
+            )}
             <TouchableOpacity
               style={styles.settingsIconButton}
               onPress={handleOpenSettings}
               activeOpacity={0.7}>
-              <Settings size={sizes.iconMD} color="#0EA5E9" strokeWidth={2} />
+              <Settings size={wp(24)} color={NAVY} strokeWidth={2.1} />
             </TouchableOpacity>
             <TouchableOpacity
               style={styles.languageButton}
               onPress={toggleLanguage}
               activeOpacity={0.7}>
-              <Languages size={sizes.iconMD} color="#0EA5E9" strokeWidth={2} />
+              <Languages size={wp(19)} color={NAVY} strokeWidth={2.1} />
               <Text style={styles.languageText}>{getLanguageLabel()}</Text>
             </TouchableOpacity>
           </View>
         </View>
 
-        {/* Main Banner - Balance Card */}
+        {/* Balance — David's mockup 09.11, art cut from it, text live */}
         <View style={styles.bannerSection}>
-          <ImageBackground
-            source={require('../../../assets/header.png')}
-            style={styles.balanceBanner}
-            imageStyle={styles.balanceBannerImage}
-            resizeMode="cover">
-            {/* Padding lives here, not on the ImageBackground's own style —
-                ImageBackground internally gives its <Image> a width equal to
-                this style's width value, and RN resolves that percentage
-                against the parent's content box (i.e. minus its own
-                padding). Padding on the same style you're feeding the image
-                shrinks the image itself, leaving a gap where the card's
-                backgroundColor shows through. */}
-            <View style={styles.balanceBannerContent}>
-              <View style={styles.balanceLabelRow}>
-                <Plane size={18} color="#FFFFFF" strokeWidth={2.5} />
-                <Text style={styles.balanceBannerLabel}>{t.main.home.balance}</Text>
-              </View>
-              <View style={styles.balanceAmountRow}>
-                <Text style={styles.balanceBannerAmount}>{formattedBalance}</Text>
-                <Text style={styles.balanceBannerUnit}>TWA</Text>
-              </View>
-              <Text style={styles.balanceBannerHint}>{t.main.home.hint}</Text>
-              <View style={styles.balanceButtonsRow}>
-                <View style={styles.adButtonSlot}>
-                  <RewardedAdButton onSuccess={() => void fetchBalance()} />
-                </View>
-                <View style={styles.buyButtonSlot}>
-                  <TouchableOpacity
-                    activeOpacity={0.85}
-                    onPress={() => navigation.navigate('TopUp')}
-                    accessibilityRole="button"
-                    accessibilityLabel={`${t.main.home.buyTwaBtn} TWA`}
-                    style={styles.buyImageButtonWrapper}>
-                    <Image
-                      source={require('../../../assets/buy_twa.png')}
-                      style={styles.buyButtonImage}
-                      resizeMode="contain"
-                    />
-                    {/* "TWA" stays baked into the graphic — only "Купить"
-                        is overlaid so it changes with the app language. */}
-                    <View style={styles.buyButtonTitleSlot} pointerEvents="none">
-                      <Text style={styles.buyButtonTitleText} numberOfLines={1}>
-                        {t.main.home.buyTwaBtn}
-                      </Text>
-                    </View>
-                  </TouchableOpacity>
-                </View>
-              </View>
-            </View>
-          </ImageBackground>
-        </View>
-
-        {/* Shop */}
-        <View style={styles.shopSection}>
-          <TouchableOpacity
-            activeOpacity={0.85}
-            style={styles.shopCard}
-            onPress={() => navigation.navigate('BonusShop')}>
-            <View style={styles.shopIconBox}>
-              <ShoppingBag size={wp(24)} color="#0EA5E9" strokeWidth={2.2} />
-            </View>
-            <View style={styles.shopTextBox}>
-              <Text style={styles.shopTitle}>{t.main.home.shopTitle}</Text>
-              <Text style={styles.shopSubtitle}>{t.main.home.shopSubtitle}</Text>
-            </View>
-            <ChevronRight size={wp(20)} color="#94A3B8" strokeWidth={2} />
-          </TouchableOpacity>
-        </View>
-
-        {/* Wheel of Fortune */}
-        <View style={styles.wheelSection}>
-          <TouchableOpacity
-            activeOpacity={0.9}
-            onPress={() => navigation.navigate('WheelOfFortune')}>
-            <ImageBackground
-              source={require('../../../assets/koleso.png')}
-              style={styles.wheelBanner}
-              imageStyle={styles.wheelBannerImage}
-              resizeMode="cover">
-              <View style={styles.wheelBannerContent}>
-                <Text style={styles.wheelTitle}>
-                  {WHEEL_TITLE[language] ?? WHEEL_TITLE.ru}
-                </Text>
-                <Text style={styles.wheelSubtitle}>{t.main.home.wheelSubtitle}</Text>
-                <View style={styles.playNowButton}>
-                  <Text style={styles.playNowButtonText}>{t.main.home.playNow}</Text>
-                  <ChevronRight size={wp(16)} color="#1E293B" strokeWidth={2.5} />
-                </View>
-              </View>
-            </ImageBackground>
-          </TouchableOpacity>
-        </View>
-
-        {/* Quick actions */}
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>{t.main.home.quickActions}</Text>
-          <View style={styles.gamesContainer}>
-            <TouchableOpacity
-              style={styles.gameItem}
-              onPress={handleOpenFacebook}
-              activeOpacity={0.82}>
-              <View style={[styles.quickActionIconBox, styles.facebookIconBox]}>
-                <Facebook size={wp(22)} color="#1877F2" strokeWidth={2} fill="#1877F2" />
-              </View>
-              <View style={styles.gameInfo}>
-                <Text style={styles.gameTitle}>{t.main.home.facebookTitle}</Text>
-                <Text style={styles.gameSubtitle}>{t.main.home.facebookSubtitle}</Text>
-              </View>
-              <ChevronRight size={wp(18)} color="#94A3B8" strokeWidth={2} />
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={[styles.gameItem, styles.gameItemLast]}
-              onPress={handleOpenTops}
-              activeOpacity={0.82}>
-              <View style={[styles.quickActionIconBox, styles.topsIconBox]}>
-                <Trophy size={wp(22)} color="#8B5CF6" strokeWidth={2} />
-              </View>
-              <View style={styles.gameInfo}>
-                <Text style={styles.gameTitle}>{t.main.home.topsTitle}</Text>
-                <Text style={styles.gameSubtitle}>{t.main.home.topsSubtitle}</Text>
-              </View>
-              <ChevronRight size={wp(18)} color="#94A3B8" strokeWidth={2} />
-            </TouchableOpacity>
+          <BalanceArt label={t.main.home.balance} amount={formattedBalance} unit="TWA" />
+          <View style={styles.tilesRow}>
+            <RewardedAdButton variant="tile" onSuccess={() => void fetchBalance()} />
+            <ArtTile
+              kind="buy"
+              title={t.main.home.buyTwaTitle.replace(/ (?=\S+$)/, '\n')}
+              onPress={() => navigation.navigate('TopUp')}
+            />
+            <ArtTile
+              kind="shop"
+              title={t.main.home.shopTitle}
+              sub={t.main.home.shopSubtitle}
+              subTone="navy"
+              onPress={() => navigation.navigate('BonusShop')}
+            />
           </View>
+        </View>
+
+        {/* «Хочу узнать стоимость тура» — swapped with eSIM below it, so this
+            stronger call-to-action leads right after the balance tiles. */}
+        <View style={styles.cardSection}>
+          <TourPriceArt
+            lang={language}
+            line1={t.main.home.tourPriceLine1}
+            line2={t.main.home.tourPriceLine2}
+            onPress={() =>
+              navigation.navigate('Chat', { draftMessage: t.main.home.tourPriceDraft })
+            }
+          />
+        </View>
+
+        {/* Wheel of Fortune — hidden on iOS: Apple rejected 1.0.71 under
+            Guideline "Gaming, Gambling, and Lotteries" because paid spins
+            are funded from a balance that can be bought with real money
+            (EUR) and can pay out more of it. Pending a compliant redesign
+            (free-spins-only) or a business-entity account, this entry point
+            stays Android-only; the screen/route itself is untouched. */}
+        {Platform.OS !== 'ios' && (
+          <View style={styles.wheelSection}>
+            <PulseCard onPress={() => navigation.navigate('WheelOfFortune')}>
+              {(pulse) => (
+                // David, 11.11: the card as it was in the app (koleso), only its
+                // slots now show the prizes of the game wheel
+                <ImageBackground
+                  source={require('../../../assets/koleso_prizes.png')}
+                  style={styles.wheelBanner}
+                  imageStyle={styles.wheelBannerImage}
+                  resizeMode="cover">
+                  <View style={styles.wheelBannerContent}>
+                    <Text style={styles.wheelTitle}>{WHEEL_TITLE[language] ?? WHEEL_TITLE.ru}</Text>
+                    {/* ad button lives on the wheel card now (David, 04.11): one ad = one spin */}
+                    <View style={styles.wheelAdSlot}>
+                      <RewardedAdButton variant="capsule" onSuccess={() => void fetchBalance()} />
+                    </View>
+                    <Animated.View
+                      style={[
+                        styles.playNowButton,
+                        { transform: [{ scale: pulse.scale }, { scale: pulse.breathe }] },
+                      ]}>
+                      <Text style={styles.playNowButtonText}>{t.main.home.playNow}</Text>
+                      <ChevronRight size={wp(16)} color="#1E293B" strokeWidth={2.5} />
+                      <Animated.View pointerEvents="none" style={pulse.ringStyle} />
+                    </Animated.View>
+                    {/* Real recent wins — "others win, so can I" (David's idea). */}
+                    <WinnersTicker api={wheelApi} lang={wheelLang} compact />
+                  </View>
+                </ImageBackground>
+              )}
+            </PulseCard>
+          </View>
+        )}
+
+        {/* eSIM — David's mockup art (esim.png) with live text, same pattern as the tiles above */}
+        {ESIM_ENABLED && (
+          <View style={styles.esimCard}>
+            <EsimArt
+              title={t.main.home.esimTitle}
+              subtitle={t.main.home.esimSubtitle}
+              onPress={() => navigation.navigate('Esim')}
+            />
+          </View>
+        )}
+
+        {/* Quick actions — two cards side by side (David, 09.11) */}
+        <View style={styles.section}>
+          <View style={styles.sectionTitleWrap}>
+            <Text style={styles.sectionTitle}>⚡ {t.main.home.quickActions}</Text>
+          </View>
+          <View style={styles.quickRow}>
+            <QuickArt
+              kind="fb"
+              title={t.main.home.facebookTitle}
+              subtitle={t.main.home.facebookSubtitle}
+              onPress={handleOpenFacebook}
+            />
+            <QuickArt
+              kind="tops"
+              title={t.main.home.topsTitle}
+              subtitle={t.main.home.topsSubtitle}
+              onPress={handleOpenTops}
+            />
+          </View>
+        </View>
+
+        {/* "Ваша реклама в приложении!" — kept from the first task, now its own row */}
+        <View style={styles.cardSection}>
+          <AdvertiseRow
+            tag={t.main.home.advertiseTag}
+            line1={t.main.home.advertiseLine1}
+            line2={t.main.home.advertiseLine2}
+            onPress={handleAdvertise}
+          />
         </View>
 
         {/* Banner Ad — между секциями */}
@@ -486,88 +588,166 @@ export const HomePage = () => {
           <AdBanner />
         </View>
 
-        <View style={{ height: hp(140) }} />
+        <View style={{ height: hp(90) }} />
       </ScrollView>
+
+      <AppAlert
+        visible={avatarPickerVisible}
+        title="Фото профиля"
+        message="Выберите источник"
+        onRequestClose={() => setAvatarPickerVisible(false)}
+        actions={[
+          { label: 'Галерея', onPress: pickAvatarFromGallery },
+          { label: 'Камера', onPress: pickAvatarFromCamera },
+          { label: 'Отмена', variant: 'cancel', onPress: () => setAvatarPickerVisible(false) },
+        ]}
+      />
+
+      <AppAlert {...alertProps} />
     </SafeAreaView>
   );
 };
 
+type CardPulse = {
+  scale: Animated.Value;
+  breathe: Animated.AnimatedInterpolation<number>;
+  ringStyle: ReturnType<typeof usePressPulse>['ringStyle'];
+};
+
+/**
+ * The wheel card: the whole card is the tap target, the "Играть сейчас"
+ * button answers it — sinks on touch, springs back with a ring pulse, and
+ * breathes softly every few seconds to invite a tap.
+ */
+function PulseCard({
+  onPress,
+  children,
+}: {
+  onPress: () => void;
+  children: (p: CardPulse) => React.ReactNode;
+}) {
+  const p = usePressPulse({ ringRadius: wp(18) });
+  const breathe = useBreathe();
+  return (
+    <Pressable
+      // let the pulse play before the screen changes
+      onPress={() => setTimeout(onPress, 160)}
+      onPressIn={p.onPressIn}
+      onPressOut={p.onPressOut}
+      accessibilityRole="button">
+      {children({ scale: p.scale, breathe, ringStyle: p.ringStyle })}
+    </Pressable>
+  );
+}
+
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#F8FAFC',
+    backgroundColor: '#F7FAFF', // the mockup's page colour
   },
   header: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     paddingHorizontal: wp(16),
-    paddingTop: hp(16),
-    paddingBottom: hp(8),
+    paddingTop: wp(43), // a row of planes above the header (mockup)
+    paddingBottom: 0,
   },
+  // David 12.11: «точь-в-точь как на картинке» - every size below is measured
+  // on his mockup home_balance_0911 (1 px there = 0.437 dp: the balance card,
+  // 823 px wide there, is 360 dp here) and scales with the screen width.
   profileRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: wp(12),
+    gap: wp(13),
+    flex: 1,
+    marginRight: wp(8),
   },
   avatarWrapper: {
-    width: wp(52),
-    height: wp(52),
-    borderRadius: wp(26),
+    width: wp(64),
+    height: wp(64),
+    borderRadius: wp(32),
     position: 'relative',
   },
   avatarImage: {
-    width: wp(52),
-    height: wp(52),
-    borderRadius: wp(26),
+    width: wp(64),
+    height: wp(64),
+    borderRadius: wp(32),
     resizeMode: 'cover',
   },
   avatarPlaceholder: {
-    width: wp(52),
-    height: wp(52),
-    borderRadius: wp(26),
+    width: wp(64),
+    height: wp(64),
+    borderRadius: wp(32),
     backgroundColor: '#E0F2FE',
     justifyContent: 'center',
     alignItems: 'center',
-    borderWidth: 2,
+    borderWidth: 1.5,
     borderColor: '#BAE6FD',
   },
   cameraOverlay: {
     position: 'absolute',
-    bottom: -3,
-    right: -3,
-    width: wp(26),
-    height: wp(26),
-    borderRadius: wp(13),
-    backgroundColor: '#29B5C3',
+    bottom: -wp(2),
+    right: -wp(3),
+    width: wp(24),
+    height: wp(24),
+    borderRadius: wp(12),
+    backgroundColor: '#1E88E5',
     justifyContent: 'center',
     alignItems: 'center',
-    borderWidth: 2.5,
+    borderWidth: 1.5,
     borderColor: '#FFFFFF',
   },
+  // page-coloured backing: the plane lattice slides under the name and the
+  // greeting like under the buttons, never across the letters (David 12.11:
+  // planes must not blend into other elements)
   profileTextColumn: {
     justifyContent: 'center',
+    flexShrink: 1,
+    backgroundColor: '#F7FAFF',
+    borderRadius: wp(8),
+    paddingHorizontal: wp(4),
+    paddingVertical: wp(2),
+    marginLeft: -wp(4),
   },
   nicknameRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: wp(6),
+    gap: wp(12),
   },
   welcomeText: {
-    fontSize: fontSize(13),
-    color: '#64748B',
-    fontWeight: '500',
-    marginTop: hp(2),
+    fontFamily: HOME_MED,
+    fontSize: exact(13),
+    color: NAVY,
+    marginTop: wp(2),
+  },
+  welcomeBrand: {
+    fontFamily: HOME_BOLD,
   },
   nicknameText: {
-    fontSize: fontSize(18),
-    fontWeight: '700',
-    color: '#1E293B',
+    fontFamily: HOME_BOLD,
+    fontSize: exact(17),
+    color: NAVY,
+    flexShrink: 1,
+  },
+  // Caps a long nickname to ~8 characters wide and fades the cut edge into
+  // the screen background instead of a hard clip or "…", so it reads as
+  // "continues off-screen" rather than truncated.
+  nicknameClip: {
+    maxWidth: wp(100),
+    overflow: 'hidden',
+  },
+  nicknameFade: {
+    position: 'absolute',
+    right: 0,
+    top: 0,
+    bottom: 0,
+    width: wp(22),
   },
   nicknameInput: {
-    fontSize: fontSize(18),
-    fontWeight: '700',
-    color: '#1E293B',
+    fontFamily: HOME_BOLD,
+    fontSize: exact(17),
+    color: NAVY,
     borderBottomWidth: 1.5,
     borderBottomColor: '#0EA5E9',
     minWidth: wp(100),
@@ -577,39 +757,55 @@ const styles = StyleSheet.create({
   headerActions: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: wp(8),
+    gap: wp(9.5),
   },
+  // round white buttons with a soft blue glow
   settingsIconButton: {
     width: wp(42),
     height: wp(42),
-    borderRadius: wp(14),
+    borderRadius: wp(21),
     backgroundColor: '#FFFFFF',
     justifyContent: 'center',
     alignItems: 'center',
-    shadowColor: '#0EA5E9',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 8,
-    elevation: 3,
+    borderWidth: 1,
+    borderColor: '#E4EEFF',
+    shadowColor: '#2F7BFF',
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.3,
+    shadowRadius: 9,
+    elevation: 6,
+  },
+  donateIconButton: {
+    width: wp(52),
+    height: wp(52),
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  donateIcon: {
+    width: wp(50),
+    height: wp(50),
   },
   languageButton: {
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'center',
     backgroundColor: '#FFFFFF',
-    paddingHorizontal: wp(12),
-    paddingVertical: hp(8),
-    borderRadius: wp(16),
-    gap: wp(6),
-    shadowColor: '#0EA5E9',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 8,
-    elevation: 3,
+    width: wp(56),
+    height: wp(42),
+    borderRadius: wp(21),
+    gap: wp(5),
+    borderWidth: 1,
+    borderColor: '#E4EEFF',
+    shadowColor: '#2F7BFF',
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.3,
+    shadowRadius: 9,
+    elevation: 6,
   },
   languageText: {
-    fontSize: fontSize(14),
-    fontWeight: '700',
-    color: '#0EA5E9',
+    fontFamily: HOME_BOLD,
+    fontSize: exact(12.35),
+    color: NAVY,
   },
   balanceCard: {
     backgroundColor: '#FFFFFF',
@@ -637,7 +833,25 @@ const styles = StyleSheet.create({
   },
   bannerSection: {
     paddingHorizontal: wp(16),
-    paddingTop: hp(16),
+    paddingTop: wp(14),
+  },
+  // the tile art carries its own glow margin, so no gap and a hair of overhang
+  tilesRow: {
+    flexDirection: 'row',
+    marginTop: hp(10),
+    marginHorizontal: -wp(4),
+  },
+  cardSection: {
+    paddingHorizontal: wp(16),
+    paddingTop: hp(14),
+  },
+  esimCard: {
+    marginHorizontal: wp(16),
+    marginTop: hp(14),
+  },
+  quickRow: {
+    flexDirection: 'row',
+    paddingHorizontal: wp(12),
   },
   balanceBanner: {
     width: '100%',
@@ -689,41 +903,25 @@ const styles = StyleSheet.create({
     fontWeight: '500',
     marginBottom: hp(18),
   },
+  // bottoms aligned: the taller ad tab grows upwards next to "Купить TWA"
   balanceButtonsRow: {
     flexDirection: 'row',
+    alignItems: 'flex-end',
     gap: wp(10),
   },
-  adButtonSlot: {
-    flex: 1,
+  // Left: David's slot for advertisers. It reaches wp(10) into the card's
+  // wp(20) padding (still rounded, not cut at the edge) so "Ваша реклама"
+  // fits; flexBasis gives that wp(10) back, so "Купить TWA" keeps its width.
+  advertiseSlot: {
+    flexGrow: 0.8,
+    flexShrink: 1,
+    flexBasis: wp(10),
     justifyContent: 'center',
+    marginLeft: -wp(10),
   },
   buyButtonSlot: {
-    flex: 1,
+    flex: 1.2,
     justifyContent: 'center',
-  },
-  buyImageButtonWrapper: {
-    width: '100%',
-    aspectRatio: BUY_BUTTON_IMAGE_RATIO,
-  },
-  buyButtonImage: {
-    width: '100%',
-    height: '100%',
-  },
-  // Fills the gap above "TWA" where "Buy" used to be baked into the
-  // graphic — left-aligned to the same edge as the "TWA" text below it.
-  buyButtonTitleSlot: {
-    position: 'absolute',
-    left: '39%',
-    top: '6%',
-    width: '40%',
-    height: '42%',
-    justifyContent: 'center',
-  },
-  buyButtonTitleText: {
-    fontSize: fontSize(14),
-    fontWeight: '800',
-    color: '#152A4D',
-    textAlign: 'left',
   },
   shopSection: {
     paddingHorizontal: wp(16),
@@ -762,9 +960,11 @@ const styles = StyleSheet.create({
     color: '#64748B',
     fontWeight: '500',
   },
+  // mockup: under the three tiles a row of planes, then the wheel
+  // (David 12.11: «под ними помещается самолётик... этот отступ нужно вернуть»)
   wheelSection: {
     paddingHorizontal: wp(16),
-    paddingTop: hp(14),
+    paddingTop: wp(34),
   },
   wheelBanner: {
     width: '100%',
@@ -778,22 +978,20 @@ const styles = StyleSheet.create({
     padding: wp(20),
   },
   wheelBannerImage: {
+    // both sides set: a local image without them takes the file's own size on Android
+    width: '100%',
+    height: '100%',
     borderRadius: wp(20),
   },
   wheelTitle: {
     fontSize: fontSize(19),
     fontWeight: '700',
     color: '#FFFFFF',
-    marginBottom: hp(6),
+    marginBottom: hp(10),
     maxWidth: '65%',
   },
-  wheelSubtitle: {
-    fontSize: fontSize(13),
-    lineHeight: fontSize(18),
-    color: 'rgba(255, 255, 255, 0.92)',
-    fontWeight: '500',
-    maxWidth: '62%',
-    marginBottom: hp(14),
+  wheelAdSlot: {
+    marginBottom: hp(10),
   },
   playNowButton: {
     flexDirection: 'row',
@@ -818,12 +1016,20 @@ const styles = StyleSheet.create({
     marginBottom: hp(4),
     alignItems: 'center',
   },
+  // same page-coloured backing as the header text (planes pass under it)
+  sectionTitleWrap: {
+    alignSelf: 'flex-start',
+    marginLeft: wp(12),
+    marginBottom: hp(12),
+    paddingHorizontal: wp(4),
+    paddingVertical: wp(2),
+    borderRadius: wp(8),
+    backgroundColor: '#F7FAFF',
+  },
   sectionTitle: {
     fontSize: fontSize(20),
     fontWeight: '700',
     color: '#1E293B',
-    paddingHorizontal: wp(16),
-    marginBottom: hp(12),
   },
   cardsGrid: {
     flexDirection: 'row',

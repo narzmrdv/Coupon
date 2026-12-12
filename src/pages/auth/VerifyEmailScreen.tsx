@@ -8,7 +8,6 @@ import {
   TouchableOpacity,
   TextInput,
   StyleSheet,
-  Alert,
   ActivityIndicator,
 } from 'react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
@@ -17,6 +16,7 @@ import { useLanguage, useVerifyEmail, useResendVerificationCode } from '../../sh
 import { AirplaneBackground } from '../../shared/ui/AirplaneBackground';
 import { OtpCodeInput } from '../../shared/ui/OtpCodeInput/OtpCodeInput';
 import { wp, hp, fontSize, responsive } from '../../shared/lib/responsive';
+import { AppAlert, useAppAlert } from '../../shared/ui/AppAlert';
 
 type Props = NativeStackScreenProps<AuthStackParamList, 'VerifyEmail'>;
 
@@ -32,6 +32,7 @@ export default function VerifyEmailScreen({ navigation, route }: Props) {
   const [error, setError] = useState<string | undefined>();
   const [cooldown, setCooldown] = useState(RESEND_COOLDOWN_SECONDS);
   const inputRef = useRef<TextInput>(null);
+  const { showAlert, alertProps } = useAppAlert();
 
   useEffect(() => {
     if (cooldown <= 0) return;
@@ -60,9 +61,9 @@ export default function VerifyEmailScreen({ navigation, route }: Props) {
     try {
       await resendMutation.mutateAsync({ email });
       setCooldown(RESEND_COOLDOWN_SECONDS);
-      Alert.alert(t.common.success, t.auth.verifyEmail.resendSuccess);
+      showAlert(t.common.success, t.auth.verifyEmail.resendSuccess);
     } catch {
-      Alert.alert(t.common.error, t.auth.verifyEmail.resendError);
+      showAlert(t.common.error, t.auth.verifyEmail.resendError);
     }
   };
 
@@ -126,6 +127,7 @@ export default function VerifyEmailScreen({ navigation, route }: Props) {
           </View>
         </View>
       </ScrollView>
+      <AppAlert {...alertProps} />
     </KeyboardAvoidingView>
   );
 }

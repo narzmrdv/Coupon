@@ -4,6 +4,7 @@ import { View, ActivityIndicator, StyleSheet } from 'react-native';
 import { RootStackParamList } from '../../shared/types/navigation';
 import { useIsAuthenticated } from '../../shared/lib/hooks';
 import { registerForPushNotifications } from '../../shared/lib/notifications/pushService';
+import { socketService } from '../../shared/lib/socket/socketService';
 
 // Импортируем навигаторы и экраны
 import AuthStack from './AuthStack';
@@ -20,6 +21,16 @@ export default function RootNavigator() {
   useEffect(() => {
     if (isAuthenticated) {
       void registerForPushNotifications();
+    }
+  }, [isAuthenticated]);
+
+  // Chat socket stays connected for the app's whole logged-in lifetime, not
+  // just while the Chat screen is open — an incoming call needs to reach
+  // the tourist no matter which screen they're on (see useCall).
+  useEffect(() => {
+    if (isAuthenticated) {
+      void socketService.connect();
+      return () => socketService.disconnect();
     }
   }, [isAuthenticated]);
 

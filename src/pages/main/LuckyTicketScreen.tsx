@@ -8,7 +8,7 @@ import { ChevronLeft, Clock } from 'lucide-react-native';
 import { Svg, Defs, Mask, Rect, Circle } from 'react-native-svg';
 import { useNavigation } from '@react-navigation/native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { showRewardedAd } from '@/shared/lib/admob/admobService';
+import { showAppodealRewardedAd } from '@/shared/lib/appodeal/appodealService';
 import { bonusApi } from '@/entities/bonus/api/bonusApi';
 import { useBonus } from '@/shared/lib/hooks';
 import { wp, hp, fontSize } from '@/shared/lib/responsive';
@@ -88,7 +88,7 @@ export const LuckyTicketScreen = () => {
   const handleWatchAd = async () => {
     setPhase('watching');
     try {
-      const adResult = await showRewardedAd();
+      const adResult = await showAppodealRewardedAd();
       if (adResult.earned) {
         try {
           await bonusApi.earnAdViewBonus();

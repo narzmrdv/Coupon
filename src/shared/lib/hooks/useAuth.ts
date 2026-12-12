@@ -6,6 +6,7 @@ import {
   VerifyEmailDto,
   ResendCodeDto,
   GoogleAuthDto,
+  AppleAuthDto,
   RequestPasswordResetDto,
   ResetPasswordDto,
 } from '../../types/auth';
@@ -77,6 +78,18 @@ export const useGoogleAuth = () => {
     // Без этого пользователь при зависшем бэкенде мог ждать до 60с (30с
     // таймаут + ещё 30с на автоповтор от глобального `mutations: {retry: 1}`)
     // прежде чем увидеть хоть какую-то ошибку — сейчас максимум 30с.
+    retry: false,
+    onSuccess: () => {
+      queryClient.setQueryData(AUTH_KEYS.token, true);
+    },
+  });
+};
+
+export const useAppleAuth = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (data: AppleAuthDto) => authService.appleAuth(data),
     retry: false,
     onSuccess: () => {
       queryClient.setQueryData(AUTH_KEYS.token, true);

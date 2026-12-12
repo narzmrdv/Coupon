@@ -5,7 +5,7 @@ export { tourService } from './tour/model/tourService';
 export { documentService } from './document/model/documentService';
 export { bonusApi, BonusService } from './bonus';
 export type {
-  CanWatchAdResponse,
+  AdsNextResponse,
   TransactionsResponse,
   MaxDiscountResponse,
   ApplyBonusDto,

@@ -13,6 +13,7 @@ export const API_CONFIG = {
     AUTH_VERIFY_EMAIL: '/auth/verify-email',
     AUTH_RESEND_CODE: '/auth/resend-code',
     AUTH_GOOGLE: '/auth/google',
+    AUTH_APPLE: '/auth/apple',
     AUTH_FORGOT_PASSWORD: '/auth/forgot-password',
     AUTH_RESET_PASSWORD: '/auth/reset-password',
 
@@ -64,11 +65,11 @@ export const API_CONFIG = {
     BONUS: {
       BALANCE: '/bonus/balance',
       LIMITS: '/bonus/limits',
-      CAN_WATCH_AD: '/bonus/can-watch-ad',
       TRANSACTIONS: '/bonus/transactions',
-      // SSV Ads
-      AD_REQUEST: '/bonus/ad/request',
-      AD_REWARD: '/bonus/ad/reward',
+      // Appodeal-mediated rewarded ads — server paces the queue, client never
+      // claims a reward itself (see ТЗ "tz-prilozhenie-reklama").
+      ADS_NEXT: '/bonus/ads/next',
+      AD_REQUEST: '/bonus/ad-request',
       // Legacy earn methods
       EARN_AD_VIEW: '/bonus/earn/ad-view',
       EARN_REGISTRATION: '/bonus/earn/registration',
@@ -86,6 +87,12 @@ export const API_CONFIG = {
       REDEEM_CATALOG: '/bonus-shop/redeem-catalog',
       MY_PURCHASES: '/bonus-shop/my-purchases',
       SETTINGS: '/bonus-shop/settings',
+    },
+
+    // Charity ("Благотворительность" — donate TWA toward a shared monthly goal)
+    CHARITY: {
+      STATE: '/charity/state',
+      DONATE: '/charity/donate',
     },
 
     // Payments (WayForPay)
@@ -114,6 +121,11 @@ export const API_CONFIG = {
       REGISTER_TOKEN: '/notifications/register-token',
       PREFERENCES: '/notifications/preferences',
       JACKPOT_ALERT: '/notifications/jackpot-alert',
+    },
+
+    // Voice calls (support → tourist)
+    CALLS: {
+      TOKEN: '/calls/token',
     },
   },
 };

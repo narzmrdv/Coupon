@@ -5,16 +5,16 @@ import {
   StyleSheet,
   ScrollView,
   TouchableOpacity,
-  Image,
-  Alert,
+  ImageBackground,
   ActivityIndicator,
   Modal,
   TextInput,
   KeyboardAvoidingView,
   Platform,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { ArrowLeft, HelpCircle, CreditCard, Check } from 'lucide-react-native';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { LinearGradient } from 'expo-linear-gradient';
+import { ArrowLeft, HelpCircle, CreditCard, Check, ShoppingCart, ArrowRight } from 'lucide-react-native';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '@/app/navigation/MainStack';
@@ -24,6 +24,7 @@ import { useBonus } from '@/shared/lib/hooks/useBonus';
 import { wp, hp, fontSize } from '@/shared/lib/responsive';
 import { formatTwaAmount } from '@/shared/constants/adRewards';
 import { paymentApi } from '@/shared/api/paymentApi';
+import { AppAlert, useAppAlert } from '@/shared/ui/AppAlert';
 
 // 1 EUR = 1 TWA, no bonus/cashback — what you pay is exactly what you get.
 const AMOUNTS = [
@@ -36,7 +37,7 @@ const AMOUNTS = [
 
 const LABELS = {
   ru: {
-    title: 'Buy TWA',
+    title: 'Купить TWA',
     currentBalance: 'Текущий баланс',
     balanceHint: 'Пополняйте баланс и получайте больше бонусов',
     chooseAmount: 'Выберите сумму',
@@ -76,7 +77,7 @@ const LABELS = {
     comingSoonMsg: 'Payment system will be available soon. Stay tuned!',
   },
   uk: {
-    title: 'Buy TWA',
+    title: 'Купити TWA',
     currentBalance: 'Поточний баланс',
     balanceHint: 'Поповнюйте баланс і отримуйте більше бонусів',
     chooseAmount: 'Оберіть суму',
@@ -98,6 +99,8 @@ const LABELS = {
 } as const;
 
 export const TopUpScreen: React.FC = () => {
+  // keep the bottom button above Android's nav bar (same fix as TourPayment)
+  const insets = useSafeAreaInsets();
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const { language } = useLanguage();
   const { balance } = useBonus();
@@ -107,6 +110,8 @@ export const TopUpScreen: React.FC = () => {
   const [paying, setPaying] = useState(false);
   const [customModalVisible, setCustomModalVisible] = useState(false);
   const [customText, setCustomText] = useState('');
+  const [barH, setBarH] = useState(0);
+  const { showAlert, alertProps } = useAppAlert();
   const L = LABELS[language] ?? LABELS.ru;
 
   const selectedItem = AMOUNTS.find((a) => a.value === selectedAmount) ?? { value: selectedAmount, popular: false };
@@ -131,7 +136,7 @@ export const TopUpScreen: React.FC = () => {
       const orderReference = (result as any)?.orderReference ?? (result as any)?.orderRef ?? (result as any)?.order_reference;
 
       if (!paymentUrl) {
-        Alert.alert('Ошибка', `Нет paymentUrl. Ответ бэка:\n${JSON.stringify(result)}`, [{ text: 'OK' }]);
+        showAlert('Ошибка', `Нет paymentUrl. Ответ бэка:\n${JSON.stringify(result)}`, [{ text: 'OK' }]);
         return;
       }
 
@@ -145,7 +150,7 @@ export const TopUpScreen: React.FC = () => {
         err?.response?.data?.error ||
         err?.message ||
         String(err);
-      Alert.alert('Ошибка', `${err?.response?.status ?? ''} ${msg}`, [{ text: 'OK' }]);
+      showAlert('Ошибка', `${err?.response?.status ?? ''} ${msg}`, [{ text: 'OK' }]);
     } finally {
       setPaying(false);
     }
@@ -156,7 +161,7 @@ export const TopUpScreen: React.FC = () => {
   const submitCustomAmount = async () => {
     const val = parseFloat(customText.replace(',', '.'));
     if (!(val > 0)) {
-      Alert.alert('', L.customError);
+      showAlert('', L.customError);
       return;
     }
     setSelectedAmount(val);
@@ -176,32 +181,27 @@ export const TopUpScreen: React.FC = () => {
         <Text style={styles.headerTitle}>{L.title}</Text>
         <TouchableOpacity
           style={styles.iconBtn}
-          onPress={() => Alert.alert(L.comingSoonTitle, L.comingSoonMsg)}>
-          <HelpCircle size={22} color="#0EA5E9" strokeWidth={2} />
+          onPress={() => showAlert(L.comingSoonTitle, L.comingSoonMsg)}>
+          <HelpCircle size={22} color="#0B6FEC" strokeWidth={2} />
         </TouchableOpacity>
       </View>
 
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll}>
 
         {/* ── Balance Card ── */}
-        <View style={styles.balanceCard}>
-          <View style={styles.balanceLeft}>
-            <View style={styles.balanceLabelRow}>
-              <Text style={styles.planeEmoji}>✈</Text>
-              <Text style={styles.balanceLabel}>{L.currentBalance}</Text>
-            </View>
-            <View style={styles.balanceAmountRow}>
-              <Text style={styles.planeEmoji}>✈</Text>
-              <Text style={styles.balanceAmount}>{formatTwaAmount(userBalance)}</Text>
-            </View>
-            <Text style={styles.balanceHint}>{L.balanceHint}</Text>
+        <ImageBackground
+          source={require('../../../assets/mockup/buytwa_hero_v2.png')}
+          style={styles.balanceCard}
+          imageStyle={styles.balanceCardImage}>
+          <Text style={styles.balanceLabelAbs}>{L.currentBalance}</Text>
+          <View style={styles.balanceAmountAbs}>
+            <Text style={styles.balanceAmount}>
+              {formatTwaAmount(userBalance).replace(/\sTWA$/, '')}
+            </Text>
+            <Text style={styles.balanceUnit}>TWA</Text>
           </View>
-          <Image
-            source={require('../../../assets/wallet.png')}
-            style={styles.walletImage}
-            resizeMode="contain"
-          />
-        </View>
+          <Text style={styles.balanceHintAbs}>{L.balanceHint}</Text>
+        </ImageBackground>
 
         {/* ── Amount Selection ── */}
         <Text style={styles.sectionTitle}>{L.chooseAmount}</Text>
@@ -211,29 +211,49 @@ export const TopUpScreen: React.FC = () => {
             return (
               <TouchableOpacity
                 key={item.value}
-                style={[styles.amountCard, isSelected && styles.amountCardSelected]}
+                style={[
+                  styles.amountCard,
+                  isSelected && styles.amountCardSelected,
+                  item.popular && styles.amountCardWithRibbon,
+                ]}
                 activeOpacity={0.75}
                 onPress={() => setSelectedAmount(item.value)}>
                 {item.popular && (
-                  <View style={styles.popularBadge}>
+                  <LinearGradient
+                    colors={['#0B6FEC', '#3FA9FF']}
+                    start={{ x: 0, y: 0 }}
+                    end={{ x: 1, y: 0 }}
+                    style={styles.popularBadge}>
                     <Text style={styles.popularText}>⭐ {L.popular}</Text>
-                  </View>
+                  </LinearGradient>
                 )}
-                <Text style={styles.planeIcon}>✈</Text>
+                <LinearGradient
+                  colors={['#FFC978', '#F59E3C']}
+                  start={{ x: 0.2, y: 0 }}
+                  end={{ x: 0.8, y: 1 }}
+                  style={styles.planeBadge}>
+                  <Text style={styles.planeIcon}>✈</Text>
+                </LinearGradient>
                 <Text style={[styles.amountValue, isSelected && styles.amountValueSelected]}>
                   {item.value.toFixed(2)}
                 </Text>
                 <Text style={styles.amountUnit}>TWA</Text>
-                <Text style={[styles.eurPrice, isSelected && styles.eurPriceSelected]}>
-                  €{item.value.toFixed(2)}
-                </Text>
+                <View style={[styles.pricePill, isSelected && styles.pricePillSelected]}>
+                  <Text style={[styles.eurPrice, isSelected && styles.eurPriceSelected]}>
+                    €{item.value.toFixed(2)}
+                  </Text>
+                </View>
               </TouchableOpacity>
             );
           })}
 
           {/* Custom amount card */}
           <TouchableOpacity
-            style={[styles.amountCard, !AMOUNTS.some(a => a.value === selectedAmount) && styles.amountCardSelected]}
+            style={[
+              styles.amountCard,
+              styles.customCard,
+              !AMOUNTS.some(a => a.value === selectedAmount) && styles.amountCardSelected,
+            ]}
             activeOpacity={0.75}
             onPress={() => { setCustomText(''); setCustomModalVisible(true); }}>
             <View style={styles.customIcon}>
@@ -249,7 +269,7 @@ export const TopUpScreen: React.FC = () => {
         <View style={styles.paymentCard}>
           <View style={styles.paymentRow}>
             <View style={styles.paymentIconBox}>
-              <CreditCard size={wp(22)} color="#0EA5E9" strokeWidth={2} />
+              <CreditCard size={wp(22)} color="#0B6FEC" strokeWidth={2} />
             </View>
             <View style={styles.paymentInfo}>
               <Text style={styles.paymentName}>{L.cardName}</Text>
@@ -261,7 +281,9 @@ export const TopUpScreen: React.FC = () => {
           </View>
         </View>
 
-        <View style={{ height: hp(100) }} />
+        {/* room for the bottom bar, measured: it grows by Android's nav bar,
+            and a fixed spacer left the payment card under the button (David, 16.11) */}
+        <View style={{ height: Math.max(hp(100), barH + hp(16)) }} />
       </ScrollView>
 
       {/* ── Custom Amount Modal ── */}
@@ -311,22 +333,33 @@ export const TopUpScreen: React.FC = () => {
       </Modal>
 
       {/* ── Bottom Button ── */}
-      <View style={styles.bottomBar}>
+      <View
+        style={[styles.bottomBar, { paddingBottom: hp(16) + insets.bottom }]}
+        onLayout={(e) => setBarH(e.nativeEvent.layout.height)}>
         <TouchableOpacity
           style={[styles.topUpBtn, paying && styles.topUpBtnDisabled]}
           activeOpacity={0.85}
           disabled={paying}
           onPress={() => void handleTopUp()}>
-          {paying ? (
-            <ActivityIndicator size="small" color="#FFFFFF" />
-          ) : (
-            <>
-              <Text style={styles.topUpBtnIcon}>🔒</Text>
-              <Text style={styles.topUpBtnText}>{L.button}</Text>
-            </>
-          )}
+          <LinearGradient
+            colors={['#3FA9FF', '#073E96']}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 0 }}
+            style={styles.topUpBtnGradient}>
+            {paying ? (
+              <ActivityIndicator size="small" color="#FFFFFF" />
+            ) : (
+              <>
+                <ShoppingCart size={wp(19)} color="#FFFFFF" strokeWidth={2.2} />
+                <Text style={styles.topUpBtnText}>{L.button}</Text>
+                <ArrowRight size={wp(19)} color="#FFFFFF" strokeWidth={2.4} />
+              </>
+            )}
+          </LinearGradient>
         </TouchableOpacity>
       </View>
+
+      <AppAlert {...alertProps} />
     </SafeAreaView>
   );
 };
@@ -370,61 +403,68 @@ const styles = StyleSheet.create({
   },
 
   // ── Balance Card ──
+  // Text sits over fixed spots baked into buytwa_hero_v2.png itself (the
+  // little arrow/bar/gift marks) — positions measured directly off that art,
+  // matched 1:1 against the approved mockup (https://claude.ai/artifact/UEPnurYQebvKGtJBmkyfn7).
   balanceCard: {
-    backgroundColor: '#38BDF8',
+    aspectRatio: 1515 / 890,
+    width: '100%',
     borderRadius: wp(20),
-    paddingLeft: wp(20),
-    paddingRight: wp(8),
-    paddingVertical: hp(20),
-    flexDirection: 'row',
-    alignItems: 'center',
     marginBottom: hp(24),
-    shadowColor: '#0EA5E9',
+    shadowColor: '#0B6FEC',
     shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.25,
+    shadowOpacity: 0.3,
     shadowRadius: 16,
     elevation: 8,
     overflow: 'hidden',
   },
-  balanceLeft: {
-    flex: 1,
-  },
-  balanceLabelRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: wp(6),
-    marginBottom: hp(8),
-  },
-  balanceLabel: {
-    fontSize: fontSize(15),
-    fontWeight: '600',
-    color: '#FFFFFF',
-  },
-  planeEmoji: {
-    fontSize: fontSize(16),
-    color: '#FFD700',
-  },
-  balanceAmountRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: wp(8),
-    marginBottom: hp(8),
-  },
-  balanceAmount: {
-    fontSize: fontSize(40),
+  balanceCardImage: { borderRadius: wp(20) },
+  balanceLabelAbs: {
+    position: 'absolute',
+    left: '15.5%',
+    top: '9%',
+    fontSize: fontSize(14.5),
     fontWeight: '700',
     color: '#FFFFFF',
+    textShadowColor: 'rgba(5,40,90,0.4)',
+    textShadowOffset: { width: 0, height: 1 },
+    textShadowRadius: 4,
   },
-  balanceHint: {
-    fontSize: fontSize(13),
-    color: 'rgba(255,255,255,0.85)',
-    fontStyle: 'italic',
-    lineHeight: fontSize(18),
-    maxWidth: '90%',
+  balanceAmountAbs: {
+    position: 'absolute',
+    left: '13.7%',
+    top: '30%',
   },
-  walletImage: {
-    width: wp(110),
-    height: wp(110),
+  balanceAmount: {
+    fontSize: fontSize(33),
+    fontWeight: '800',
+    color: '#FFFFFF',
+    lineHeight: fontSize(35),
+    textShadowColor: 'rgba(5,40,90,0.5)',
+    textShadowOffset: { width: 0, height: 2 },
+    textShadowRadius: 6,
+  },
+  balanceUnit: {
+    fontSize: fontSize(17),
+    fontWeight: '800',
+    color: '#FFD700',
+    marginTop: hp(2),
+    textShadowColor: 'rgba(5,40,90,0.5)',
+    textShadowOffset: { width: 0, height: 1 },
+    textShadowRadius: 4,
+  },
+  balanceHintAbs: {
+    position: 'absolute',
+    left: '19%',
+    top: '67%',
+    width: '45%',
+    fontSize: fontSize(11),
+    fontWeight: '500',
+    lineHeight: fontSize(15),
+    color: 'rgba(255,255,255,0.92)',
+    textShadowColor: 'rgba(5,40,90,0.5)',
+    textShadowOffset: { width: 0, height: 1 },
+    textShadowRadius: 3,
   },
 
   // ── Section Title ──
@@ -448,10 +488,10 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFFFFF',
     borderRadius: wp(16),
     paddingVertical: hp(14),
-    paddingHorizontal: wp(10),
+    paddingHorizontal: wp(6),
     alignItems: 'center',
     borderWidth: 2,
-    borderColor: '#E2E8F0',
+    borderColor: '#E1E9F5',
     position: 'relative',
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 1 },
@@ -460,20 +500,23 @@ const styles = StyleSheet.create({
     elevation: 2,
     minWidth: '28%',
     maxWidth: '32%',
+    overflow: 'hidden',
+  },
+  amountCardWithRibbon: {
+    paddingTop: hp(26),
   },
   amountCardSelected: {
-    borderColor: '#0EA5E9',
-    backgroundColor: '#F0F9FF',
+    borderColor: '#28C2F2',
+    backgroundColor: '#F2FAFF',
   },
   popularBadge: {
     position: 'absolute',
-    top: -1,
-    left: -1,
-    right: -1,
-    backgroundColor: '#0EA5E9',
+    top: 0,
+    left: 0,
+    right: 0,
     borderTopLeftRadius: wp(14),
     borderTopRightRadius: wp(14),
-    paddingVertical: hp(3),
+    paddingVertical: hp(4),
     alignItems: 'center',
   },
   popularText: {
@@ -481,58 +524,76 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: '#FFFFFF',
   },
-  planeIcon: {
-    fontSize: fontSize(18),
-    color: '#F59E0B',
-    marginTop: hp(8),
-    marginBottom: hp(2),
-  },
-  amountValue: {
-    fontSize: fontSize(20),
-    fontWeight: '700',
-    color: '#1E293B',
-    marginBottom: hp(2),
-  },
-  amountValueSelected: {
-    color: '#0EA5E9',
-  },
-  amountUnit: {
-    fontSize: fontSize(12),
-    color: '#64748B',
-    marginBottom: hp(8),
-  },
-  eurPrice: {
-    fontSize: fontSize(13),
-    fontWeight: '600',
-    color: '#94A3B8',
-    marginBottom: hp(6),
-  },
-  eurPriceSelected: {
-    color: '#0EA5E9',
-  },
-  // Custom amount
-  customIcon: {
-    width: wp(44),
-    height: wp(44),
-    borderRadius: wp(22),
-    backgroundColor: '#E0F2FE',
+  planeBadge: {
+    width: wp(38),
+    height: wp(38),
+    borderRadius: wp(19),
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: hp(8),
+    marginBottom: hp(7),
+  },
+  planeIcon: {
+    fontSize: fontSize(16),
+    color: '#FFFFFF',
+  },
+  amountValue: {
+    fontSize: fontSize(19),
+    fontWeight: '700',
+    color: '#0F2647',
+    marginBottom: hp(1),
+  },
+  amountValueSelected: {
+    color: '#0B6FEC',
+  },
+  amountUnit: {
+    fontSize: fontSize(11),
+    color: '#6B7A99',
+    marginBottom: hp(9),
+  },
+  pricePill: {
+    width: '100%',
+    borderRadius: 999,
+    paddingVertical: hp(5),
+    alignItems: 'center',
+    backgroundColor: '#E9F3FE',
+  },
+  pricePillSelected: {
+    backgroundColor: '#0B6FEC',
+  },
+  eurPrice: {
+    fontSize: fontSize(12),
+    fontWeight: '700',
+    color: '#9FACC4',
+  },
+  eurPriceSelected: {
+    color: '#FFFFFF',
+  },
+  // Custom amount
+  customCard: {
+    justifyContent: 'center',
+  },
+  customIcon: {
+    width: wp(38),
+    height: wp(38),
+    borderRadius: wp(19),
+    backgroundColor: '#DCEEFF',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: hp(7),
   },
   customIconText: {
-    fontSize: fontSize(20),
+    fontSize: fontSize(18),
   },
   customAmountTitle: {
-    fontSize: fontSize(14),
+    fontSize: fontSize(13),
     fontWeight: '700',
-    color: '#1E293B',
+    color: '#0F2647',
     textAlign: 'center',
     marginBottom: hp(2),
   },
   customAmountSub: {
-    fontSize: fontSize(11),
-    color: '#94A3B8',
+    fontSize: fontSize(10.5),
+    color: '#9FACC4',
     textAlign: 'center',
   },
 
@@ -580,7 +641,7 @@ const styles = StyleSheet.create({
     width: wp(26),
     height: wp(26),
     borderRadius: wp(13),
-    backgroundColor: '#0EA5E9',
+    backgroundColor: '#0B6FEC',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -592,31 +653,28 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     paddingHorizontal: wp(16),
-    paddingVertical: hp(16),
-    paddingBottom: hp(28),
-    backgroundColor: '#F8FAFC',
-    borderTopWidth: 1,
-    borderTopColor: '#E2E8F0',
+    paddingTop: hp(16),
+    paddingBottom: hp(16),
+    backgroundColor: '#EFF5FC',
   },
   topUpBtn: {
-    backgroundColor: '#38BDF8',
-    borderRadius: wp(16),
-    paddingVertical: hp(18),
+    borderRadius: wp(18),
+    shadowColor: '#073E96',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.35,
+    shadowRadius: 12,
+    elevation: 6,
+    overflow: 'hidden',
+  },
+  topUpBtnGradient: {
+    paddingVertical: hp(17),
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: wp(10),
-    shadowColor: '#0EA5E9',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.3,
-    shadowRadius: 12,
-    elevation: 6,
-  },
-  topUpBtnIcon: {
-    fontSize: fontSize(18),
   },
   topUpBtnText: {
-    fontSize: fontSize(17),
+    fontSize: fontSize(16),
     fontWeight: '700',
     color: '#FFFFFF',
   },
@@ -656,14 +714,14 @@ const styles = StyleSheet.create({
     backgroundColor: '#F8FAFC',
     borderRadius: wp(12),
     borderWidth: 2,
-    borderColor: '#0EA5E9',
+    borderColor: '#0B6FEC',
     paddingHorizontal: wp(16),
     marginBottom: hp(20),
   },
   modalCurrency: {
     fontSize: fontSize(22),
     fontWeight: '700',
-    color: '#0EA5E9',
+    color: '#0B6FEC',
     marginRight: wp(8),
   },
   modalInput: {
@@ -694,9 +752,9 @@ const styles = StyleSheet.create({
     flex: 1,
     paddingVertical: hp(14),
     borderRadius: wp(12),
-    backgroundColor: '#38BDF8',
+    backgroundColor: '#0B6FEC',
     alignItems: 'center',
-    shadowColor: '#0EA5E9',
+    shadowColor: '#073E96',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.3,
     shadowRadius: 8,

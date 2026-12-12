@@ -6,7 +6,6 @@ import {
   TouchableOpacity,
   ActivityIndicator,
   Modal,
-  Alert,
 } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { WebView } from 'react-native-webview';
@@ -14,6 +13,7 @@ import { X, Download } from 'lucide-react-native';
 import { useLanguage } from '@/shared/lib/hooks';
 import { downloadDocumentToDevice } from '@/shared/lib/utils/downloadDocument';
 import { wp, hp, fontSize } from '@/shared/lib/responsive';
+import { AppAlert, useAppAlert } from '@/shared/ui/AppAlert';
 
 interface DocumentViewerProps {
   visible: boolean;
@@ -42,6 +42,7 @@ export const DocumentViewer: React.FC<DocumentViewerProps> = ({
   const { t } = useLanguage();
   const [webviewLoading, setWebviewLoading] = useState(true);
   const [downloading, setDownloading] = useState(false);
+  const { showAlert, alertProps } = useAppAlert();
   const viewerUrl = getViewerUrl(url);
 
   const handleDownload = async () => {
@@ -50,13 +51,13 @@ export const DocumentViewer: React.FC<DocumentViewerProps> = ({
     try {
       const outcome = await downloadDocumentToDevice({ url, fileName, mimeType });
       if (outcome === 'saved') {
-        Alert.alert(t.main.documents.downloadedTitle, t.main.documents.downloadedToDownloadsMessage);
+        showAlert(t.main.documents.downloadedTitle, t.main.documents.downloadedToDownloadsMessage);
       } else if (outcome === 'shared') {
-        Alert.alert(t.main.documents.downloadedTitle, t.main.documents.downloadedMessage);
+        showAlert(t.main.documents.downloadedTitle, t.main.documents.downloadedMessage);
       }
     } catch (error) {
       if (__DEV__) console.error('[DocumentViewer] Failed to download document:', error);
-      Alert.alert(t.main.documents.downloadErrorTitle, t.main.documents.downloadError);
+      showAlert(t.main.documents.downloadErrorTitle, t.main.documents.downloadError);
     } finally {
       setDownloading(false);
     }
@@ -104,6 +105,7 @@ export const DocumentViewer: React.FC<DocumentViewerProps> = ({
           </View>
         </SafeAreaView>
       </SafeAreaProvider>
+      <AppAlert {...alertProps} />
     </Modal>
   );
 };

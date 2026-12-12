@@ -6,10 +6,15 @@ import {
   BonusTransaction,
   BonusShopItem,
   BonusShopPurchase,
-  AdViewRequest,
-  AdRewardResponse,
-  CanWatchAdResponse,
+  AdsNextResponse,
+  AdRequestResult,
 } from '@/shared/types/bonus';
+
+export type AdRequestFailure =
+  | { ok: false; error: 'too_early'; waitSeconds: number }
+  | { ok: false; error: 'daily_limit' }
+  | { ok: false; error: 'unknown' };
+export type AdRequestOutcome = { ok: true; data: AdRequestResult } | AdRequestFailure;
 
 export const useBonus = () => {
   const [balance, setBalance] = useState<BonusBalance | null>(null);
@@ -65,88 +70,37 @@ export const useBonus = () => {
     }
   }, []);
 
-  // Проверить возможность просмотра рекламы. Сервер — единственный источник
-  // истины по паузам; при сбое запроса возвращаем null (а не выдуманное
-  // "заблокировано"), чтобы транзитная сетевая ошибка не морозила кнопку —
-  // реальную паузу всё равно поймает 429 на попытке начисления.
-  const checkCanWatchAd = useCallback(async (): Promise<CanWatchAdResponse | null> => {
+  // Узнать, когда доступен следующий показ. Сервер — единственный источник
+  // истины по очереди/паузам; при сбое запроса возвращаем null (а не
+  // выдуманное "заблокировано"), чтобы транзитная сетевая ошибка не морозила
+  // кнопку — реальную паузу всё равно поймает 429 на POST /ad-request.
+  const getAdsNext = useCallback(async (): Promise<AdsNextResponse | null> => {
     try {
-      return await bonusApi.canWatchAd();
+      return await bonusApi.getAdsNext();
     } catch (err: any) {
-      if (__DEV__) console.error('Failed to check ad availability:', err);
+      if (__DEV__) console.error('Failed to get ads/next:', err);
       return null;
     }
   }, []);
 
-  // Начислить бонусы за просмотр рекламы (Legacy - без SSV)
-  const earnAdViewBonus = useCallback(async (): Promise<AdRewardResponse & { success: boolean; transaction?: BonusTransaction }> => {
+  // Запросить показ рекламы непосредственно перед тем, как её показать.
+  // Начисление приложение не инициирует — см. RewardedAdButton (сокет
+  // `bonusUpdated` + опрос баланса как fallback).
+  const requestAd = useCallback(async (): Promise<AdRequestOutcome> => {
     try {
-      setLoading(true);
-      const transaction = await bonusApi.earnAdViewBonus();
-      await fetchBalance();
-      await fetchLimits();
-      setError(null);
-      return { success: true, transaction };
+      const data = await bonusApi.requestAd();
+      return { ok: true, data };
     } catch (err: any) {
-      setError(err.message || 'Failed to earn bonus');
-      if (__DEV__) console.error('Failed to earn ad view bonus:', err);
-      return {
-        success: false,
-        error: err.message,
-        // 429 — пауза ещё не вышла, а не обычная ошибка.
-        nextAvailableInSec: err.statusCode === 429 ? err.nextAvailableInSec : undefined,
-        reason: err.statusCode === 429 ? err.reason : undefined,
-      };
-    } finally {
-      setLoading(false);
-    }
-  }, [fetchBalance, fetchLimits]);
-
-  // ========== SSV Ad Methods ==========
-
-  // SSV Шаг 1: Запросить просмотр рекламы
-  const requestAdView = useCallback(async (adNetwork?: string): Promise<AdViewRequest | null> => {
-    try {
-      setLoading(true);
-      const result = await bonusApi.requestAdView(adNetwork);
-      setError(null);
-      return result;
-    } catch (err: any) {
-      setError(err.message || 'Failed to request ad view');
-      if (__DEV__) console.error('Failed to request ad view:', err);
-      return null;
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  // SSV Шаг 3 (Fallback): Получить награду за просмотр рекламы
-  const claimAdReward = useCallback(
-    async (adViewId: string): Promise<AdRewardResponse> => {
-      try {
-        setLoading(true);
-        const result = await bonusApi.rewardAdView(adViewId);
-        if (result.success) {
-          await fetchBalance();
-          await fetchLimits();
+      if (err.statusCode === 429) {
+        if (err.error === 'daily_limit') {
+          return { ok: false, error: 'daily_limit' };
         }
-        setError(null);
-        return result;
-      } catch (err: any) {
-        setError(err.message || 'Failed to claim ad reward');
-        if (__DEV__) console.error('Failed to claim ad reward:', err);
-        return {
-          success: false,
-          error: err.message,
-          nextAvailableInSec: err.statusCode === 429 ? err.nextAvailableInSec : undefined,
-          reason: err.statusCode === 429 ? err.reason : undefined,
-        };
-      } finally {
-        setLoading(false);
+        return { ok: false, error: 'too_early', waitSeconds: Number(err.waitSeconds) || 0 };
       }
-    },
-    [fetchBalance, fetchLimits]
-  );
+      if (__DEV__) console.error('Failed to request ad:', err);
+      return { ok: false, error: 'unknown' };
+    }
+  }, []);
 
   // Начислить бонусы за регистрацию
   const earnRegistrationBonus = useCallback(async () => {
@@ -337,10 +291,8 @@ export const useBonus = () => {
     fetchLimits,
     fetchTransactions,
     // Ad methods
-    checkCanWatchAd,
-    earnAdViewBonus,
-    requestAdView,
-    claimAdReward,
+    getAdsNext,
+    requestAd,
     // Earn methods
     earnRegistrationBonus,
     earnProfileCompleteBonus,

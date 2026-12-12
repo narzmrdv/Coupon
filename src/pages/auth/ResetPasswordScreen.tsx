@@ -8,7 +8,6 @@ import {
   TouchableOpacity,
   TextInput,
   StyleSheet,
-  Alert,
   ActivityIndicator,
 } from 'react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
@@ -18,6 +17,7 @@ import { useLanguage, useResetPassword, useRequestPasswordReset } from '../../sh
 import { AirplaneBackground } from '../../shared/ui/AirplaneBackground';
 import { OtpCodeInput } from '../../shared/ui/OtpCodeInput/OtpCodeInput';
 import { wp, hp, fontSize, responsive } from '../../shared/lib/responsive';
+import { AppAlert, useAppAlert } from '../../shared/ui/AppAlert';
 
 type Props = NativeStackScreenProps<AuthStackParamList, 'ResetPassword'>;
 
@@ -39,6 +39,7 @@ export default function ResetPasswordScreen({ route }: Props) {
   }>({});
   const [cooldown, setCooldown] = useState(RESEND_COOLDOWN_SECONDS);
   const codeInputRef = useRef<TextInput>(null);
+  const { showAlert, alertProps } = useAppAlert();
 
   useEffect(() => {
     if (cooldown <= 0) return;
@@ -81,9 +82,9 @@ export default function ResetPasswordScreen({ route }: Props) {
     try {
       await resendMutation.mutateAsync({ email });
       setCooldown(RESEND_COOLDOWN_SECONDS);
-      Alert.alert(t.common.success, t.auth.resetPassword.resendSuccess);
+      showAlert(t.common.success, t.auth.resetPassword.resendSuccess);
     } catch {
-      Alert.alert(t.common.error, t.auth.resetPassword.resendError);
+      showAlert(t.common.error, t.auth.resetPassword.resendError);
     }
   };
 
@@ -168,6 +169,7 @@ export default function ResetPasswordScreen({ route }: Props) {
           </View>
         </View>
       </ScrollView>
+      <AppAlert {...alertProps} />
     </KeyboardAvoidingView>
   );
 }

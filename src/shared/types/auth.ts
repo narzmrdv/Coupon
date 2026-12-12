@@ -46,6 +46,14 @@ export interface GoogleAuthDto {
   idToken: string;
 }
 
+export interface AppleAuthDto {
+  identityToken: string;
+  /** Apple only ever hands this to the device on the very first sign-in for
+   *  this user+app — it isn't in the token itself, so it has to be forwarded
+   *  up front or it's gone for good. Omitted on every later sign-in. */
+  fullName?: string | null;
+}
+
 export interface RequestPasswordResetDto {
   email: string;
 }

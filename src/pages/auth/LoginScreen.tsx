@@ -7,7 +7,6 @@ import {
   ScrollView,
   TouchableOpacity,
   StyleSheet,
-  Alert,
   ActivityIndicator,
 } from 'react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
@@ -17,7 +16,9 @@ import { Button } from '../../shared/ui/Button/Button';
 import { useLanguage, useLogin } from '../../shared/lib/hooks';
 import { AirplaneBackground } from '../../shared/ui/AirplaneBackground';
 import { GoogleSignInButton } from '../../shared/ui/GoogleSignInButton/GoogleSignInButton';
+import { AppleSignInButton } from '../../shared/ui/AppleSignInButton/AppleSignInButton';
 import { wp, hp, fontSize, responsive } from '../../shared/lib/responsive';
+import { AppAlert, useAppAlert } from '../../shared/ui/AppAlert';
 
 type Props = NativeStackScreenProps<AuthStackParamList, 'Login'>;
 
@@ -30,6 +31,7 @@ export default function LoginScreen({ navigation }: Props) {
     email?: string;
     password?: string;
   }>({});
+  const { showAlert, alertProps } = useAppAlert();
 
   const validateEmail = (email: string) => {
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -71,7 +73,7 @@ export default function LoginScreen({ navigation }: Props) {
         // Never surface the raw backend/axios message here (e.g. "Request
         // failed with status code 401") — always a friendly, translated
         // message instead, regardless of what the server actually said.
-        Alert.alert(t.common.error, t.auth.login.invalidCredentials);
+        showAlert(t.common.error, t.auth.login.invalidCredentials);
       }
     }
   };
@@ -128,6 +130,7 @@ export default function LoginScreen({ navigation }: Props) {
             )}
 
             <GoogleSignInButton />
+            <AppleSignInButton />
           </View>
 
           {/* Footer */}
@@ -141,6 +144,7 @@ export default function LoginScreen({ navigation }: Props) {
           </View>
         </View>
       </ScrollView>
+      <AppAlert {...alertProps} />
     </KeyboardAvoidingView>
   );
 }

@@ -11,6 +11,9 @@ export interface ApiError {
   nextAvailableInSec?: number;
   /** Machine-readable pause reason accompanying `nextAvailableInSec`. */
   reason?: string;
+  /** Present on 429s from POST /bonus/ad-request — seconds until the next
+   *  queued ad view is allowed (absent for a `daily_limit` rejection). */
+  waitSeconds?: number;
 }
 
 export interface MessageResponse {

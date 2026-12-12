@@ -2,7 +2,7 @@
   "expo": {
     "name": "Travel with Alina",
     "slug": "travel-with-alina",
-    "version": "1.0.51",
+    "version": "1.0.73",
     "orientation": "portrait",
     "icon": "./assets/logo.png",
     "userInterfaceStyle": "light",
@@ -19,7 +19,7 @@
       "tsconfigPaths": true
     },
     "android": {
-      "versionCode": 51,
+      "versionCode": 73,
       "package": "com.travelwithalina.app",
       "googleServicesFile": "./google-services.json",
       "adaptiveIcon": {

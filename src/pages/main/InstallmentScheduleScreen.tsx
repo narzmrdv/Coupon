@@ -1,7 +1,6 @@
 import React, { useCallback, useRef, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   Modal,
   Pressable,
   ScrollView,
@@ -10,7 +9,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   ArrowLeft,
   CalendarDays,
@@ -37,6 +36,7 @@ import type { Installment, InstallmentPaymentStatus } from '@/shared/types/insta
 import { AirplaneBackground } from '@/shared/ui/AirplaneBackground';
 import { Input } from '@/shared/ui/Input';
 import { fontSize, hp, wp } from '@/shared/lib/responsive';
+import { AppAlert, useAppAlert } from '@/shared/ui/AppAlert';
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList, 'InstallmentSchedule'>;
 type ScreenRouteProp = RouteProp<RootStackParamList, 'InstallmentSchedule'>;
@@ -49,6 +49,7 @@ const STATUS_COLORS: Record<InstallmentPaymentStatus, string> = {
 };
 
 export const InstallmentScheduleScreen = () => {
+  const insets = useSafeAreaInsets();
   const navigation = useNavigation<NavigationProp>();
   const route = useRoute<ScreenRouteProp>();
   const { t, language } = useLanguage();
@@ -60,6 +61,7 @@ export const InstallmentScheduleScreen = () => {
   const [payingCustom, setPayingCustom] = useState(false);
   const [payingOff, setPayingOff] = useState(false);
   const submittingRef = useRef(false);
+  const { showAlert, alertProps } = useAppAlert();
 
   useFocusEffect(
     useCallback(() => {
@@ -127,7 +129,7 @@ export const InstallmentScheduleScreen = () => {
       setCustomAmountInput('');
       navigation.navigate('PaymentWebView', { paymentUrl, orderReference });
     } catch (error: any) {
-      Alert.alert(t.common.error, error?.error || error?.message || copy.customPaymentError);
+      showAlert(t.common.error, error?.error || error?.message || copy.customPaymentError);
     } finally {
       submittingRef.current = false;
       setPayingCustom(false);
@@ -144,7 +146,7 @@ export const InstallmentScheduleScreen = () => {
       );
       navigation.navigate('PaymentWebView', { paymentUrl, orderReference });
     } catch (error: any) {
-      Alert.alert(t.common.error, error?.error || error?.message || copy.customPaymentError);
+      showAlert(t.common.error, error?.error || error?.message || copy.customPaymentError);
     } finally {
       submittingRef.current = false;
       setPayingOff(false);
@@ -152,7 +154,7 @@ export const InstallmentScheduleScreen = () => {
   };
 
   const handlePayOffEarly = () => {
-    Alert.alert(
+    showAlert(
       copy.payOffEarlyConfirmTitle,
       copy.payOffEarlyConfirmText.replace(
         '{amount}',
@@ -204,7 +206,11 @@ export const InstallmentScheduleScreen = () => {
         <View style={styles.headerSpacer} />
       </View>
 
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.content}>
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        // the two pay buttons end the list: keep them above Android's nav bar
+        // (David, 17.11: they went past the screen edge)
+        contentContainerStyle={[styles.content, { paddingBottom: hp(32) + insets.bottom }]}>
         <View style={styles.heroCard}>
           <View style={styles.heroTop}>
             <View>
@@ -275,7 +281,7 @@ export const InstallmentScheduleScreen = () => {
 
         {nextPayment && (
           <View style={styles.nextPaymentCard}>
-            <CalendarDays size={21} color="#0284C7" strokeWidth={2} />
+            <CalendarDays size={wp(19)} color="#0284C7" strokeWidth={2} />
             <View style={styles.nextPaymentInfo}>
               <Text style={styles.nextPaymentLabel}>{copy.nextPayment}</Text>
               <Text style={styles.nextPaymentValue}>
@@ -318,7 +324,7 @@ export const InstallmentScheduleScreen = () => {
                   isNext && styles.paymentRowNext,
                 ]}>
                 <View style={[styles.statusIcon, { backgroundColor: `${color}18` }]}>
-                  <StatusIcon size={22} color={color} strokeWidth={2} />
+                  <StatusIcon size={wp(19)} color={color} strokeWidth={2} />
                 </View>
                 <View style={styles.paymentInfo}>
                   <Text style={[styles.paymentTitle, isPaid && styles.paymentTitlePaid]}>
@@ -353,7 +359,7 @@ export const InstallmentScheduleScreen = () => {
               disabled={payingCustom || payingOff}
               onPress={() => setCustomPaymentVisible(true)}
               style={styles.actionButton}>
-              <Wallet size={19} color="#0EA5E9" strokeWidth={2} />
+              <Wallet size={wp(17)} color="#0EA5E9" strokeWidth={2} />
               <Text style={styles.actionButtonText}>{copy.makePayment}</Text>
             </TouchableOpacity>
             <TouchableOpacity
@@ -365,7 +371,7 @@ export const InstallmentScheduleScreen = () => {
               {payingOff ? (
                 <ActivityIndicator size="small" color="#FFFFFF" />
               ) : (
-                <Zap size={19} color="#FFFFFF" strokeWidth={2} />
+                <Zap size={wp(17)} color="#FFFFFF" strokeWidth={2} />
               )}
               <Text style={[styles.actionButtonText, styles.actionButtonTextPrimary]}>
                 {copy.payOffEarly}
@@ -421,6 +427,8 @@ export const InstallmentScheduleScreen = () => {
           </Pressable>
         </Pressable>
       </Modal>
+
+      <AppAlert {...alertProps} />
     </SafeAreaView>
   );
 };
@@ -454,9 +462,11 @@ const styles = StyleSheet.create({
   headerSpacer: { width: wp(40) },
   content: { padding: wp(16), paddingBottom: hp(40) },
   loadingState: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  // David 17.11: the screen read as zoomed in next to Home; everything a
+  // step smaller and lighter, the layout as it was
   heroCard: {
-    padding: wp(20),
-    borderRadius: wp(22),
+    padding: wp(16),
+    borderRadius: wp(20),
     backgroundColor: '#0EA5E9',
     shadowColor: '#0EA5E9',
     shadowOffset: { width: 0, height: 6 },
@@ -465,8 +475,8 @@ const styles = StyleSheet.create({
     elevation: 6,
   },
   heroTop: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between' },
-  heroLabel: { fontSize: fontSize(13), color: 'rgba(255,255,255,0.82)' },
-  heroAmount: { marginTop: hp(4), fontSize: fontSize(28), fontWeight: '800', color: '#FFFFFF' },
+  heroLabel: { fontSize: fontSize(12), color: 'rgba(255,255,255,0.82)' },
+  heroAmount: { marginTop: hp(3), fontSize: fontSize(23), fontWeight: '700', color: '#FFFFFF' },
   activeBadge: {
     paddingHorizontal: wp(10),
     paddingVertical: hp(6),
@@ -474,27 +484,27 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(255,255,255,0.2)',
   },
   activeBadgeText: { fontSize: fontSize(12), fontWeight: '700', color: '#FFFFFF' },
-  heroDivider: { height: 1, backgroundColor: 'rgba(255,255,255,0.22)', marginVertical: hp(16) },
+  heroDivider: { height: 1, backgroundColor: 'rgba(255,255,255,0.22)', marginVertical: hp(13) },
   heroMetrics: { flexDirection: 'row' },
   heroMetric: { flex: 1 },
-  metricLabel: { fontSize: fontSize(12), color: 'rgba(255,255,255,0.75)' },
-  metricValue: { marginTop: hp(3), fontSize: fontSize(15), fontWeight: '700', color: '#FFFFFF' },
-  amountGrid: { flexDirection: 'row', gap: wp(12), marginTop: hp(16) },
+  metricLabel: { fontSize: fontSize(11), color: 'rgba(255,255,255,0.75)' },
+  metricValue: { marginTop: hp(2), fontSize: fontSize(14), fontWeight: '600', color: '#FFFFFF' },
+  amountGrid: { flexDirection: 'row', gap: wp(10), marginTop: hp(13) },
   amountCard: {
     flex: 1,
-    padding: wp(16),
-    borderRadius: wp(18),
+    padding: wp(13),
+    borderRadius: wp(16),
     backgroundColor: '#FFFFFF',
     borderWidth: 1,
     borderColor: '#E2E8F0',
   },
-  amountLabel: { fontSize: fontSize(12), color: '#64748B' },
-  amountValue: { marginTop: hp(6), fontSize: fontSize(17), fontWeight: '800', color: '#1E293B' },
+  amountLabel: { fontSize: fontSize(11), color: '#64748B' },
+  amountValue: { marginTop: hp(4), fontSize: fontSize(15), fontWeight: '700', color: '#1E293B' },
   paidValue: { color: '#16A34A' },
   progressCard: {
-    marginTop: hp(16),
-    padding: wp(16),
-    borderRadius: wp(18),
+    marginTop: hp(13),
+    padding: wp(13),
+    borderRadius: wp(16),
     backgroundColor: '#FFFFFF',
     borderWidth: 1,
     borderColor: '#E2E8F0',
@@ -504,8 +514,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
   },
-  progressTitle: { flex: 1, fontSize: fontSize(13), fontWeight: '700', color: '#334155' },
-  progressPercent: { marginLeft: wp(10), fontSize: fontSize(14), fontWeight: '800', color: '#0284C7' },
+  progressTitle: { flex: 1, fontSize: fontSize(12), fontWeight: '600', color: '#334155' },
+  progressPercent: { marginLeft: wp(10), fontSize: fontSize(13), fontWeight: '700', color: '#0284C7' },
   progressTrack: {
     height: hp(8),
     marginTop: hp(12),
@@ -521,11 +531,11 @@ const styles = StyleSheet.create({
   },
   progressCountRight: { alignItems: 'flex-end' },
   progressCountLabel: { fontSize: fontSize(11), color: '#64748B' },
-  progressCountValue: { marginTop: hp(2), fontSize: fontSize(14), fontWeight: '700', color: '#1E293B' },
+  progressCountValue: { marginTop: hp(2), fontSize: fontSize(13), fontWeight: '600', color: '#1E293B' },
   nextPaymentCard: {
-    marginTop: hp(16),
-    padding: wp(14),
-    borderRadius: wp(16),
+    marginTop: hp(13),
+    padding: wp(12),
+    borderRadius: wp(14),
     flexDirection: 'row',
     alignItems: 'center',
     gap: wp(10),
@@ -535,26 +545,27 @@ const styles = StyleSheet.create({
   },
   nextPaymentInfo: { flex: 1 },
   nextPaymentLabel: { fontSize: fontSize(11), color: '#0369A1' },
-  nextPaymentValue: { marginTop: hp(3), fontSize: fontSize(13), fontWeight: '700', color: '#0C4A6E' },
+  nextPaymentValue: { marginTop: hp(2), fontSize: fontSize(13), fontWeight: '600', color: '#0C4A6E' },
   sectionTitle: {
-    marginTop: hp(24),
-    marginBottom: hp(12),
-    fontSize: fontSize(20),
+    marginTop: hp(20),
+    marginBottom: hp(10),
+    fontSize: fontSize(17),
     fontWeight: '700',
     color: '#1E293B',
   },
   listCard: {
     overflow: 'hidden',
-    borderRadius: wp(20),
+    borderRadius: wp(18),
     backgroundColor: '#FFFFFF',
     borderWidth: 1,
     borderColor: '#E2E8F0',
   },
   paymentRow: {
-    minHeight: hp(82),
+    minHeight: hp(66),
     flexDirection: 'row',
     alignItems: 'center',
-    padding: wp(14),
+    paddingHorizontal: wp(13),
+    paddingVertical: wp(11),
     gap: wp(10),
   },
   paymentRowBorder: { borderTopWidth: 1, borderTopColor: '#F1F5F9' },
@@ -565,18 +576,18 @@ const styles = StyleSheet.create({
     borderLeftColor: '#F59E0B',
   },
   statusIcon: {
-    width: wp(44),
-    height: wp(44),
-    borderRadius: wp(14),
+    width: wp(38),
+    height: wp(38),
+    borderRadius: wp(12),
     alignItems: 'center',
     justifyContent: 'center',
   },
   paymentInfo: { flex: 1 },
-  paymentTitle: { fontSize: fontSize(14), fontWeight: '700', color: '#1E293B' },
+  paymentTitle: { fontSize: fontSize(13), fontWeight: '600', color: '#1E293B' },
   paymentTitlePaid: { color: '#64748B' },
-  paymentDate: { marginTop: hp(3), fontSize: fontSize(12), color: '#64748B' },
+  paymentDate: { marginTop: hp(2), fontSize: fontSize(11), color: '#64748B' },
   paymentRight: { alignItems: 'flex-end' },
-  paymentAmount: { fontSize: fontSize(14), fontWeight: '700', color: '#1E293B' },
+  paymentAmount: { fontSize: fontSize(13), fontWeight: '600', color: '#1E293B' },
   paymentAmountPaid: { color: '#64748B' },
   paymentStatus: { marginTop: hp(3), fontSize: fontSize(11), fontWeight: '700' },
   emptyState: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: wp(24) },
@@ -590,21 +601,21 @@ const styles = StyleSheet.create({
     backgroundColor: '#0EA5E9',
   },
   emptyButtonText: { fontSize: fontSize(14), fontWeight: '700', color: '#FFFFFF' },
-  flexActions: { flexDirection: 'row', gap: wp(12), marginTop: hp(20) },
+  flexActions: { flexDirection: 'row', gap: wp(10), marginTop: hp(16) },
   actionButton: {
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: wp(8),
-    minHeight: hp(52),
-    borderRadius: wp(16),
+    gap: wp(7),
+    minHeight: hp(44),
+    borderRadius: wp(14),
     backgroundColor: '#FFFFFF',
     borderWidth: 1.5,
     borderColor: '#BAE6FD',
   },
   actionButtonPrimary: { backgroundColor: '#0EA5E9', borderColor: '#0EA5E9' },
-  actionButtonText: { fontSize: fontSize(14), fontWeight: '700', color: '#0369A1' },
+  actionButtonText: { fontSize: fontSize(13), fontWeight: '700', color: '#0369A1' },
   actionButtonTextPrimary: { color: '#FFFFFF' },
   modalBackdrop: {
     flex: 1,

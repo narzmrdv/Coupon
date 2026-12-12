@@ -6,7 +6,6 @@ import {
   ScrollView,
   TouchableOpacity,
   ActivityIndicator,
-  Alert,
   Clipboard,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -26,6 +25,7 @@ import { useLanguage, useBonus } from '@/shared/lib/hooks';
 import { useNavigation } from '@react-navigation/native';
 import { AirplaneBackground } from '@/shared/ui/AirplaneBackground';
 import { BonusShopPurchase, BonusShopPurchaseStatus } from '@/shared/types/bonus';
+import { AppAlert, useAppAlert } from '@/shared/ui/AppAlert';
 
 type Language = 'ru' | 'en' | 'uk';
 
@@ -79,6 +79,7 @@ export const MyPurchasesScreen = () => {
   const { t, currentLang } = useLanguage();
   const navigation = useNavigation();
   const { myPurchases, fetchMyPurchases, loading } = useBonus();
+  const { showAlert, alertProps } = useAppAlert();
 
   useEffect(() => {
     fetchMyPurchases();
@@ -87,12 +88,12 @@ export const MyPurchasesScreen = () => {
   const copyCode = useCallback((code: string) => {
     try {
       Clipboard.setString(code);
-      Alert.alert(t.common.success, t.bonusShop.codeCopied || 'Code copied to clipboard');
+      showAlert(t.common.success, t.bonusShop.codeCopied || 'Code copied to clipboard');
     } catch {
-      // Fallback: показать код в Alert для ручного копирования
-      Alert.alert(t.bonusShop.purchaseCode || 'Code', code);
+      // Fallback: показать код в алерте для ручного копирования
+      showAlert(t.bonusShop.purchaseCode || 'Code', code);
     }
-  }, [t]);
+  }, [t, showAlert]);
 
   const getStatusText = (status: BonusShopPurchaseStatus): string => {
     const statusTexts: Record<BonusShopPurchaseStatus, string> = {
@@ -227,6 +228,8 @@ export const MyPurchasesScreen = () => {
 
         <View style={{ height: 100 }} />
       </ScrollView>
+
+      <AppAlert {...alertProps} />
     </SafeAreaView>
   );
 };

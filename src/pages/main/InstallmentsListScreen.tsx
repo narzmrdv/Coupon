@@ -8,7 +8,14 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { ArrowLeft, CalendarClock, ChevronRight, CreditCard } from 'lucide-react-native';
+import { LinearGradient } from 'expo-linear-gradient';
+import {
+  ArrowLeft,
+  CalendarClock,
+  ChevronRight,
+  CreditCard,
+  PencilLine,
+} from 'lucide-react-native';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 
@@ -17,9 +24,12 @@ import { installmentService } from '@/entities/installment/model/installmentServ
 import { formatMoney } from '@/features/installment/lib/money';
 import { useLanguage } from '@/shared/lib/hooks';
 import type { Installment } from '@/shared/types/installment';
-import { AirplaneBackground } from '@/shared/ui/AirplaneBackground';
-import { Button } from '@/shared/ui/Button';
+import { PrimaryButton, SecondaryButton, SkyBackground } from '@/features/payments-ui/ui';
+import { PLANE_PATH } from '@/shared/ui/three-d';
+import Svg, { Path } from 'react-native-svg';
 import { fontSize, hp, wp } from '@/shared/lib/responsive';
+import { useTabBarSpace } from '@/shared/ui/TabBar/FloatingTab';
+import { useScreenBusy } from '@/shared/ui/ScreenLoader/ScreenLoader';
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList, 'InstallmentsList'>;
 
@@ -27,8 +37,10 @@ export const InstallmentsListScreen = () => {
   const navigation = useNavigation<NavigationProp>();
   const { t, language } = useLanguage();
   const copy = t.main.installment;
+  const barSpace = useTabBarSpace(); // a small gap above the tab bar
   const [installments, setInstallments] = useState<Installment[]>([]);
   const [loading, setLoading] = useState(true);
+  useScreenBusy(loading);
 
   useFocusEffect(
     useCallback(() => {
@@ -50,7 +62,7 @@ export const InstallmentsListScreen = () => {
       return () => {
         active = false;
       };
-    }, []),
+    }, [])
   );
 
   const locale = language === 'ru' ? 'ru-RU' : language === 'uk' ? 'uk-UA' : 'en-US';
@@ -63,26 +75,31 @@ export const InstallmentsListScreen = () => {
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
-      <AirplaneBackground />
+      <SkyBackground waves={false} />
       <View style={styles.header}>
         <TouchableOpacity
           accessibilityRole="button"
           onPress={() => navigation.goBack()}
           style={styles.backButton}>
-          <ArrowLeft size={22} color="#1E293B" strokeWidth={2.5} />
+          <ArrowLeft size={wp(23)} color="#1E293B" strokeWidth={2.6} />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>{copy.installmentsTitle}</Text>
         <View style={styles.headerSpacer} />
       </View>
 
       <View style={styles.addButtonContainer}>
-        <Button
-          title={copy.payTourButton}
+        <PrimaryButton
+          label={copy.payTourButton}
+          icon={
+            <Svg width={wp(26)} height={wp(26)} viewBox="0 0 24 24">
+              <Path d={PLANE_PATH} fill="#FFFFFF" />
+            </Svg>
+          }
           onPress={() => navigation.navigate('TourPayment')}
         />
-        <Button
-          title={copy.addInstallment}
-          variant="secondary"
+        <SecondaryButton
+          label={copy.addInstallment}
+          icon={<PencilLine size={wp(21)} color="#0EA5E9" strokeWidth={2.2} />}
           onPress={() => navigation.navigate('InstallmentCalculator')}
         />
       </View>
@@ -92,23 +109,31 @@ export const InstallmentsListScreen = () => {
           <ActivityIndicator size="large" color="#0EA5E9" />
         </View>
       ) : installments.length === 0 ? (
-        <View style={styles.emptyState}>
-          <View style={styles.emptyIcon}>
-            <CalendarClock size={40} color="#0EA5E9" strokeWidth={1.8} />
+        <ScrollView
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={styles.emptyScroll}>
+          <View style={styles.emptyState}>
+            <LinearGradient
+              colors={['#3FA9FF', '#0B6FEC']}
+              start={{ x: 0.2, y: 0 }}
+              end={{ x: 0.8, y: 1 }}
+              style={styles.emptyIcon}>
+              <CalendarClock size={32} color="#FFFFFF" strokeWidth={2} />
+            </LinearGradient>
+            <Text style={styles.emptyTitle}>{copy.noInstallments}</Text>
+            <Text style={styles.emptyText}>{copy.emptyInstallmentsDescription}</Text>
           </View>
-          <Text style={styles.emptyTitle}>{copy.noInstallments}</Text>
-          <Text style={styles.emptyText}>{copy.emptyInstallmentsDescription}</Text>
-        </View>
+        </ScrollView>
       ) : (
         <ScrollView
           showsVerticalScrollIndicator={false}
-          contentContainerStyle={styles.content}>
+          contentContainerStyle={[styles.content, { paddingBottom: barSpace + hp(16) }]}>
           {installments.map((installment) => {
             const paidCount = installment.payments.filter(
-              (payment) => payment.status === 'paid',
+              (payment) => payment.status === 'paid'
             ).length;
             const nextPayment = installment.payments.find(
-              (payment) => payment.status === 'overdue' || payment.status === 'pending',
+              (payment) => payment.status === 'overdue' || payment.status === 'pending'
             );
 
             return (
@@ -124,7 +149,7 @@ export const InstallmentsListScreen = () => {
                 style={styles.installmentCard}>
                 <View style={styles.cardHeader}>
                   <View style={styles.cardIcon}>
-                    <CreditCard size={23} color="#0284C7" strokeWidth={2} />
+                    <CreditCard size={wp(20)} color="#0284C7" strokeWidth={2} />
                   </View>
                   <View style={styles.cardHeading}>
                     <Text style={styles.cardLabel}>{copy.totalAmount}</Text>
@@ -178,11 +203,9 @@ export const InstallmentsListScreen = () => {
 
                 {nextPayment && (
                   <View style={styles.nextPayment}>
-                    <CalendarClock size={18} color="#0284C7" strokeWidth={2} />
+                    <CalendarClock size={wp(16)} color="#0284C7" strokeWidth={2} />
                     <Text style={styles.nextPaymentLabel}>{copy.nextPayment}</Text>
-                    <Text style={styles.nextPaymentValue}>
-                      {formatDate(nextPayment.dueDate)}
-                    </Text>
+                    <Text style={styles.nextPaymentValue}>{formatDate(nextPayment.dueDate)}</Text>
                   </View>
                 )}
               </TouchableOpacity>
@@ -195,43 +218,49 @@ export const InstallmentsListScreen = () => {
 };
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F8FAFC' },
+  container: { flex: 1, backgroundColor: '#EEF7FF' },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: wp(16),
     paddingVertical: hp(12),
-    backgroundColor: '#FFFFFF',
-    borderBottomWidth: 1,
-    borderBottomColor: '#E2E8F0',
   },
+  // header as on David's payments mockup: a white round back button with a
+  // soft glow, the title bold navy and larger
   backButton: {
-    width: wp(40),
-    height: wp(40),
-    borderRadius: wp(20),
+    width: wp(42),
+    height: wp(42),
+    borderRadius: wp(21),
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#F8FAFC',
+    backgroundColor: 'rgba(255, 255, 255, 0.9)',
+    shadowColor: '#2F7BFF',
+    shadowOpacity: 0.22,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 2 },
+    elevation: 3,
   },
   headerTitle: {
     flex: 1,
     textAlign: 'center',
-    fontSize: fontSize(17),
+    // David 17.11: in Home's scale, as the other tabs' titles
+    fontSize: fontSize(19),
     fontWeight: '700',
     color: '#1E293B',
   },
-  headerSpacer: { width: wp(40) },
+  headerSpacer: { width: wp(42) },
   addButtonContainer: {
     paddingHorizontal: wp(16),
     paddingTop: hp(16),
     paddingBottom: hp(4),
-    gap: hp(10),
+    gap: hp(9),
   },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   content: { padding: wp(16), paddingBottom: hp(40), gap: hp(14) },
+  // the cards a step smaller and lighter: they read as zoomed next to Home
   installmentCard: {
-    padding: wp(17),
-    borderRadius: wp(20),
+    padding: wp(14),
+    borderRadius: wp(18),
     backgroundColor: '#FFFFFF',
     borderWidth: 1,
     borderColor: '#BAE6FD',
@@ -243,16 +272,16 @@ const styles = StyleSheet.create({
   },
   cardHeader: { flexDirection: 'row', alignItems: 'center', gap: wp(9) },
   cardIcon: {
-    width: wp(44),
-    height: wp(44),
-    borderRadius: wp(14),
+    width: wp(38),
+    height: wp(38),
+    borderRadius: wp(12),
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: '#E0F2FE',
   },
   cardHeading: { flex: 1 },
   cardLabel: { fontSize: fontSize(11), color: '#64748B' },
-  cardAmount: { marginTop: hp(2), fontSize: fontSize(19), fontWeight: '800', color: '#1E293B' },
+  cardAmount: { marginTop: hp(1), fontSize: fontSize(17), fontWeight: '700', color: '#1E293B' },
   statusBadge: {
     paddingHorizontal: wp(9),
     paddingVertical: hp(5),
@@ -260,16 +289,17 @@ const styles = StyleSheet.create({
     backgroundColor: '#DCFCE7',
   },
   statusText: { fontSize: fontSize(10), fontWeight: '700', color: '#15803D' },
-  divider: { height: 1, backgroundColor: '#F1F5F9', marginVertical: hp(14) },
-  metricsGrid: { flexDirection: 'row', flexWrap: 'wrap', rowGap: hp(13) },
+  divider: { height: 1, backgroundColor: '#F1F5F9', marginVertical: hp(11) },
+  metricsGrid: { flexDirection: 'row', flexWrap: 'wrap', rowGap: hp(10) },
   metric: { width: '50%' },
   metricLabel: { fontSize: fontSize(11), color: '#64748B' },
-  metricValue: { marginTop: hp(3), fontSize: fontSize(14), fontWeight: '700', color: '#334155' },
+  metricValue: { marginTop: hp(2), fontSize: fontSize(13), fontWeight: '600', color: '#334155' },
   paidValue: { color: '#16A34A' },
   nextPayment: {
-    marginTop: hp(15),
-    padding: wp(12),
-    borderRadius: wp(14),
+    marginTop: hp(12),
+    paddingHorizontal: wp(12),
+    paddingVertical: wp(9),
+    borderRadius: wp(12),
     flexDirection: 'row',
     alignItems: 'center',
     gap: wp(8),
@@ -277,27 +307,52 @@ const styles = StyleSheet.create({
   },
   nextPaymentLabel: { flex: 1, fontSize: fontSize(12), fontWeight: '600', color: '#0369A1' },
   nextPaymentValue: { fontSize: fontSize(12), fontWeight: '700', color: '#0C4A6E' },
-  emptyState: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: wp(28) },
+  emptyScroll: { flexGrow: 1, paddingHorizontal: wp(16), paddingTop: 0 },
+  emptyState: {
+    marginTop: hp(28),
+    zIndex: 1,
+    alignItems: 'center',
+    paddingHorizontal: wp(20),
+    paddingTop: 0,
+    paddingBottom: hp(22),
+    borderRadius: wp(24),
+    backgroundColor: 'rgba(255, 255, 255, 0.92)',
+    borderWidth: 1,
+    borderColor: '#FFFFFF',
+    shadowColor: '#1D6FE0',
+    shadowOpacity: 0.12,
+    shadowRadius: 14,
+    shadowOffset: { width: 0, height: 6 },
+    elevation: 3,
+  },
+  // stands on the card's top edge, half above it
   emptyIcon: {
-    width: wp(80),
-    height: wp(80),
-    borderRadius: wp(26),
+    width: wp(66),
+    height: wp(66),
+    marginTop: -wp(33),
+    borderRadius: wp(20),
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#E0F2FE',
+    borderWidth: 3,
+    borderColor: '#FFFFFF',
+    shadowColor: '#1D6FE0',
+    shadowOpacity: 0.16,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 3 },
+    elevation: 3,
   },
   emptyTitle: {
-    marginTop: hp(18),
+    marginTop: hp(12),
     textAlign: 'center',
-    fontSize: fontSize(20),
-    fontWeight: '700',
+    fontSize: fontSize(19),
+    fontWeight: '800',
     color: '#1E293B',
   },
   emptyText: {
-    marginTop: hp(7),
+    marginTop: hp(6),
     textAlign: 'center',
     fontSize: fontSize(14),
     lineHeight: fontSize(20),
-    color: '#64748B',
+    color: '#475569',
   },
 });

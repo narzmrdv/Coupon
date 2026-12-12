@@ -3,8 +3,8 @@
  *  `/bonus/limits` actually answers — every real screen uses the server's
  *  own `limit`/`maxAdViewsPerDay` value, never this constant, so it only
  *  needs to be a reasonable placeholder, not kept in lockstep with the
- *  server. Cooldown between views (3-5 min for the first 3, 15-30 min for
- *  the next 3, 1h+ after that) is entirely server-side — the client just
+ *  server. Cooldown between views (5 sec for views 1-5, a 1h pause, then
+ *  5 sec again for views 6-10) is entirely server-side — the client just
  *  displays whatever `nextAvailableInSec`/`reason` it's given. */
 export const MAX_AD_VIEWS_PER_DAY = 10;
 /** 100 просмотров × 0.01 TWA = 1 TWA */

@@ -8,7 +8,6 @@ import {
   TextInput,
   ActivityIndicator,
   RefreshControl,
-  Alert,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { FileText, Download, Search } from 'lucide-react-native';
@@ -22,18 +21,20 @@ import { AirplaneBackground } from '../../shared/ui/AirplaneBackground';
 import { DocumentViewer } from '../../shared/ui/DocumentViewer';
 import { downloadDocumentToDevice } from '../../shared/lib/utils/downloadDocument';
 import { wp, hp, fontSize } from '../../shared/lib/responsive';
+import { useTabBarSpace } from '@/shared/ui/TabBar/FloatingTab';
+import { AppAlert, useAppAlert } from '@/shared/ui/AppAlert';
 
 const getFullUrl = (url: string) =>
-  url.startsWith('http')
-    ? url
-    : `https://twaio.net${url.startsWith('/') ? '' : '/'}${url}`;
+  url.startsWith('http') ? url : `https://twaio.net${url.startsWith('/') ? '' : '/'}${url}`;
 
 export const DocumentsScreen = () => {
+  const barSpace = useTabBarSpace(); // keep the last document clear of the floating bar
   const { t } = useLanguage();
   const [searchQuery, setSearchQuery] = useState('');
   const [refreshing, setRefreshing] = useState(false);
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
   const [viewerDoc, setViewerDoc] = useState<ApiDocument | null>(null);
+  const { showAlert, alertProps } = useAppAlert();
 
   const { data: documents = [], isLoading, refetch } = useDocuments();
 
@@ -69,13 +70,16 @@ export const DocumentsScreen = () => {
         mimeType: doc.mimetype,
       });
       if (outcome === 'saved') {
-        Alert.alert(t.main.documents.downloadedTitle, t.main.documents.downloadedToDownloadsMessage);
+        showAlert(
+          t.main.documents.downloadedTitle,
+          t.main.documents.downloadedToDownloadsMessage
+        );
       } else if (outcome === 'shared') {
-        Alert.alert(t.main.documents.downloadedTitle, t.main.documents.downloadedMessage);
+        showAlert(t.main.documents.downloadedTitle, t.main.documents.downloadedMessage);
       }
     } catch (error) {
       if (__DEV__) console.error('[DocumentsScreen] Failed to download document:', error);
-      Alert.alert(t.main.documents.downloadErrorTitle, t.main.documents.downloadError);
+      showAlert(t.main.documents.downloadErrorTitle, t.main.documents.downloadError);
     } finally {
       setDownloadingId(null);
     }
@@ -107,7 +111,7 @@ export const DocumentsScreen = () => {
 
       <ScrollView
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={styles.scrollContent}
+        contentContainerStyle={[styles.scrollContent, { paddingBottom: barSpace + hp(16) }]}
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
@@ -148,7 +152,6 @@ export const DocumentsScreen = () => {
                         isFirst && styles.documentCardFirst,
                         isLast && styles.documentCardLast,
                       ]}>
-
                       <TouchableOpacity
                         style={styles.cardPressArea}
                         onPress={() => handleOpenDocument(doc)}
@@ -182,11 +185,8 @@ export const DocumentsScreen = () => {
                           <Download size={wp(22)} color="#FFFFFF" strokeWidth={2} />
                         )}
                       </TouchableOpacity>
-
                     </LinearGradient>
-                    {index < filteredDocuments.length - 1 && (
-                      <View style={styles.cardSeparator} />
-                    )}
+                    {index < filteredDocuments.length - 1 && <View style={styles.cardSeparator} />}
                   </React.Fragment>
                 );
               })}
@@ -212,6 +212,8 @@ export const DocumentsScreen = () => {
           onClose={() => setViewerDoc(null)}
         />
       )}
+
+      <AppAlert {...alertProps} />
     </SafeAreaView>
   );
 };

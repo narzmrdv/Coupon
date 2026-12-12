@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import {
-  Alert,
+  Image,
+  ImageBackground,
   View,
   Text,
   StyleSheet,
@@ -11,15 +12,22 @@ import {
   ScrollView,
   Pressable,
 } from 'react-native';
-import { Gift, MapPin, Clock, X, ChevronRight } from 'lucide-react-native';
+import { MapPin, Clock, X, ChevronRight, Plane } from 'lucide-react-native';
+import { LinearGradient } from 'expo-linear-gradient';
+import { excursionPhoto } from '@/features/twa-rewards/model/excursionPhotos';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '@/app/navigation/MainStack';
 import { useLanguage } from '@/shared/lib/hooks';
 import { useBonus } from '@/shared/lib/hooks/useBonus';
-import { useBonusShopCatalog, type DynamicRewardItem } from '@/shared/lib/hooks/useBonusShopCatalog';
+import {
+  useBonusShopCatalog,
+  type DynamicRewardItem,
+} from '@/shared/lib/hooks/useBonusShopCatalog';
+import { useScreenBusy } from '@/shared/ui/ScreenLoader/ScreenLoader';
 import { wp, hp, fontSize } from '@/shared/lib/responsive';
 import { getCashDue, getOnlineDeposit } from '@/features/twa-rewards/lib/bonusShopPricing';
+import { AppAlert, useAppAlert } from '@/shared/ui/AppAlert';
 
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
 const GAP = wp(10);
@@ -31,19 +39,49 @@ const CARD_WIDTH = Math.floor((SCREEN_WIDTH - OUTER_PADDING * 2 - GAP) / 2);
 // description wasn't actually scrolling.
 const SHEET_MAX_HEIGHT = Math.round(SCREEN_HEIGHT * 0.85);
 
-const LABELS: Record<string, {
-  notEnough: string; buy: string; close: string; confirm: string;
-  confirmTitle: string; cancel: string; errorTitle: string; details: string;
-}> = {
-  ru: { notEnough: 'Мало бонусов', buy: 'Получить', close: 'Закрыть',
-        confirm: 'Применить', confirmTitle: 'Применить награду?',
-        cancel: 'Отмена', errorTitle: 'Ошибка', details: 'Подробнее' },
-  en: { notEnough: 'Not enough', buy: 'Get reward', close: 'Close',
-        confirm: 'Apply', confirmTitle: 'Apply reward?',
-        cancel: 'Cancel', errorTitle: 'Error', details: 'Details' },
-  uk: { notEnough: 'Мало бонусів', buy: 'Отримати', close: 'Закрити',
-        confirm: 'Застосувати', confirmTitle: 'Застосувати нагороду?',
-        cancel: 'Скасувати', errorTitle: 'Помилка', details: 'Детальніше' },
+const LABELS: Record<
+  string,
+  {
+    notEnough: string;
+    buy: string;
+    close: string;
+    confirm: string;
+    confirmTitle: string;
+    cancel: string;
+    errorTitle: string;
+    details: string;
+  }
+> = {
+  ru: {
+    notEnough: 'Мало бонусов',
+    buy: 'Получить',
+    close: 'Закрыть',
+    confirm: 'Применить',
+    confirmTitle: 'Применить награду?',
+    cancel: 'Отмена',
+    errorTitle: 'Ошибка',
+    details: 'Подробнее',
+  },
+  en: {
+    notEnough: 'Not enough',
+    buy: 'Get reward',
+    close: 'Close',
+    confirm: 'Apply',
+    confirmTitle: 'Apply reward?',
+    cancel: 'Cancel',
+    errorTitle: 'Error',
+    details: 'Details',
+  },
+  uk: {
+    notEnough: 'Мало бонусів',
+    buy: 'Отримати',
+    close: 'Закрити',
+    confirm: 'Застосувати',
+    confirmTitle: 'Застосувати нагороду?',
+    cancel: 'Скасувати',
+    errorTitle: 'Помилка',
+    details: 'Детальніше',
+  },
 };
 
 type RewardItem = DynamicRewardItem;
@@ -54,7 +92,11 @@ type Props = {
   onBalanceChange?: () => void;
 };
 
-export const TwaRewardsGrid: React.FC<Props> = ({ balance: balanceProp, showTitle = true, onBalanceChange }) => {
+export const TwaRewardsGrid: React.FC<Props> = ({
+  balance: balanceProp,
+  showTitle = true,
+  onBalanceChange,
+}) => {
   // Backend sometimes serializes the balance as a numeric string (e.g. Postgres
   // NUMERIC columns) — coerce so `.toFixed()`/comparisons below never break.
   const balance = Number(balanceProp) || 0;
@@ -62,10 +104,12 @@ export const TwaRewardsGrid: React.FC<Props> = ({ balance: balanceProp, showTitl
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const { purchaseShopItem } = useBonus();
   const { fetchCatalog, getItems, loading: catalogLoading } = useBonusShopCatalog();
+  useScreenBusy(catalogLoading); // the shop shows once the catalog is in
 
   const [applyingId, setApplyingId] = useState<string | null>(null);
   const [selectedItem, setSelectedItem] = useState<RewardItem | null>(null);
   const [confirmVisible, setConfirmVisible] = useState(false);
+  const { showAlert, alertProps } = useAppAlert();
 
   const L = LABELS[language] ?? LABELS.ru;
 
@@ -87,7 +131,7 @@ export const TwaRewardsGrid: React.FC<Props> = ({ balance: balanceProp, showTitl
     if (applyingId !== null) return; // guard against double-tap while a request is in flight
     const itemId = getRealId(item.id);
     if (itemId === null) {
-      Alert.alert(L.errorTitle, t.bonusShop.applyFailed);
+      showAlert(L.errorTitle, t.bonusShop.applyFailed);
       return;
     }
     setApplyingId(item.id);
@@ -98,14 +142,15 @@ export const TwaRewardsGrid: React.FC<Props> = ({ balance: balanceProp, showTitl
         // silent `setError` here would never be seen — surface it directly.
         const message = result.error || t.bonusShop.applyFailed;
         setConfirmVisible(false);
-        Alert.alert(L.errorTitle, message);
+        showAlert(L.errorTitle, message);
         return;
       }
       const code = result.data.code;
       const cashDue = getCashDue(item.price);
-      const chatMessage = cashDue > 0
-        ? `${item.chatMessage}\n\n${t.bonusShop.purchaseCode}: ${code}\n${t.bonusShop.cashDueChatNote.replace('{amount}', `${cashDue} USD`)}`
-        : `${item.chatMessage}\n\n${t.bonusShop.purchaseCode}: ${code}`;
+      const chatMessage =
+        cashDue > 0
+          ? `${item.chatMessage}\n\n${t.bonusShop.purchaseCode}: ${code}\n${t.bonusShop.cashDueChatNote.replace('{amount}', `${cashDue} USD`)}`
+          : `${item.chatMessage}\n\n${t.bonusShop.purchaseCode}: ${code}`;
       setConfirmVisible(false);
       setSelectedItem(null);
       onBalanceChange?.();
@@ -115,7 +160,7 @@ export const TwaRewardsGrid: React.FC<Props> = ({ balance: balanceProp, showTitl
       });
     } catch (e: any) {
       setConfirmVisible(false);
-      Alert.alert(L.errorTitle, e?.message ?? 'Unknown error');
+      showAlert(L.errorTitle, e?.message ?? 'Unknown error');
     } finally {
       setApplyingId(null);
     }
@@ -149,9 +194,7 @@ export const TwaRewardsGrid: React.FC<Props> = ({ balance: balanceProp, showTitl
 
   return (
     <View style={styles.section}>
-      {showTitle ? (
-        <Text style={styles.sectionTitle}>{t.bonusShop.availableRewards}</Text>
-      ) : null}
+      {showTitle ? <Text style={styles.sectionTitle}>{t.bonusShop.availableRewards}</Text> : null}
 
       {/* ── Grid ── */}
       <View style={styles.grid}>
@@ -165,25 +208,27 @@ export const TwaRewardsGrid: React.FC<Props> = ({ balance: balanceProp, showTitl
               style={styles.card}
               activeOpacity={0.82}
               onPress={() => handleCardPress(item)}>
-
-              {/* Badges */}
-              <View style={styles.badgeRow}>
-                <View style={styles.priceBadge}>
-                  <Text style={styles.priceBadgeText}>{item.price} TWA</Text>
+              {/* Photo with the price on it (David's mockups 07.11 / 09.11) */}
+              <ImageBackground
+                source={excursionPhoto(item)}
+                style={styles.photo}
+                imageStyle={styles.photoImage}
+                resizeMode="cover">
+                <View style={styles.photoPrice}>
+                  <Plane size={wp(12)} color="#FFFFFF" fill="#FFFFFF" strokeWidth={1.5} />
+                  <Text style={styles.photoPriceText}>{item.price} TWA</Text>
                 </View>
                 {!canAfford && (
-                  <View style={styles.statusBadge}>
+                  <View style={styles.photoStatus}>
                     <Text style={styles.statusBadgeText}>{L.notEnough}</Text>
                   </View>
                 )}
-              </View>
-
-              {/* Icon */}
-              <View style={styles.iconWrapper}>
-                {isApplying
-                  ? <ActivityIndicator size="small" color="#0EA5E9" />
-                  : <Gift size={wp(36)} color="#0EA5E9" strokeWidth={1.8} />}
-              </View>
+                {isApplying && (
+                  <View style={styles.photoBusy}>
+                    <ActivityIndicator size="small" color="#FFFFFF" />
+                  </View>
+                )}
+              </ImageBackground>
 
               {/* Title */}
               <Text style={styles.cardTitle} numberOfLines={2}>
@@ -200,22 +245,31 @@ export const TwaRewardsGrid: React.FC<Props> = ({ balance: balanceProp, showTitl
               {/* Meta */}
               {!!item.location && (
                 <View style={styles.metaRow}>
-                  <MapPin size={11} color="#94A3B8" strokeWidth={2} />
-                  <Text style={styles.metaText} numberOfLines={1}>{item.location}</Text>
+                  <MapPin size={12} color="#0EA5E9" strokeWidth={2} />
+                  <Text style={styles.metaText} numberOfLines={1}>
+                    {item.location}
+                  </Text>
                 </View>
               )}
               {!!item.duration && (
                 <View style={styles.metaRow}>
-                  <Clock size={11} color="#94A3B8" strokeWidth={2} />
-                  <Text style={styles.metaText} numberOfLines={1}>{item.duration}</Text>
+                  <Clock size={12} color="#0EA5E9" strokeWidth={2} />
+                  <Text style={styles.metaText} numberOfLines={1}>
+                    {item.duration}
+                  </Text>
                 </View>
               )}
 
-              {/* Tap hint */}
-              <View style={styles.detailsHint}>
-                <Text style={styles.detailsHintText}>{L.details}</Text>
-                <ChevronRight size={wp(12)} color="#0EA5E9" strokeWidth={2.5} />
-              </View>
+              {/* "Подробнее" button — pinned to the bottom so a row lines up */}
+              <View style={styles.detailsSpacer} />
+              <LinearGradient
+                colors={['#30B8F0', '#0EA5E9']} // David 13.11: light blue buttons
+                start={{ x: 0, y: 0 }}
+                end={{ x: 0, y: 1 }}
+                style={styles.detailsButton}>
+                <Text style={styles.detailsButtonText}>{L.details}</Text>
+                <ChevronRight size={wp(14)} color="#FFFFFF" strokeWidth={2.8} />
+              </LinearGradient>
             </TouchableOpacity>
           );
         })}
@@ -258,10 +312,16 @@ export const TwaRewardsGrid: React.FC<Props> = ({ balance: balanceProp, showTitl
                 <Text style={styles.modalPriceText}>{selectedItem?.price} TWA</Text>
               </View>
 
-              {/* Icon */}
-              <View style={styles.modalIconWrapper}>
-                <Gift size={wp(52)} color="#0EA5E9" strokeWidth={1.5} />
-              </View>
+              {/* Photo */}
+              {!!selectedItem && (
+                <View style={styles.modalPhoto}>
+                  <Image
+                    source={excursionPhoto(selectedItem)}
+                    style={styles.modalPhotoImage}
+                    resizeMode="cover"
+                  />
+                </View>
+              )}
 
               {/* Title */}
               <Text style={styles.modalTitle}>
@@ -291,7 +351,9 @@ export const TwaRewardsGrid: React.FC<Props> = ({ balance: balanceProp, showTitl
                   </View>
                   <View style={styles.priceBreakdownRow}>
                     <Text style={styles.priceBreakdownLabel}>{t.bonusShop.cashDueLabel}</Text>
-                    <Text style={styles.priceBreakdownValue}>{getCashDue(selectedItem.price)} USD</Text>
+                    <Text style={styles.priceBreakdownValue}>
+                      {getCashDue(selectedItem.price)} USD
+                    </Text>
                   </View>
                   <Text style={styles.priceBreakdownNote}>
                     {t.bonusShop.cashDueNote
@@ -322,12 +384,14 @@ export const TwaRewardsGrid: React.FC<Props> = ({ balance: balanceProp, showTitl
               {/* Balance info */}
               <View style={styles.balanceInfo}>
                 <Text style={styles.balanceInfoLabel}>Ваш баланс:</Text>
-                <Text style={[styles.balanceInfoValue,
-                  !canAffordSelected && styles.balanceInfoInsufficient]}>
+                <Text
+                  style={[
+                    styles.balanceInfoValue,
+                    !canAffordSelected && styles.balanceInfoInsufficient,
+                  ]}>
                   {balance.toFixed(2)} TWA
                 </Text>
               </View>
-
             </ScrollView>
 
             {/* Buy button */}
@@ -337,7 +401,10 @@ export const TwaRewardsGrid: React.FC<Props> = ({ balance: balanceProp, showTitl
                   <ActivityIndicator size="small" color="#FFFFFF" />
                 </View>
               ) : canAffordSelected ? (
-                <TouchableOpacity style={styles.buyBtn} activeOpacity={0.85} onPress={handleBuyPress}>
+                <TouchableOpacity
+                  style={styles.buyBtn}
+                  activeOpacity={0.85}
+                  onPress={handleBuyPress}>
                   <Text style={styles.buyBtnText}>{L.buy}</Text>
                 </TouchableOpacity>
               ) : (
@@ -360,7 +427,8 @@ export const TwaRewardsGrid: React.FC<Props> = ({ balance: balanceProp, showTitl
           <View style={styles.confirmBox}>
             <Text style={styles.confirmTitle}>{L.confirmTitle}</Text>
             <Text style={styles.confirmDesc}>
-              {selectedItem?.title}{'\n'}
+              {selectedItem?.title}
+              {'\n'}
               <Text style={styles.confirmPrice}>
                 {selectedItem ? getOnlineDeposit(selectedItem.price) : 0} TWA
               </Text>
@@ -393,6 +461,7 @@ export const TwaRewardsGrid: React.FC<Props> = ({ balance: balanceProp, showTitl
           </View>
         </View>
       </Modal>
+      <AppAlert {...alertProps} />
     </View>
   );
 };
@@ -400,7 +469,10 @@ export const TwaRewardsGrid: React.FC<Props> = ({ balance: balanceProp, showTitl
 const styles = StyleSheet.create({
   section: { marginBottom: 8 },
   sectionTitle: {
-    fontSize: fontSize(20), fontWeight: '700', color: '#1E293B', marginBottom: hp(14),
+    fontSize: fontSize(20),
+    fontWeight: '700',
+    color: '#1E293B',
+    marginBottom: hp(14),
   },
   loaderWrapper: { minHeight: 200, alignItems: 'center', justifyContent: 'center' },
 
@@ -408,65 +480,175 @@ const styles = StyleSheet.create({
 
   // ── Card ──
   card: {
-    width: CARD_WIDTH, backgroundColor: '#FFFFFF',
-    borderRadius: wp(16), padding: wp(12),
-    shadowColor: '#0EA5E9', shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.08, shadowRadius: 8, elevation: 3,
+    width: CARD_WIDTH,
+    backgroundColor: '#FFFFFF',
+    borderRadius: wp(18),
+    padding: wp(6),
+    paddingBottom: wp(10),
+    borderWidth: 1,
+    borderColor: '#E3EEFF',
+    shadowColor: '#1D6FE0',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.14,
+    shadowRadius: 10,
+    elevation: 4,
   },
+  photo: { width: '100%', aspectRatio: 3 / 2, marginBottom: hp(8) },
+  // both sides set: a local image without them takes the file's own size on Android
+  photoImage: { width: '100%', height: '100%', borderRadius: wp(14) },
+  photoPrice: {
+    position: 'absolute',
+    top: wp(6),
+    left: wp(6),
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: wp(8),
+    paddingVertical: hp(3),
+    borderRadius: 999,
+    backgroundColor: 'rgba(11, 79, 196, 0.9)',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.6)',
+  },
+  photoPriceText: { fontSize: fontSize(12), fontWeight: '800', color: '#FFFFFF' },
+  photoStatus: {
+    position: 'absolute',
+    bottom: wp(6),
+    left: wp(6),
+    paddingHorizontal: wp(8),
+    paddingVertical: hp(2),
+    borderRadius: 999,
+    backgroundColor: 'rgba(255, 255, 255, 0.92)',
+  },
+  photoBusy: {
+    ...StyleSheet.absoluteFillObject,
+    borderRadius: wp(14),
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(0, 0, 0, 0.35)',
+  },
+  detailsSpacer: { height: hp(8) },
+  detailsButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: wp(3),
+    marginTop: 'auto',
+    paddingVertical: hp(8),
+    borderRadius: 999,
+  },
+  detailsButtonText: { fontSize: fontSize(13), color: '#FFFFFF', fontWeight: '800' },
+  // the frame holds the 16:9 shape; the photo fills it with both sides set.
+  // An Image with only a width takes its height from the local file on
+  // Android and ignores the aspect ratio: the photo came out huge (David, 16.11)
+  modalPhoto: {
+    width: '100%',
+    aspectRatio: 16 / 9,
+    borderRadius: wp(18),
+    overflow: 'hidden',
+    marginBottom: hp(16),
+  },
+  modalPhotoImage: { width: '100%', height: '100%' },
   badgeRow: {
-    flexDirection: 'row', justifyContent: 'space-between',
-    alignItems: 'center', marginBottom: hp(10), flexWrap: 'wrap', gap: 4,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: hp(10),
+    flexWrap: 'wrap',
+    gap: 4,
   },
   priceBadge: {
-    backgroundColor: '#0EA5E9', paddingHorizontal: wp(10),
-    paddingVertical: hp(4), borderRadius: wp(20),
+    backgroundColor: '#0EA5E9',
+    paddingHorizontal: wp(10),
+    paddingVertical: hp(4),
+    borderRadius: wp(20),
   },
   priceBadgeText: { fontSize: fontSize(12), fontWeight: '700', color: '#FFFFFF' },
   statusBadge: {
-    backgroundColor: '#F1F5F9', paddingHorizontal: wp(8),
-    paddingVertical: hp(4), borderRadius: wp(20),
+    backgroundColor: '#F1F5F9',
+    paddingHorizontal: wp(8),
+    paddingVertical: hp(4),
+    borderRadius: wp(20),
   },
   statusBadgeText: { fontSize: fontSize(10), fontWeight: '600', color: '#64748B' },
   iconWrapper: {
-    width: wp(64), height: wp(64), borderRadius: wp(32),
-    backgroundColor: '#EFF6FF', alignItems: 'center', justifyContent: 'center',
-    alignSelf: 'center', marginBottom: hp(10),
+    width: wp(64),
+    height: wp(64),
+    borderRadius: wp(32),
+    backgroundColor: '#EFF6FF',
+    alignItems: 'center',
+    justifyContent: 'center',
+    alignSelf: 'center',
+    marginBottom: hp(10),
   },
   cardTitle: {
-    fontSize: fontSize(14), fontWeight: '700', color: '#1E293B',
-    marginBottom: hp(4), textAlign: 'center',
+    fontSize: fontSize(14.5),
+    fontWeight: '800',
+    color: '#0B2A6B',
+    marginBottom: hp(3),
+    paddingHorizontal: wp(4),
   },
   cardDesc: {
-    fontSize: fontSize(12), color: '#64748B',
-    lineHeight: fontSize(17), marginBottom: hp(6), textAlign: 'center',
+    fontSize: fontSize(11.5),
+    color: '#475569',
+    lineHeight: fontSize(16),
+    marginBottom: hp(5),
+    paddingHorizontal: wp(4),
   },
-  metaRow: { flexDirection: 'row', alignItems: 'center', gap: wp(4), marginBottom: hp(3) },
+  metaRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: wp(4),
+    marginBottom: hp(3),
+    paddingHorizontal: wp(4),
+  },
   metaText: { fontSize: fontSize(11), color: '#94A3B8', flex: 1 },
   detailsHint: {
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
-    gap: wp(3), marginTop: hp(8),
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: wp(3),
+    marginTop: hp(8),
   },
   detailsHintText: { fontSize: fontSize(12), color: '#0EA5E9', fontWeight: '600' },
 
   // ── Detail sheet ──
   overlay: {
-    flex: 1, backgroundColor: 'rgba(0,0,0,0.45)',
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.45)',
     justifyContent: 'flex-end',
   },
   sheet: {
-    backgroundColor: '#FFFFFF', borderTopLeftRadius: wp(24), borderTopRightRadius: wp(24),
-    maxHeight: SHEET_MAX_HEIGHT, paddingTop: hp(12),
-    shadowColor: '#000', shadowOffset: { width: 0, height: -4 },
-    shadowOpacity: 0.12, shadowRadius: 16, elevation: 16,
+    backgroundColor: '#FFFFFF',
+    borderTopLeftRadius: wp(24),
+    borderTopRightRadius: wp(24),
+    maxHeight: SHEET_MAX_HEIGHT,
+    paddingTop: hp(12),
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: -4 },
+    shadowOpacity: 0.12,
+    shadowRadius: 16,
+    elevation: 16,
   },
   sheetHandle: {
-    width: wp(40), height: hp(4), backgroundColor: '#E2E8F0',
-    borderRadius: 2, alignSelf: 'center', marginBottom: hp(12),
+    width: wp(40),
+    height: hp(4),
+    backgroundColor: '#E2E8F0',
+    borderRadius: 2,
+    alignSelf: 'center',
+    marginBottom: hp(12),
   },
   closeBtn: {
-    position: 'absolute', top: hp(16), right: wp(16), zIndex: 10,
-    width: wp(36), height: wp(36), borderRadius: wp(18),
-    backgroundColor: '#F1F5F9', alignItems: 'center', justifyContent: 'center',
+    position: 'absolute',
+    top: hp(16),
+    right: wp(16),
+    zIndex: 10,
+    width: wp(36),
+    height: wp(36),
+    borderRadius: wp(18),
+    backgroundColor: '#F1F5F9',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   // flexShrink (not flex) lets the sheet stay compact for short descriptions
   // but shrink — and scroll internally — instead of overflowing the sheet's
@@ -474,71 +656,114 @@ const styles = StyleSheet.create({
   sheetScrollView: { flexGrow: 0, flexShrink: 1 },
   sheetScroll: { paddingHorizontal: wp(24), paddingBottom: hp(8), alignItems: 'center' },
   modalPriceBadge: {
-    backgroundColor: '#0EA5E9', paddingHorizontal: wp(20),
-    paddingVertical: hp(8), borderRadius: wp(24), marginBottom: hp(20),
+    backgroundColor: '#0EA5E9',
+    paddingHorizontal: wp(20),
+    paddingVertical: hp(8),
+    borderRadius: wp(24),
+    marginBottom: hp(20),
   },
   modalPriceText: { fontSize: fontSize(16), fontWeight: '800', color: '#FFFFFF' },
   modalIconWrapper: {
-    width: wp(96), height: wp(96), borderRadius: wp(48),
-    backgroundColor: '#EFF6FF', alignItems: 'center', justifyContent: 'center',
+    width: wp(96),
+    height: wp(96),
+    borderRadius: wp(48),
+    backgroundColor: '#EFF6FF',
+    alignItems: 'center',
+    justifyContent: 'center',
     marginBottom: hp(20),
-    shadowColor: '#0EA5E9', shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.15, shadowRadius: 12, elevation: 4,
+    shadowColor: '#0EA5E9',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.15,
+    shadowRadius: 12,
+    elevation: 4,
   },
   modalTitle: {
-    fontSize: fontSize(22), fontWeight: '800', color: '#1E293B',
-    textAlign: 'center', marginBottom: hp(8),
+    fontSize: fontSize(22),
+    fontWeight: '800',
+    color: '#1E293B',
+    textAlign: 'center',
+    marginBottom: hp(8),
   },
   divider: {
-    width: '100%', height: 1, backgroundColor: '#F1F5F9', marginVertical: hp(16),
+    width: '100%',
+    height: 1,
+    backgroundColor: '#F1F5F9',
+    marginVertical: hp(16),
   },
   modalDesc: {
-    fontSize: fontSize(15), color: '#475569',
-    lineHeight: fontSize(23), textAlign: 'center', width: '100%',
+    fontSize: fontSize(15),
+    color: '#475569',
+    lineHeight: fontSize(23),
+    textAlign: 'center',
+    width: '100%',
   },
   modalMeta: {
-    width: '100%', marginTop: hp(20),
-    backgroundColor: '#F8FAFC', borderRadius: wp(16),
-    padding: wp(16), gap: hp(12),
+    width: '100%',
+    marginTop: hp(20),
+    backgroundColor: '#F8FAFC',
+    borderRadius: wp(16),
+    padding: wp(16),
+    gap: hp(12),
   },
   modalMetaRow: { flexDirection: 'row', alignItems: 'center', gap: wp(10) },
   modalMetaText: {
-    fontSize: fontSize(14), color: '#475569', fontWeight: '500', flex: 1,
+    fontSize: fontSize(14),
+    color: '#475569',
+    fontWeight: '500',
+    flex: 1,
   },
   priceBreakdown: {
-    width: '100%', marginTop: hp(20),
-    backgroundColor: '#F8FAFC', borderRadius: wp(16),
+    width: '100%',
+    marginTop: hp(20),
+    backgroundColor: '#F8FAFC',
+    borderRadius: wp(16),
     padding: wp(16),
   },
   priceBreakdownRow: {
-    flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
     paddingVertical: hp(6),
   },
   priceBreakdownLabel: { fontSize: fontSize(13), color: '#64748B', fontWeight: '500' },
   priceBreakdownValue: { fontSize: fontSize(14), color: '#1E293B', fontWeight: '700' },
   priceBreakdownDeposit: { color: '#0EA5E9' },
   priceBreakdownNote: {
-    fontSize: fontSize(12), color: '#94A3B8', lineHeight: fontSize(17),
+    fontSize: fontSize(12),
+    color: '#94A3B8',
+    lineHeight: fontSize(17),
     marginTop: hp(8),
   },
   balanceInfo: {
-    flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',
-    width: '100%', marginTop: hp(20),
-    backgroundColor: '#EFF6FF', borderRadius: wp(12),
-    paddingHorizontal: wp(16), paddingVertical: hp(12),
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    width: '100%',
+    marginTop: hp(20),
+    backgroundColor: '#EFF6FF',
+    borderRadius: wp(12),
+    paddingHorizontal: wp(16),
+    paddingVertical: hp(12),
   },
   balanceInfoLabel: { fontSize: fontSize(14), color: '#64748B', fontWeight: '600' },
   balanceInfoValue: { fontSize: fontSize(16), fontWeight: '800', color: '#0EA5E9' },
   balanceInfoInsufficient: { color: '#EF4444' },
   sheetFooter: {
-    padding: wp(20), paddingBottom: hp(32),
-    borderTopWidth: 1, borderTopColor: '#F1F5F9',
+    padding: wp(20),
+    paddingBottom: hp(32),
+    borderTopWidth: 1,
+    borderTopColor: '#F1F5F9',
   },
   buyBtn: {
-    backgroundColor: '#0EA5E9', borderRadius: wp(16),
-    paddingVertical: hp(16), alignItems: 'center',
-    shadowColor: '#0EA5E9', shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.3, shadowRadius: 10, elevation: 5,
+    backgroundColor: '#0EA5E9',
+    borderRadius: wp(16),
+    paddingVertical: hp(16),
+    alignItems: 'center',
+    shadowColor: '#0EA5E9',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 10,
+    elevation: 5,
   },
   buyBtnDisabled: { backgroundColor: '#F1F5F9', shadowOpacity: 0 },
   buyBtnText: { fontSize: fontSize(17), fontWeight: '800', color: '#FFFFFF' },
@@ -546,36 +771,63 @@ const styles = StyleSheet.create({
 
   // ── Confirm ──
   confirmOverlay: {
-    flex: 1, backgroundColor: 'rgba(0,0,0,0.5)',
-    alignItems: 'center', justifyContent: 'center', padding: wp(24),
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.5)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: wp(24),
   },
   confirmBox: {
-    backgroundColor: '#FFFFFF', borderRadius: wp(20),
-    padding: wp(24), width: '100%', gap: hp(16),
-    shadowColor: '#000', shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.15, shadowRadius: 24, elevation: 10,
+    backgroundColor: '#FFFFFF',
+    borderRadius: wp(20),
+    padding: wp(24),
+    width: '100%',
+    gap: hp(16),
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.15,
+    shadowRadius: 24,
+    elevation: 10,
   },
   confirmTitle: {
-    fontSize: fontSize(18), fontWeight: '800', color: '#1E293B', textAlign: 'center',
+    fontSize: fontSize(18),
+    fontWeight: '800',
+    color: '#1E293B',
+    textAlign: 'center',
   },
   confirmDesc: {
-    fontSize: fontSize(15), color: '#475569', textAlign: 'center', lineHeight: fontSize(22),
+    fontSize: fontSize(15),
+    color: '#475569',
+    textAlign: 'center',
+    lineHeight: fontSize(22),
   },
   confirmPrice: { fontWeight: '800', color: '#0EA5E9' },
   confirmCashNote: {
-    fontSize: fontSize(12), color: '#94A3B8', lineHeight: fontSize(17), textAlign: 'center',
+    fontSize: fontSize(12),
+    color: '#94A3B8',
+    lineHeight: fontSize(17),
+    textAlign: 'center',
   },
   confirmButtons: { flexDirection: 'row', gap: wp(12) },
   confirmCancelBtn: {
-    flex: 1, backgroundColor: '#F1F5F9', borderRadius: wp(14),
-    paddingVertical: hp(14), alignItems: 'center',
+    flex: 1,
+    backgroundColor: '#F1F5F9',
+    borderRadius: wp(14),
+    paddingVertical: hp(14),
+    alignItems: 'center',
   },
   confirmCancelText: { fontSize: fontSize(15), fontWeight: '700', color: '#64748B' },
   confirmOkBtn: {
-    flex: 1.6, backgroundColor: '#0EA5E9', borderRadius: wp(14),
-    paddingVertical: hp(14), alignItems: 'center',
-    shadowColor: '#0EA5E9', shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.3, shadowRadius: 8, elevation: 4,
+    flex: 1.6,
+    backgroundColor: '#0EA5E9',
+    borderRadius: wp(14),
+    paddingVertical: hp(14),
+    alignItems: 'center',
+    shadowColor: '#0EA5E9',
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.3,
+    shadowRadius: 8,
+    elevation: 4,
   },
   confirmOkText: { fontSize: fontSize(15), fontWeight: '800', color: '#FFFFFF' },
 });

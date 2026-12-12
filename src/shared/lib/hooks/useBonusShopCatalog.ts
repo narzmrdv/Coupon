@@ -8,6 +8,8 @@ import {
 
 export interface DynamicRewardItem extends TwaRewardItem {
   imageUrl?: string;
+  /** The server's name as sent (JSON with every language) — used to pick a photo. */
+  rawName?: string;
 }
 
 function parseLocalized(raw: string | undefined, lang: Language): string {
@@ -52,10 +54,10 @@ export function useBonusShopCatalog() {
           location: parseLocalized(item.location, lang) || undefined,
           duration: parseLocalized(item.duration, lang) || undefined,
           chatMessage:
-            parseLocalized(item.chatMessage, lang) ||
-            `Хочу применить бонус ${item.price} TWA`,
+            parseLocalized(item.chatMessage, lang) || `Хочу применить бонус ${item.price} TWA`,
           imageUrl: item.imageUrl || undefined,
-        })),
+          rawName: item.name,
+        }))
       );
     } catch {
       // при ошибке сети — просто показываем статику
@@ -79,7 +81,7 @@ export function useBonusShopCatalog() {
       // API товары сверху, потом статические заводские
       return [...apiItems, ...defaults];
     },
-    [apiItems],
+    [apiItems]
   );
 
   return { fetchCatalog, getItems, loading };

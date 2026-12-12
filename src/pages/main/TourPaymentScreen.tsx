@@ -1,9 +1,5 @@
 import React, { useMemo, useRef, useState } from 'react';
 import {
-  ActivityIndicator,
-  Alert,
-  KeyboardAvoidingView,
-  Platform,
   ScrollView,
   StyleSheet,
   Text,
@@ -11,32 +7,45 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { ArrowLeft, Check, CreditCard, Plane, ShieldCheck } from 'lucide-react-native';
+import { KeyboardSafeView } from '@/shared/ui/KeyboardSafeView';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { ArrowLeft, Check, CreditCard, Plane, ShieldCheck, Wallet } from 'lucide-react-native';
+import { PrimaryButton, SectionLabel, SkyBackground, TourHeroArt } from '@/features/payments-ui/ui';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 
 import type { RootStackParamList } from '@/app/navigation/MainStack';
 import { tourService } from '@/entities/tour/model/tourService';
-import { majorToMinor, minorToInputValue, parseMoneyToMinor } from '@/features/installment/lib/money';
+import {
+  majorToMinor,
+  minorToInputValue,
+  parseMoneyToMinor,
+} from '@/features/installment/lib/money';
 import { useLanguage } from '@/shared/lib/hooks';
 import { fontSize, hp, wp } from '@/shared/lib/responsive';
+import { AppAlert, useAppAlert } from '@/shared/ui/AppAlert';
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList, 'TourPayment'>;
 type ScreenRouteProp = RouteProp<RootStackParamList, 'TourPayment'>;
 
 export const TourPaymentScreen = () => {
+  // keep the pay button above Android's nav bar (David, 09.11: it was cut off)
+  const insets = useSafeAreaInsets();
   const navigation = useNavigation<NavigationProp>();
   const route = useRoute<ScreenRouteProp>();
   const { t } = useLanguage();
   const copy = t.main.installment;
+  // "Оплатить полностью" → "Оплатить" + yellow marker "полностью" (mockup 07.11)
+  const [heroTitle, ...heroRest] = copy.payTourIntroTitle.split(' ');
+  const heroHighlight = heroRest.join(' ') || undefined;
 
   const initialMinor = route.params?.amount ? majorToMinor(route.params.amount) : null;
   const [amountInput, setAmountInput] = useState(
-    initialMinor ? minorToInputValue(initialMinor) : '',
+    initialMinor ? minorToInputValue(initialMinor) : ''
   );
   const [paying, setPaying] = useState(false);
   const payingRef = useRef(false);
+  const { showAlert, alertProps } = useAppAlert();
 
   const baseAmount = useMemo(() => parseMoneyToMinor(amountInput), [amountInput]);
   const isValid = baseAmount !== null && baseAmount > 0;
@@ -53,7 +62,7 @@ export const TourPaymentScreen = () => {
       });
       navigation.replace('PaymentWebView', { paymentUrl, orderReference });
     } catch (error: any) {
-      Alert.alert(t.common.error, error?.error || error?.message || copy.tourPaymentError);
+      showAlert(t.common.error, error?.error || error?.message || copy.tourPaymentError);
     } finally {
       payingRef.current = false;
       setPaying(false);
@@ -62,36 +71,33 @@ export const TourPaymentScreen = () => {
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
+      <SkyBackground />
       <View style={styles.header}>
         <TouchableOpacity
           accessibilityRole="button"
           accessibilityLabel={copy.back}
           onPress={() => navigation.goBack()}
           style={styles.backButton}>
-          <ArrowLeft size={22} color="#1E293B" strokeWidth={2.5} />
+          <ArrowLeft size={wp(23)} color="#1E293B" strokeWidth={2.6} />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>{copy.payTourTitle}</Text>
         <View style={styles.headerSpacer} />
       </View>
 
-      <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        style={styles.flex}>
+      <KeyboardSafeView style={styles.flex}>
         <ScrollView
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
-          contentContainerStyle={styles.content}>
+          contentContainerStyle={[styles.content, { paddingBottom: hp(140) + insets.bottom }]}>
           {/* Hero */}
-          <View style={styles.heroCard}>
-            <View style={styles.heroIcon}>
-              <Plane size={30} color="#FFFFFF" strokeWidth={2} />
-            </View>
-            <Text style={styles.heroTitle}>{copy.payTourIntroTitle}</Text>
-            <Text style={styles.heroText}>{copy.payTourIntroText}</Text>
+          <View style={styles.hero}>
+            <TourHeroArt title={heroTitle} highlight={heroHighlight} text={copy.payTourIntroText} />
           </View>
 
           {/* Amount input */}
-          <Text style={styles.sectionTitle}>{copy.payTourAmountLabel}</Text>
+          <SectionLabel icon={<Wallet size={wp(18)} color="#0EA5E9" strokeWidth={2.2} />}>
+            {copy.payTourAmountLabel}
+          </SectionLabel>
           <View style={styles.amountCard}>
             <Text style={styles.currencySign}>€</Text>
             <TextInput
@@ -109,7 +115,10 @@ export const TourPaymentScreen = () => {
           ) : null}
 
           {/* Payment method */}
-          <Text style={styles.sectionTitle}>{copy.payTourMethodLabel}</Text>
+          <View style={styles.gap} />
+          <SectionLabel icon={<CreditCard size={wp(18)} color="#0EA5E9" strokeWidth={2.2} />}>
+            {copy.payTourMethodLabel}
+          </SectionLabel>
           <View style={styles.methodCard}>
             <View style={styles.methodIconBox}>
               <CreditCard size={wp(22)} color="#0EA5E9" strokeWidth={2} />
@@ -129,53 +138,58 @@ export const TourPaymentScreen = () => {
             <Text style={styles.noticeText}>{copy.payTourNotice}</Text>
           </View>
         </ScrollView>
-      </KeyboardAvoidingView>
+      </KeyboardSafeView>
 
-      <View style={styles.bottomBar}>
-        <TouchableOpacity
-          style={[styles.payButton, (!isValid || paying) && styles.payButtonDisabled]}
-          activeOpacity={0.85}
-          disabled={!isValid || paying}
-          onPress={() => void handlePay()}>
-          {paying ? (
-            <ActivityIndicator size="small" color="#FFFFFF" />
-          ) : (
-            <Text style={styles.payButtonText}>{copy.payTourButton}</Text>
-          )}
-        </TouchableOpacity>
+      <View style={[styles.bottomBar, { paddingBottom: hp(16) + insets.bottom }]}>
+        <PrimaryButton
+          label={copy.payTourButton}
+          icon={<Plane size={wp(24)} color="#FFFFFF" strokeWidth={2.2} />}
+          disabled={!isValid}
+          loading={paying}
+          onPress={() => void handlePay()}
+        />
       </View>
+
+      <AppAlert {...alertProps} />
     </SafeAreaView>
   );
 };
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  container: { flex: 1, backgroundColor: '#F8FAFC' },
+  container: { flex: 1, backgroundColor: '#EEF7FF' },
+  hero: { marginBottom: hp(20) },
+  gap: { height: hp(18) },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: wp(16),
     paddingVertical: hp(12),
-    backgroundColor: '#FFFFFF',
-    borderBottomWidth: 1,
-    borderBottomColor: '#E2E8F0',
   },
+  // header as on David's payments mockup: a white round back button with a
+  // soft glow, the title bold navy and larger
   backButton: {
-    width: wp(40),
-    height: wp(40),
-    borderRadius: wp(20),
+    width: wp(42),
+    height: wp(42),
+    borderRadius: wp(21),
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#F8FAFC',
+    backgroundColor: 'rgba(255, 255, 255, 0.9)',
+    shadowColor: '#2F7BFF',
+    shadowOpacity: 0.22,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 2 },
+    elevation: 3,
   },
   headerTitle: {
     flex: 1,
     textAlign: 'center',
-    fontSize: fontSize(17),
+    // David 17.11: the payment screens in Home's scale
+    fontSize: fontSize(19),
     fontWeight: '700',
     color: '#1E293B',
   },
-  headerSpacer: { width: wp(40) },
+  headerSpacer: { width: wp(42) },
   content: { padding: wp(16), paddingBottom: hp(140) },
   heroCard: {
     alignItems: 'center',
@@ -234,17 +248,17 @@ const styles = StyleSheet.create({
     elevation: 3,
   },
   currencySign: {
-    fontSize: fontSize(26),
-    fontWeight: '800',
+    fontSize: fontSize(22),
+    fontWeight: '700',
     color: '#0EA5E9',
     marginRight: wp(10),
   },
   amountInput: {
     flex: 1,
-    fontSize: fontSize(28),
-    fontWeight: '800',
+    fontSize: fontSize(23),
+    fontWeight: '700',
     color: '#1E293B',
-    paddingVertical: hp(16),
+    paddingVertical: hp(12),
   },
   amountErrorText: {
     fontSize: fontSize(13),
@@ -259,7 +273,7 @@ const styles = StyleSheet.create({
     borderRadius: wp(16),
     paddingHorizontal: wp(16),
     paddingVertical: hp(14),
-    marginTop: hp(24),
+    marginTop: 0,
     marginBottom: hp(16),
     borderWidth: 1,
     borderColor: '#E2E8F0',
@@ -313,9 +327,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: wp(16),
     paddingTop: hp(16),
     paddingBottom: hp(28),
-    backgroundColor: '#F8FAFC',
-    borderTopWidth: 1,
-    borderTopColor: '#E2E8F0',
+    backgroundColor: 'transparent',
   },
   payButton: {
     backgroundColor: '#38BDF8',

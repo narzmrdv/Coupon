@@ -1,17 +1,16 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
-  KeyboardAvoidingView,
-  Platform,
   ScrollView,
   StyleSheet,
   Text,
   TouchableOpacity,
   View,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { KeyboardSafeView } from '@/shared/ui/KeyboardSafeView';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ArrowLeft, Calculator, CalendarDays } from 'lucide-react-native';
+import { InstallmentHeroArt, PrimaryButton, SkyBackground } from '@/features/payments-ui/ui';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 
@@ -26,11 +25,10 @@ import {
 } from '@/features/installment/lib/money';
 import { useLanguage } from '@/shared/lib/hooks';
 import type { InstallmentCalculation } from '@/shared/types/installment';
-import { Button } from '@/shared/ui/Button';
 import { Input } from '@/shared/ui/Input';
-import { AirplaneBackground } from '@/shared/ui/AirplaneBackground';
 import { CalendarDatePicker } from '@/shared/ui/CalendarDatePicker';
 import { fontSize, hp, wp } from '@/shared/lib/responsive';
+import { AppAlert, useAppAlert } from '@/shared/ui/AppAlert';
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList, 'InstallmentCalculator'>;
 type ScreenRouteProp = RouteProp<RootStackParamList, 'InstallmentCalculator'>;
@@ -43,6 +41,9 @@ const toIsoDate = (date: Date): string => {
 };
 
 export const InstallmentCalculatorScreen = () => {
+  // the create button sits at the end of the list: keep it above Android's nav bar
+  // (David, 16.11: it was half under the system buttons)
+  const insets = useSafeAreaInsets();
   const navigation = useNavigation<NavigationProp>();
   const route = useRoute<ScreenRouteProp>();
   const { t, language } = useLanguage();
@@ -50,7 +51,7 @@ export const InstallmentCalculatorScreen = () => {
 
   const initialMinor = route.params?.amount ? majorToMinor(route.params.amount) : null;
   const [amountInput, setAmountInput] = useState(
-    initialMinor ? minorToInputValue(initialMinor) : '',
+    initialMinor ? minorToInputValue(initialMinor) : ''
   );
   const [firstPaymentInput, setFirstPaymentInput] = useState('');
   const firstPaymentTouchedRef = useRef(false);
@@ -62,6 +63,7 @@ export const InstallmentCalculatorScreen = () => {
   const [creating, setCreating] = useState(false);
   const creatingRef = useRef(false);
   const requestIdRef = useRef(0);
+  const { showAlert, alertProps } = useAppAlert();
 
   const baseAmount = useMemo(() => parseMoneyToMinor(amountInput), [amountInput]);
   const isAmountValid = baseAmount !== null && baseAmount > 0;
@@ -76,7 +78,7 @@ export const InstallmentCalculatorScreen = () => {
   const locale = language === 'ru' ? 'ru-RU' : language === 'uk' ? 'uk-UA' : 'en-US';
   const formatDate = (date: Date) =>
     new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'long', year: 'numeric' }).format(
-      date,
+      date
     );
 
   // First payment defaults to the 30% minimum the moment a valid tour cost
@@ -92,7 +94,13 @@ export const InstallmentCalculatorScreen = () => {
   }, [minFirstPayment]);
 
   useEffect(() => {
-    if (!isAmountValid || baseAmount === null || !isFirstPaymentValid || firstPayment === null || !tourDate) {
+    if (
+      !isAmountValid ||
+      baseAmount === null ||
+      !isFirstPaymentValid ||
+      firstPayment === null ||
+      !tourDate
+    ) {
       setCalculation(null);
       setCalcError(null);
       return;
@@ -136,7 +144,7 @@ export const InstallmentCalculatorScreen = () => {
       });
       navigation.replace('InstallmentSchedule', { installmentId: installment.id });
     } catch (error: any) {
-      Alert.alert(t.common.error, error?.error || error?.message || copy.createError);
+      showAlert(t.common.error, error?.error || error?.message || copy.createError);
     } finally {
       creatingRef.current = false;
       setCreating(false);
@@ -147,34 +155,31 @@ export const InstallmentCalculatorScreen = () => {
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
-      <AirplaneBackground />
+      <SkyBackground />
       <View style={styles.header}>
         <TouchableOpacity
           accessibilityRole="button"
           accessibilityLabel={copy.back}
           onPress={() => navigation.goBack()}
           style={styles.backButton}>
-          <ArrowLeft size={22} color="#1E293B" strokeWidth={2.5} />
+          <ArrowLeft size={wp(23)} color="#1E293B" strokeWidth={2.6} />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>{copy.newInstallment}</Text>
         <View style={styles.headerSpacer} />
       </View>
 
-      <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        style={styles.flex}>
+      <KeyboardSafeView style={styles.flex}>
         <ScrollView
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
-          contentContainerStyle={styles.content}>
-          <View style={styles.introCard}>
-            <View style={styles.introIcon}>
-              <Calculator size={30} color="#0EA5E9" strokeWidth={2} />
-            </View>
-            <View style={styles.flex}>
-              <Text style={styles.introTitle}>{copy.calculatorIntroTitle}</Text>
-              <Text style={styles.introText}>{copy.calculatorIntroText}</Text>
-            </View>
+          contentContainerStyle={[styles.content, { paddingBottom: hp(40) + insets.bottom }]}>
+          {/* David's mockup 07.11: photo hero with three promises */}
+          <View style={styles.hero}>
+            <InstallmentHeroArt
+              title={copy.calcHeroTitle}
+              highlight={copy.calcHeroHighlight}
+              chips={[copy.calcChipSchedule, copy.calcChipFirst, copy.calcChipFast]}
+            />
           </View>
 
           <View style={styles.card}>
@@ -202,7 +207,7 @@ export const InstallmentCalculatorScreen = () => {
                 firstPaymentInput.length > 0 && !isFirstPaymentValid
                   ? copy.firstPaymentTooLow.replace(
                       '{min}',
-                      minFirstPayment !== null ? formatMoney(minFirstPayment, language) : '',
+                      minFirstPayment !== null ? formatMoney(minFirstPayment, language) : ''
                     )
                   : undefined
               }
@@ -247,7 +252,8 @@ export const InstallmentCalculatorScreen = () => {
                   <View key={payment.sequenceNumber} style={styles.scheduleRow}>
                     <Text style={styles.scheduleLabel}>{payment.label}</Text>
                     <Text style={styles.scheduleValue}>
-                      {formatMoney(payment.amount, language)} · {formatDate(new Date(payment.dueDate))}
+                      {formatMoney(payment.amount, language)} ·{' '}
+                      {formatDate(new Date(payment.dueDate))}
                     </Text>
                   </View>
                 ))}
@@ -258,14 +264,15 @@ export const InstallmentCalculatorScreen = () => {
             )}
           </View>
 
-          <Button
-            title={creating ? t.common.loading : copy.createInstallment}
+          <PrimaryButton
+            label={copy.createInstallment}
+            icon={<Calculator size={wp(24)} color="#FFFFFF" strokeWidth={2.2} />}
             onPress={handleContinue}
             disabled={!canContinue}
-            style={!canContinue ? styles.disabledButton : undefined}
+            loading={creating}
           />
         </ScrollView>
-      </KeyboardAvoidingView>
+      </KeyboardSafeView>
 
       <CalendarDatePicker
         visible={pickerVisible}
@@ -277,38 +284,46 @@ export const InstallmentCalculatorScreen = () => {
         }}
         onClose={() => setPickerVisible(false)}
       />
+
+      <AppAlert {...alertProps} />
     </SafeAreaView>
   );
 };
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  container: { flex: 1, backgroundColor: '#F8FAFC' },
+  hero: { marginBottom: hp(16) },
+  container: { flex: 1, backgroundColor: '#EEF7FF' },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: wp(16),
     paddingVertical: hp(12),
-    backgroundColor: '#FFFFFF',
-    borderBottomWidth: 1,
-    borderBottomColor: '#E2E8F0',
   },
+  // header as on David's payments mockup: a white round back button with a
+  // soft glow, the title bold navy and larger
   backButton: {
-    width: wp(40),
-    height: wp(40),
-    borderRadius: wp(20),
+    width: wp(42),
+    height: wp(42),
+    borderRadius: wp(21),
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#F8FAFC',
+    backgroundColor: 'rgba(255, 255, 255, 0.9)',
+    shadowColor: '#2F7BFF',
+    shadowOpacity: 0.22,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 2 },
+    elevation: 3,
   },
   headerTitle: {
     flex: 1,
     textAlign: 'center',
-    fontSize: fontSize(17),
+    // David 17.11: the payment screens in Home's scale
+    fontSize: fontSize(19),
     fontWeight: '700',
     color: '#1E293B',
   },
-  headerSpacer: { width: wp(40) },
+  headerSpacer: { width: wp(42) },
   content: { padding: wp(16), paddingBottom: hp(40), gap: hp(16) },
   introCard: {
     flexDirection: 'row',
@@ -379,8 +394,8 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: wp(12),
   },
-  summaryLabel: { flex: 1, fontSize: fontSize(14), color: '#64748B' },
-  totalAmount: { fontSize: fontSize(17), fontWeight: '700', color: '#1E293B' },
+  summaryLabel: { flex: 1, fontSize: fontSize(13), color: '#64748B' },
+  totalAmount: { fontSize: fontSize(16), fontWeight: '700', color: '#1E293B' },
   divider: { height: 1, backgroundColor: '#E2E8F0', marginVertical: hp(14) },
   scheduleRow: {
     flexDirection: 'row',
